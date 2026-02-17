@@ -1,0 +1,423 @@
+[
+    {
+        "id": "social_001",
+        "category": "publicProtest",
+        "severity": 3,
+        "title": "Üniversite Öğrenci Protestoları",
+        "description": "Üniversite öğrencileri barınma sorunu ve artan harçlar nedeniyle tüm büyük şehirlerde eş zamanlı olarak sokaklara döküldü. Rektörler istifa çağrısı yapıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Barınma yardımı paketi aç",
+                "description": "Yurt kapasitesini artır ve burs miktarlarını yükselt.",
+                "immediateEffects": {
+                    "economy": -6,
+                    "publicSupport": 12,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Gençlik desteği arttı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Polisi gönder ve kampüsleri kapat",
+                "description": "Polis müdahalesiyle kampüsleri boşalt.",
+                "immediateEffects": {
+                    "stability": 8,
+                    "publicSupport": -15,
+                    "foreignRelations": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Akademik çevreler muhalefete katıldı"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Sosyal medyada paylaşılan görüntüler infiale neden oldu"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Protestoları görmezden gel",
+                "description": "Medya sansürü uygula ve tepkilerin sönmesini bekle.",
+                "immediateEffects": {
+                    "stability": -3,
+                    "corruption": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "İlgisizlik halkı kızdırdı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "social_002",
+        "category": "publicProtest",
+        "severity": 2,
+        "title": "Sosyal Medya Sansür Krizi",
+        "description": "Hükümete yönelik eleştirilerin yayılmasının ardından büyük sosyal medya platformlarına erişim engeli getirildi. Uluslararası medya kuruluşları durumu kınadı.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Engeli kaldır ve özgürlükçü mesaj ver",
+                "description": "İfade özgürlüğünü savun, uluslararası imajı düzelt.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": 10,
+                    "stability": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Muhalifler cesaretlendi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Yerli sosyal medya uygulaması başlat",
+                "description": "Milli alternatif platformu devreye al, kontrollü açılış yap.",
+                "immediateEffects": {
+                    "economy": -4,
+                    "publicSupport": -3,
+                    "corruption": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Yeni platform istihbarata veri sağlıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Engeli genişlet ve VPN yasakla",
+                "description": "Tam dijital sansür uygula, muhalif sesleri kes.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "publicSupport": -12,
+                    "foreignRelations": -15,
+                    "corruption": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Muhalefet örgütlenme kapasitesini kaybetti"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Teknoloji şirketleri ülkeyi terk etti"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "social_003",
+        "category": "publicProtest",
+        "severity": 4,
+        "title": "İşçi Sendikaları Genel Greve Gidiyor",
+        "description": "Asgari ücret yetersizliği ve enflasyonun hayatları vurmasıyla büyük sanayi şehirlerinde işçiler genel grev ilan etti. Fabrikalar durma noktasında.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Asgari ücrete %40 zam",
+                "description": "İşçilerin taleplerini kabul et, ekonomik maliyeti göze al.",
+                "immediateEffects": {
+                    "economy": -10,
+                    "publicSupport": 15,
+                    "stability": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "İşverenler maliyetleri tüketiciye yansıttı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Grevleri yasadışı ilan et",
+                "description": "Olağanüstü hal ile grevleri bastır, işçileri işe dönmeye zorla.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "publicSupport": -18,
+                    "foreignRelations": -12,
+                    "corruption": 6
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Mafya grev kırıcı olarak kullanıldı"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -10,
+                        "delay": 2,
+                        "reason": "İşçi sınıfı hükümetten koptu"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Uzlaşma komisyonu kur",
+                "description": "Sendika liderleriyle müzakere masasına otur.",
+                "immediateEffects": {
+                    "economy": -3,
+                    "publicSupport": 5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Diyalog politikası olumlu algı yarattı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "social_004",
+        "category": "publicProtest",
+        "severity": 3,
+        "title": "Deprem Sonrası Kriz",
+        "description": "7.2 büyüklüğünde bir deprem güneydoğu bölgesini vurdu. Binlerce bina yıkıldı, on binlerce kişi evsiz kaldı. Müdahale hızı sorgulanıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tüm kaynakları seferber et",
+                "description": "Orduyu devreye sok, uluslararası yardım kabul et, bütçeden özel fon ayır.",
+                "immediateEffects": {
+                    "economy": -12,
+                    "publicSupport": 15,
+                    "foreignRelations": 8,
+                    "militaryLoyalty": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Yeniden yapılanma maliyetleri bütçeyi ezdi"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Hızlı müdahale halkta güven yarattı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Uluslararası yardımı reddet",
+                "description": "Bağımsız olduğumuzu göster, sadece iç kaynaklarla müdahale et.",
+                "immediateEffects": {
+                    "economy": -8,
+                    "publicSupport": -5,
+                    "foreignRelations": -10
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -12,
+                        "delay": 1,
+                        "reason": "Yetersiz müdahale nedeniyle ölü sayısı arttı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Müteahhitleri suçla",
+                "description": "Yıkılan binaların sorumlusu olarak müteahhitleri göster.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "corruption": -5,
+                    "economy": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "İnşaat mafyası hedef tahtasına oturdu"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "İnşaat lobisi intikam planlıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "social_005",
+        "category": "naturalDisaster",
+        "severity": 3,
+        "title": "Sel Felaketi ve Altyapı Çöküşü",
+        "description": "Karadeniz bölgesinde aşırı yağışlar sel felaketine neden oldu. Yollar kapandı, köyler ile iletişim kesildi. Altyapı yetersizliği tartışılıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Acil altyapı yenileme paketi",
+                "description": "Milyarlarca liralık yatırımla altyapıyı modernize et.",
+                "immediateEffects": {
+                    "economy": -10,
+                    "publicSupport": 10,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "İhale yolsuzlukları kaçınılmaz"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 3,
+                        "reason": "İnşaat sektörü canlandı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Allah'ın takdiri de, seçim afişi as",
+                "description": "Felaketi kampanya malzemesi yap, yardım dağıtımını siyasallaştır.",
+                "immediateEffects": {
+                    "publicSupport": 5,
+                    "corruption": 10,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -10,
+                        "delay": 1,
+                        "reason": "Siyasi istismar halkı kızdırdı"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Uluslararası medya eleştiri yağdırdı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "AFAD'ı güçlendir",
+                "description": "Afet yönetim kapasitesini artır, uzun vadeli hazırlık yap.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "publicSupport": 6,
+                    "stability": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Bir sonraki afette hızlı müdahale takdir topladı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "social_006",
+        "category": "publicProtest",
+        "severity": 2,
+        "title": "Kadın Hakları Yürüyüşü",
+        "description": "Kadına yönelik şiddet olaylarının artmasıyla ülke genelinde kadın hakları yürüyüşleri düzenleniyor. Uluslararası basın da yakından takip ediyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Yeni koruma yasası çıkar",
+                "description": "Kadına yönelik şiddete karşı sert yaptırımlı yasa çıkar.",
+                "immediateEffects": {
+                    "publicSupport": 10,
+                    "foreignRelations": 8,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "AB ilerleme raporunda takdir edildi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Yürüyüşe izin verme",
+                "description": "Güvenlik gerekçesiyle yürüyüşü yasakla, polis barikatı kur.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "publicSupport": -12,
+                    "foreignRelations": -10
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Sivil toplum kuruluşları muhalefete katıldı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sembolik destek ver ama harekete geçme",
+                "description": "Taziye mesajı yayınla, somut adım atma.",
+                "immediateEffects": {
+                    "publicSupport": -3,
+                    "stability": 0
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Boş sözler halkı hayal kırıklığına uğrattı"
+                    }
+                ]
+            }
+        ]
+    }
+]

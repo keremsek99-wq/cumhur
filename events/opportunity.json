@@ -1,0 +1,731 @@
+[
+    {
+        "id": "opp_001",
+        "category": "opportunity",
+        "severity": 2,
+        "title": "Yabancı Yatırım Zirvesi",
+        "description": "Uluslararası yatırımcılar Türkiye'de 2 milyar dolarlık bir teknoloji parkı inşa etmek istiyor. Devlet güvenceleri gerekiyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tam devlet desteği ver",
+                "description": "Yatırımı devlet fonları ve vergi indirimleriyle garanti et.",
+                "immediateEffects": {
+                    "economy": 12,
+                    "foreignRelations": 10,
+                    "publicSupport": 5,
+                    "corruption": 4
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 2,
+                        "reason": "Teknopark istihdam ve vergi geliri yaratıyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Devlet güvenceleri sahtecilik ve kayırmacılığa kapı açıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Başarılı yatırım daha fazla uluslararası ilgi çekiyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Koşullu kabul et",
+                "description": "Yerel işe alım kotaları ve teknoloji transferi şartı koy.",
+                "immediateEffects": {
+                    "economy": 8,
+                    "foreignRelations": 5,
+                    "publicSupport": 8,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Koşullu yatırım yine de güçlü değer katıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "Kota şartları bazı yatırımcıları caydırıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Teklifi reddet",
+                "description": "Ekonomimizi kontrol eden yabancı sermayeye ihtiyacımız yok.",
+                "immediateEffects": {
+                    "publicSupport": 5,
+                    "foreignRelations": -10,
+                    "economy": -5,
+                    "militaryLoyalty": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Kaçan yatırım fırsatı rakiplere akıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Yatırımcı güveni ciddi şekilde sarsılıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "opp_002",
+        "category": "opportunity",
+        "severity": 1,
+        "title": "Altyapı Modernizasyon Kredisi",
+        "description": "Dünya Kalkınma Bankası otoyol ve demiryolu modernizasyonu için düşük faizli kredi teklif ediyor. Proje Türkiye'nin lojistiğini dönüştürebilir.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tam krediyi kabul et",
+                "description": "Her şeyi modernize et. Yollar, raylar, limanlar.",
+                "immediateEffects": {
+                    "economy": 8,
+                    "publicSupport": 8,
+                    "foreignRelations": 5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 10,
+                        "delay": 3,
+                        "reason": "Altyapı yatırımı uzun vadeli getiri sağlıyor — çarpan etkisi"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Büyük inşaat projeleri yolsuzluğu çekiyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "İnşaat sancıları ve kamulaştırma protestoları"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Kısmi modernizasyon",
+                "description": "En kritik güzergahlar için kredinin yarısını al.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "publicSupport": 5,
+                    "stability": 2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Hedefli iyileştirmeler iyi getiri sağlıyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Küçük proje bile ihale manipülasyonuna açık"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Yurtiçi kaynaklarla finanse et",
+                "description": "Yabancı borç yerine devlet tahvilleriyle altyapıyı finanse et.",
+                "immediateEffects": {
+                    "economy": -6,
+                    "publicSupport": 3,
+                    "foreignRelations": -4,
+                    "stability": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 4,
+                        "delay": 3,
+                        "reason": "Kendi kendine finanse ama daha yavaş ilerleme"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Bütçe kısıtlaması sosyal harcamaları azaltıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "opp_003",
+        "category": "opportunity",
+        "severity": 2,
+        "title": "Ticaret Anlaşması Atılımı",
+        "description": "Türkiye'ye büyük bir bölgesel ticaret bloğuna üyelik teklif edildi. Gümrük tarifeleri her iki tarafta da önemli ölçüde düşecek.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Hemen katıl",
+                "description": "Ticaret bloğuna tam entegrasyon. Maksimum fayda.",
+                "immediateEffects": {
+                    "economy": 10,
+                    "foreignRelations": 14,
+                    "publicSupport": -5,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Ticaret genişlemesi GSYHʼyi artırıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Korumacı oligarklar avantajlarını kaybediyor — muhalefet örgütleniyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Yerli üreticiler ucuz ithalattan şikayetçi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Özel şartlar müzakere et",
+                "description": "Hassas sektörler için istisnalarla katıl.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "foreignRelations": 8,
+                    "publicSupport": 5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Kısmi entegrasyon yine de fayda sağlıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -3,
+                        "delay": 2,
+                        "reason": "İstisna talepleri müzakerelerde sürtüşme yaratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Üyeliği reddet",
+                "description": "Yerli sanayileri yabancı rekabetten koru.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": -12,
+                    "economy": -5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "İzolasyon uzun vadede rekabet gücünü zayıflatıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Reddedilen ticaret ortakları alternatif arayışına giriyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "opp_004",
+        "category": "opportunity",
+        "severity": 1,
+        "title": "Eğitim Reformu Teklifi",
+        "description": "Milli Eğitim Bakanlığı kapsamlı bir reform taslağı hazırladı. Modern müfredatlar, dijital sınıflar ve öğretmen eğitimi.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tam reformu onayla",
+                "description": "Gelecek nesillere yoğun yatırım yap.",
+                "immediateEffects": {
+                    "publicSupport": 12,
+                    "economy": -8,
+                    "foreignRelations": 5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 3,
+                        "reason": "Daha iyi eğitimli iş gücü verimliliği ve inovasyonu artırıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 6,
+                        "delay": 2,
+                        "reason": "Aileler iyileşen okulları görüyor ve takdir ediyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": -3,
+                        "delay": 2,
+                        "reason": "Eğitimli nesil yolsuzluğa daha az tolerans gösteriyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Seçili şehirlerde pilot uygulama",
+                "description": "Ülke geneline yaymadan önce büyük şehirlerde test et.",
+                "immediateEffects": {
+                    "publicSupport": 5,
+                    "economy": -3,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 4,
+                        "delay": 3,
+                        "reason": "Kentsel iş gücünde kademeli ama istikrarlı iyileşme"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "Kırsal aileler eşitsizlikten şikayetçi"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Şimdilik rafa kaldır",
+                "description": "Bütçe şu anda bunu kaldıramaz.",
+                "immediateEffects": {
+                    "publicSupport": -6,
+                    "foreignRelations": -3,
+                    "stability": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -4,
+                        "delay": 2,
+                        "reason": "Eğitim eksikliği uzun vadede rekabet gücünü zayıflatıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Gençlik isyanı ve beyin göçü hızlanıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "opp_005",
+        "category": "opportunity",
+        "severity": 2,
+        "title": "Barış Görüşmeleri Atılımı",
+        "description": "Komşu ülkeyle uzun süreli sınır anlaşmazlığı çözüm belirtileri gösteriyor. Her iki taraf da müzakereye istekli.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tam barış antlaşması için zorla",
+                "description": "Toprak tavizleriyle anlaşmazlığı kesin olarak bitir.",
+                "immediateEffects": {
+                    "foreignRelations": 16,
+                    "militaryLoyalty": -10,
+                    "publicSupport": 5,
+                    "stability": 8,
+                    "economy": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Barış temettüsü askeri maliyetleri azaltıyor, ticaret açılıyor"
+                    },
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Toprak tavizi ordu içinde ihanet olarak algılanıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Ulusalcı çevreler barış sürecini sabote etmeye çalışıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Sadece ateşkes",
+                "description": "Ateşi durdur ama toprak taleplerini canlı tut.",
+                "immediateEffects": {
+                    "foreignRelations": 8,
+                    "stability": 5,
+                    "militaryLoyalty": 5,
+                    "economy": 2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -3,
+                        "delay": 2,
+                        "reason": "Çözümsüz anlaşmazlık kalıcı gerginlik yaratıyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Sınır bölgesinde geçici rahatlama"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Tam taviz talep et",
+                "description": "Güç konumundan müzakere et. Onlar bize geldi.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": -8,
+                    "militaryLoyalty": 8,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Sert tutum nedeniyle görüşmeler tamamen çöküyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Barış umudu sönünce sınır gerginliği tırmanıyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Askeri harcamalar artmak zorunda"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "opp_006",
+        "category": "opportunity",
+        "severity": 1,
+        "title": "Sağlık Sistemi Yatırımı",
+        "description": "Büyük bir tıbbi vakıf, devlet arazi ve personel sağlarsa Türkiye'de 10 bölgesel hastane inşa etmeyi teklif ediyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Ortaklığı kabul et",
+                "description": "Bedava hastaneler mi? Hemen imzala.",
+                "immediateEffects": {
+                    "publicSupport": 12,
+                    "economy": -4,
+                    "foreignRelations": 5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 8,
+                        "delay": 2,
+                        "reason": "İyileşen sağlık hizmetleri gönülleri kazanıyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Sağlık ihaleleri ve kadrolaşma fırsatları doğuyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Koşullarla karşı teklif yap",
+                "description": "Teknoloji transferi ve yerel tıp eğitimi de istiyoruz.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": 3,
+                    "economy": -3,
+                    "stability": 2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Tıp eğitimi ihraç edilebilir uzmanlık yaratıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -2,
+                        "delay": 1,
+                        "reason": "Ek koşullar vakfı tedirgin ediyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Kendimiz inşa edelim",
+                "description": "Yardıma ihtiyacımız yok. Yerli hastane inşaatını finanse et.",
+                "immediateEffects": {
+                    "publicSupport": 4,
+                    "economy": -8,
+                    "foreignRelations": -5,
+                    "stability": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Devlet inşaat ihaleleri yolsuzluğa açık"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Bütçe baskısı diğer yatırımları engelliyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -4,
+                        "delay": 2,
+                        "reason": "Hastaneler yıllar sonra bile tamamlanmadı — hayal kırıklığı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "opp_007",
+        "category": "opportunity",
+        "severity": 2,
+        "title": "Teknoloji Sektörü Patlaması",
+        "description": "Türk yazılımcılar uluslararası tanınırlık kazanıyor. Birçok teknoloji şirketi başkentte geliştirme ofisleri kurmak istiyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Teknoloji serbest bölgesi oluştur",
+                "description": "Teknoloji şirketleri için vergisiz bölge ve hızlandırılmış vizeler.",
+                "immediateEffects": {
+                    "economy": 10,
+                    "foreignRelations": 8,
+                    "publicSupport": 5,
+                    "corruption": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 10,
+                        "delay": 2,
+                        "reason": "Teknoloji sektörü büyük GSYİH katkıcısı oluyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Bilgi ekonomisi geleneksel güç yapılarını tehdit ediyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Vergisiz bölge suistimale açık"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "STEM eğitimine yatır",
+                "description": "Daha fazla teknoloji yeteneği yetiştirmek için üniversite programlarını fonla.",
+                "immediateEffects": {
+                    "economy": 3,
+                    "publicSupport": 8,
+                    "foreignRelations": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 3,
+                        "reason": "Uzun vadeli iş gücü geliştirme çarpan etkisi yaratıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Gençlik istihdamı iyileşiyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Veri egemenliği düzenlemesi",
+                "description": "Tüm teknoloji şirketlerinin verileri yerel sunucularda tutmasını zorunlu kıl.",
+                "immediateEffects": {
+                    "publicSupport": 5,
+                    "foreignRelations": -6,
+                    "economy": -5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Veri yerelleştirme gözetim kapasitesini artırıyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Teknoloji şirketleri düzenlemeyi aşırı bulup çekiliyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Dijital proteksiyonizm uluslararası eleştiri çekiyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "opp_008",
+        "category": "opportunity",
+        "severity": 1,
+        "title": "Yenilenebilir Enerji Girişimi",
+        "description": "Avrupa iklim fonu, Türkiye'nin güney ovalarında devasa bir güneş ve rüzgar enerjisi projesini finanse etmeyi teklif ediyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Yenilenebilire tam yatırım",
+                "description": "Fonu kabul et ve %50 yenilenebilir enerji taahhüdü ver.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "foreignRelations": 12,
+                    "publicSupport": 8,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 3,
+                        "reason": "Enerji bağımsızlığı ithalat maliyetlerini ciddi şekilde azaltıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Temiz enerji istihdamı kırsal bölgelerde fark yaratıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Enerji sektöründeki geleneksel güç sahipleri gelir kaybediyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Hibrit yaklaşım",
+                "description": "Kısmi fonu kabul et, fosil yakıt kapasitesini koru.",
+                "immediateEffects": {
+                    "economy": 3,
+                    "foreignRelations": 5,
+                    "publicSupport": 5,
+                    "stability": 2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Kısmi enerji çeşitliliği maliyetleri azaltıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -2,
+                        "delay": 1,
+                        "reason": "Tam taahhütten kaçınma bazı ortakları hayal kırıklığına uğratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Yabancı enerji kontrolünü reddet",
+                "description": "Enerji bağımsızlığı kendi projelerimizi finanse etmek demek.",
+                "immediateEffects": {
+                    "publicSupport": 4,
+                    "foreignRelations": -8,
+                    "economy": -5,
+                    "militaryLoyalty": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Fosil yakıt bağımlılığı fiyat dalgalanmalarına maruz bırakıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "İklim taahhütlerinden kaçınma diplomatik izolasyonu derinleştiriyor"
+                    }
+                ]
+            }
+        ]
+    }
+]

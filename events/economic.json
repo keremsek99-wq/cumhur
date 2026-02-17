@@ -1,0 +1,952 @@
+[
+  {
+    "id": "econ_crisis_001",
+    "category": "economicCrisis",
+    "severity": 3,
+    "title": "Döviz Serbest Düşüşte",
+    "description": "Türk Lirası bir gecede %30 değer kaybetti. Piyasalar panik içinde. Vatandaşlar döviz almak için döviz bürolarına akın ediyor.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Sermaye kontrolleri uygula",
+        "description": "Kanamayı durdurmak için döviz alımını yasakla.",
+        "immediateEffects": {
+          "economy": -8,
+          "publicSupport": -10,
+          "foreignRelations": -15,
+          "stability": 8,
+          "corruption": 5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "mafiaPower",
+            "delta": 10,
+            "delay": 1,
+            "reason": "Kara borsa döviz ağları patladı"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": 6,
+            "delay": 2,
+            "reason": "Oligarklar servet kaybından intikam planlıyor"
+          },
+          {
+            "metric": "economy",
+            "delta": -6,
+            "delay": 2,
+            "reason": "Yabancı yatırımcılar güven kaybetti"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Faizi %25'e çıkar",
+        "description": "Yabancı sermayeyi çekmek için tahvilleri cazip hale getir.",
+        "immediateEffects": {
+          "economy": -12,
+          "publicSupport": -8,
+          "foreignRelations": 8,
+          "stability": 5,
+          "corruption": -3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -8,
+            "delay": 1,
+            "reason": "Kredi sıkışması küçük işletmeleri batırdı"
+          },
+          {
+            "metric": "publicSupport",
+            "delta": -6,
+            "delay": 1,
+            "reason": "Konut kredisi ödemeleri ikiye katlandı"
+          },
+          {
+            "metric": "economy",
+            "delta": 6,
+            "delay": 3,
+            "reason": "Sıcak para akışı ekonomiyi canlandırıyor"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Yabancı spekülatörleri suçla",
+        "description": "Milliyetçi duyguları harekete geçir ve sorumluluğu saptır.",
+        "immediateEffects": {
+          "publicSupport": 8,
+          "foreignRelations": -18,
+          "corruption": 5,
+          "stability": -8,
+          "militaryLoyalty": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -12,
+            "delay": 1,
+            "reason": "Yatırımcılar toplu kaçış başlattı"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": 8,
+            "delay": 1,
+            "reason": "Popülizmden alarma geçen güçlü çevreler"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -8,
+            "delay": 2,
+            "reason": "Diplomatik ilişkiler donma noktasına geldi"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_002",
+    "category": "economicCrisis",
+    "severity": 2,
+    "title": "Doğu'da Fabrika Kapanışları",
+    "description": "Anadolu'nun sanayi bölgelerinde fabrikalar peş peşe kapanıyor. Binlerce işçi sokakta kaldı. Sendika liderleri hükümetten müdahale talep ediyor.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Acil teşvik paketi açıkla",
+        "description": "İşleri kurtarmak için etkilenen bölgelere kaynak aktar.",
+        "immediateEffects": {
+          "economy": 5,
+          "publicSupport": 10,
+          "stability": 5,
+          "corruption": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -7,
+            "delay": 2,
+            "reason": "Teşvik harcamaları bütçeyi eritiyor"
+          },
+          {
+            "metric": "corruption",
+            "delta": 6,
+            "delay": 1,
+            "reason": "Acele ihaleler rüşvet yuvası oldu"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Piyasanın kendi kendini düzeltmesini bekle",
+        "description": "Acı verici ama gerekli — zayıf işletmeler batmalı.",
+        "immediateEffects": {
+          "economy": -5,
+          "publicSupport": -14,
+          "stability": -8
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": 8,
+            "delay": 2,
+            "reason": "Ayakta kalan şirketler güçleniyor"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": -3,
+            "delay": 1,
+            "reason": "İş dünyası serbest piyasa yaklaşımını onaylıyor"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Yabancı yatırımcıları davet et",
+        "description": "Vergi teşvikleriyle bölgeyi uluslararası şirketlere aç.",
+        "immediateEffects": {
+          "economy": 3,
+          "foreignRelations": 8,
+          "publicSupport": -6,
+          "corruption": -2
+        },
+        "hiddenEffects": [
+          {
+            "metric": "deepStatePressure",
+            "delta": 7,
+            "delay": 1,
+            "reason": "Milliyetçiler yabancı sahipliğe karşı örgütleniyor"
+          },
+          {
+            "metric": "economy",
+            "delta": 6,
+            "delay": 2,
+            "reason": "Yabancı yatırımlar istihdam yaratmaya başladı"
+          },
+          {
+            "metric": "mafiaPower",
+            "delta": 4,
+            "delay": 2,
+            "reason": "Yeraltı bağlantılı firmalar da ihale alıyor"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_003",
+    "category": "economicCrisis",
+    "severity": 3,
+    "title": "Banka Hücumu Paniği",
+    "description": "Büyük bir bankanın batacağı söylentileri başkentteki ATM'lerde kuyruklar oluşmasına neden oldu. Merkez Bankası'nın rezervleri azalıyor.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Tüm mevduatlara garanti ver",
+        "description": "Devlet tüm kayıpları karşılayacak. Güven yeniden tesis edilmeli.",
+        "immediateEffects": {
+          "stability": 12,
+          "publicSupport": 8,
+          "economy": -8,
+          "corruption": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -10,
+            "delay": 1,
+            "reason": "Kurtarma maliyetleri hazineyi eritiyor"
+          },
+          {
+            "metric": "corruption",
+            "delta": 5,
+            "delay": 2,
+            "reason": "Banka yöneticileri 'batamayacak kadar büyük' mantığını suistimal ediyor"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Batan bankayı kamulaştır",
+        "description": "Kontrolü ele al ve devlet yönetiminde yeniden yapılandır.",
+        "immediateEffects": {
+          "economy": -5,
+          "foreignRelations": -8,
+          "corruption": 8,
+          "stability": 5,
+          "publicSupport": -3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "mafiaPower",
+            "delta": 6,
+            "delay": 1,
+            "reason": "İçerideki bağlantılı kişiler yeniden yapılanmadan kâr ediyor"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": 5,
+            "delay": 1,
+            "reason": "Devlet müdahalesi iş dünyasını tedirgin etti"
+          },
+          {
+            "metric": "economy",
+            "delta": -4,
+            "delay": 2,
+            "reason": "Kamulaştırma uluslararası yatırımcıları korkuttu"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Para çekme limiti koy",
+        "description": "Daha fazla paniği önlemek için günlük para çekme limitlerini sınırla.",
+        "immediateEffects": {
+          "publicSupport": -15,
+          "stability": 5,
+          "economy": -4,
+          "foreignRelations": -5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "mafiaPower",
+            "delta": 8,
+            "delay": 1,
+            "reason": "Kayıt dışı nakit piyasası patladı"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": 4,
+            "delay": 1,
+            "reason": "Zenginler sermayelerini yurt dışına kaçırıyor"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_004",
+    "category": "economicCrisis",
+    "severity": 2,
+    "title": "Akaryakıt Fiyat Şoku",
+    "description": "Küresel petrol fiyatları fırladı. Türkiye'deki pompa fiyatları bir haftada ikiye katlandı. Kamyoncular grev tehdidinde bulunuyor.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Akaryakıt fiyatlarını sübvanse et",
+        "description": "Devlet sübvansiyonlarıyla pompa fiyatlarını sınırla.",
+        "immediateEffects": {
+          "publicSupport": 8,
+          "economy": -7,
+          "stability": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -6,
+            "delay": 1,
+            "reason": "Sübvansiyon maliyetleri zamanla katlanarak artıyor"
+          },
+          {
+            "metric": "corruption",
+            "delta": 5,
+            "delay": 2,
+            "reason": "Sahte fatura ile sübvansiyon dolandırıcılığı"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Fiyatların serbest kalmasına izin ver",
+        "description": "Piyasa ayarlanacak. İnsanlar daha az arabaya binecek.",
+        "immediateEffects": {
+          "publicSupport": -12,
+          "economy": -4,
+          "stability": -6,
+          "foreignRelations": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "publicSupport",
+            "delta": -5,
+            "delay": 1,
+            "reason": "Nakliye maliyetleri gıda fiyatlarını artırdı"
+          },
+          {
+            "metric": "economy",
+            "delta": 4,
+            "delay": 2,
+            "reason": "Enerji verimliliği yatırımları meyvesini verdi"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Stratejik rezervleri piyasaya sür",
+        "description": "Fiyatları geçici olarak düşürmek için ulusal rezervleri sat.",
+        "immediateEffects": {
+          "publicSupport": 5,
+          "economy": -3,
+          "militaryLoyalty": -5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "stability",
+            "delta": -8,
+            "delay": 2,
+            "reason": "Boş rezervler ülkeyi savunmasız bıraktı"
+          },
+          {
+            "metric": "militaryLoyalty",
+            "delta": -6,
+            "delay": 1,
+            "reason": "Ordu lojistik yakıt sıkıntısı yaşıyor"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -4,
+            "delay": 1,
+            "reason": "Enerji güvenliği zafiyeti uluslararası güven kaybına yol açtı"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_005",
+    "category": "economicCrisis",
+    "severity": 4,
+    "title": "Devlet Borç Krizi",
+    "description": "Uluslararası kredi kuruluşları ülkenin borcunu hurda seviyesine indirdi. Borçlanma maliyetleri gökyüzüne fırladı. Hazine vadesi gelen tahvilleri çeviremeyebilir.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "IMF kurtarma paketini kabul et",
+        "description": "Finansal istikrar karşılığında acı kemer sıkma politikaları.",
+        "immediateEffects": {
+          "economy": -8,
+          "publicSupport": -15,
+          "foreignRelations": 10,
+          "stability": 8,
+          "corruption": -5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "deepStatePressure",
+            "delta": -8,
+            "delay": 1,
+            "reason": "Uluslararası denetim iç manevra alanını daraltıyor"
+          },
+          {
+            "metric": "publicSupport",
+            "delta": -10,
+            "delay": 1,
+            "reason": "Kemer sıkma politikaları sokağa yansıdı"
+          },
+          {
+            "metric": "economy",
+            "delta": 10,
+            "delay": 3,
+            "reason": "Yapısal reformlar uzun vadede meyvesini veriyor"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Agresif para bas",
+        "description": "Merkez Bankası borcu parasallaştıracak. Enflasyon umurumuzda değil.",
+        "immediateEffects": {
+          "economy": -12,
+          "stability": -8,
+          "publicSupport": 5,
+          "foreignRelations": -10,
+          "corruption": 5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -15,
+            "delay": 1,
+            "reason": "Hiperenflasyon belirtileri başlıyor"
+          },
+          {
+            "metric": "mafiaPower",
+            "delta": 8,
+            "delay": 1,
+            "reason": "Kayıt dışı döviz ticareti patladı"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -8,
+            "delay": 2,
+            "reason": "Uluslararası piyasalarda parya ülke muamelesi"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Müttefik ülkelerden ikili kredi iste",
+        "description": "Dost ülkelerden borç al — ama şartları ağır olacak.",
+        "immediateEffects": {
+          "economy": 3,
+          "foreignRelations": -12,
+          "corruption": 6,
+          "stability": 3,
+          "militaryLoyalty": -5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "deepStatePressure",
+            "delta": 8,
+            "delay": 2,
+            "reason": "Yabancı alacaklılar iç politikada söz sahibi oluyor"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -6,
+            "delay": 1,
+            "reason": "Bağımlılık ilişkisi diplomatik manevra alanını daraltıyor"
+          },
+          {
+            "metric": "militaryLoyalty",
+            "delta": -4,
+            "delay": 2,
+            "reason": "Yabancı üs talepleri orduyu rahatsız ediyor"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_006",
+    "category": "economicCrisis",
+    "severity": 2,
+    "title": "Genç İşsizlik Rekor Kırdı",
+    "description": "Her üç gençten biri iş bulamıyor. Üniversiteler göç başvurularında patlama yaşıyor. Protestolar her geçen gün büyüyor.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Kamu istihdam programı başlat",
+        "description": "Altyapı ve hizmetlerde devlet işleri oluştur.",
+        "immediateEffects": {
+          "publicSupport": 10,
+          "economy": -6,
+          "stability": 5,
+          "corruption": 4
+        },
+        "hiddenEffects": [
+          {
+            "metric": "corruption",
+            "delta": 7,
+            "delay": 1,
+            "reason": "Torpil ve kayırmacılık yaygınlaştı — liyakat yok oldu"
+          },
+          {
+            "metric": "economy",
+            "delta": -5,
+            "delay": 2,
+            "reason": "Verimsiz kamu istihdamı bütçeyi baskılıyor"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Kurumlar vergisini düşür",
+        "description": "İstihdamı teşvik etmek için şirket vergilerini indir.",
+        "immediateEffects": {
+          "economy": 5,
+          "publicSupport": -6,
+          "foreignRelations": 3,
+          "stability": -3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": 7,
+            "delay": 2,
+            "reason": "Şirketler genişlemeye ve işe alıma başlıyor"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": -4,
+            "delay": 1,
+            "reason": "İş dünyası hükümeti desteklemeye başladı"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Göç izinlerini kısıtla",
+        "description": "Eğitimli iş gücünü yurt dışı çıkışı sınırlayarak elde tut.",
+        "immediateEffects": {
+          "publicSupport": -12,
+          "foreignRelations": -12,
+          "stability": -6,
+          "militaryLoyalty": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "deepStatePressure",
+            "delta": 6,
+            "delay": 1,
+            "reason": "Aydınlar yeraltında örgütlenmeye başlıyor"
+          },
+          {
+            "metric": "publicSupport",
+            "delta": -8,
+            "delay": 1,
+            "reason": "Gençlik protestoları radikalleşiyor"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -6,
+            "delay": 2,
+            "reason": "İnsan hakları ihlali raporları uluslararası tepki çekiyor"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_007",
+    "category": "economicCrisis",
+    "severity": 3,
+    "title": "Ticaret Savaşı Patlak Verdi",
+    "description": "Büyük bir ticaret ortağı ihracata ağır gümrük vergileri koydu. Kilit sektörler en büyük pazarlarına erişemezse çökecek.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Karşı gümrüklerle misilleme yap",
+        "description": "Onların tarifelerini birebir eşleştir. Güç göster.",
+        "immediateEffects": {
+          "economy": -10,
+          "publicSupport": 8,
+          "foreignRelations": -14,
+          "stability": -4,
+          "militaryLoyalty": 5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -8,
+            "delay": 1,
+            "reason": "Ticaret savaşı tırmanması her iki tarafı da vuruyor"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -6,
+            "delay": 2,
+            "reason": "Diğer ticaret ortakları da mesafesini koruyor"
+          },
+          {
+            "metric": "mafiaPower",
+            "delta": 5,
+            "delay": 1,
+            "reason": "Kaçakçılık ağları ambargo boşluğunu doldurdu"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Uzlaşma için müzakere yap",
+        "description": "Sessizce orta yol bulmak için diplomatlar gönder.",
+        "immediateEffects": {
+          "economy": -4,
+          "foreignRelations": 8,
+          "publicSupport": -6,
+          "stability": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "deepStatePressure",
+            "delta": -3,
+            "delay": 1,
+            "reason": "Pragmatik diplomasi istikrar getiriyor"
+          },
+          {
+            "metric": "economy",
+            "delta": 5,
+            "delay": 2,
+            "reason": "Ticaret normalleşmeye başladı"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Ticaret ortaklarını çeşitlendir",
+        "description": "İhracatı gelişmekte olan ülkelere yönlendir.",
+        "immediateEffects": {
+          "economy": -6,
+          "foreignRelations": 5,
+          "publicSupport": -3,
+          "corruption": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": 8,
+            "delay": 3,
+            "reason": "Yeni ticaret yolları meyvesini vermeye başlıyor"
+          },
+          {
+            "metric": "corruption",
+            "delta": 5,
+            "delay": 2,
+            "reason": "Yeni pazarlarda rüşvet kültürü yayılıyor"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": 4,
+            "delay": 2,
+            "reason": "Çoklu ittifak ağı diplomatik güç katıyor"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_008",
+    "category": "economicCrisis",
+    "severity": 4,
+    "title": "Hiperenflasyon Sarmalı",
+    "description": "Fiyatlar her hafta ikiye katlanıyor. Lira değersizleşiyor. İnsanlar günlük alışverişlerde döviz kullanıyor. Ekmek kuyrukları oluşuyor.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Ekonomiyi dolarize et",
+        "description": "Yerel parayı tamamen terk et. Yabancı para birimine geç.",
+        "immediateEffects": {
+          "economy": -18,
+          "stability": 12,
+          "foreignRelations": -8,
+          "publicSupport": -8,
+          "militaryLoyalty": -8
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": 14,
+            "delay": 2,
+            "reason": "Sağlam para biriminden gelen istikrar güveni yeniden kazandırıyor"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": 12,
+            "delay": 1,
+            "reason": "Egemenlik kaygıları milliyetçileri alarma geçirdi"
+          },
+          {
+            "metric": "militaryLoyalty",
+            "delta": -8,
+            "delay": 1,
+            "reason": "Ordu ulusal egemenliğin tehdit altında olduğunu düşünüyor"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Acil fiyat kontrolleri uygula",
+        "description": "Kararname ile tüm fiyatları dondur. İhlal edenler yargılanacak.",
+        "immediateEffects": {
+          "publicSupport": 8,
+          "economy": -12,
+          "stability": 5,
+          "corruption": 8,
+          "foreignRelations": -6
+        },
+        "hiddenEffects": [
+          {
+            "metric": "mafiaPower",
+            "delta": 12,
+            "delay": 1,
+            "reason": "Kara piyasa patlaması — mafya fiyatları kontrol ediyor"
+          },
+          {
+            "metric": "economy",
+            "delta": -12,
+            "delay": 1,
+            "reason": "Fiyat kontrollerini kıtlık ve raf boşalması izliyor"
+          },
+          {
+            "metric": "corruption",
+            "delta": 8,
+            "delay": 1,
+            "reason": "Denetçiler rüşvetle fiyat kontrol ihlallerine göz yumuyor"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Şok terapisi kemer sıkma",
+        "description": "Devlet harcamalarını sıfır açığa kes. Soğuk duş.",
+        "immediateEffects": {
+          "publicSupport": -18,
+          "economy": -10,
+          "stability": -12,
+          "foreignRelations": 8,
+          "corruption": -5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": 15,
+            "delay": 2,
+            "reason": "Mali disiplin yatırımcı güvenini yeniden kazandırıyor"
+          },
+          {
+            "metric": "stability",
+            "delta": -8,
+            "delay": 1,
+            "reason": "Kesinti şoku sosyal patlamaya yol açabilir"
+          },
+          {
+            "metric": "publicSupport",
+            "delta": 6,
+            "delay": 3,
+            "reason": "Fiyat istikrarı halkın alım gücünü artırdı"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_009",
+    "category": "economicCrisis",
+    "severity": 2,
+    "title": "Tarım İhracatı Çöktü",
+    "description": "Yabancı pazarın ürünlere koyduğu ambargo kırsal çiftçileri perişan etti. Protestocular ana yolları kapattı. Gıda fiyatları yükseliyor.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Acil çiftçi sübvansiyonu",
+        "description": "Kıtlığı önlemek için etkilenen çiftçilere doğrudan ödeme.",
+        "immediateEffects": {
+          "publicSupport": 10,
+          "economy": -7,
+          "stability": 4
+        },
+        "hiddenEffects": [
+          {
+            "metric": "corruption",
+            "delta": 6,
+            "delay": 1,
+            "reason": "Yerel yetkililerin sübvansiyon dolandırıcılığı yaygınlaştı"
+          },
+          {
+            "metric": "economy",
+            "delta": -5,
+            "delay": 2,
+            "reason": "Sübvansiyon bağımlılığı yapısal reform ihtiyacını maskeledi"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Yeni ihracat pazarları aç",
+        "description": "Ürünler için alternatif alıcılar bul — ama zaman alacak.",
+        "immediateEffects": {
+          "foreignRelations": 8,
+          "economy": -3,
+          "publicSupport": -5,
+          "corruption": -2
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": 8,
+            "delay": 2,
+            "reason": "Yeni ticaret anlaşmaları gelir getirmeye başladı"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": 4,
+            "delay": 2,
+            "reason": "Çeşitlenmiş dış politika diplomatik güç kazandırdı"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "İç tüketimi zorunlu kıl",
+        "description": "Satılamayan tüm ürünlerin devlet tarafından satın alınmasını emret.",
+        "immediateEffects": {
+          "publicSupport": 4,
+          "economy": -10,
+          "foreignRelations": -6,
+          "stability": -3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "corruption",
+            "delta": 8,
+            "delay": 1,
+            "reason": "Devlet alım yolsuzlukları patladı"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": 5,
+            "delay": 1,
+            "reason": "Piyasa müdahaleleri iş dünyasının güvenini sarstı"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "econ_crisis_010",
+    "category": "economicCrisis",
+    "severity": 3,
+    "title": "Sermaye Kaçışı Hızlanıyor",
+    "description": "Zenginler varlıklarını alarma geçiren hızla yurt dışına taşıyor. Merkez Bankası dolar rezervlerinde %40 düşüş raporladı.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "Yurt dışı transferleri dondur",
+        "description": "10.000 doların üzerindeki tüm uluslararası transferleri engelle.",
+        "immediateEffects": {
+          "economy": -5,
+          "foreignRelations": -12,
+          "stability": 5,
+          "publicSupport": 8,
+          "corruption": 5
+        },
+        "hiddenEffects": [
+          {
+            "metric": "deepStatePressure",
+            "delta": 12,
+            "delay": 1,
+            "reason": "Oligarklar rejime karşı aktif örgütlenmeye başladı"
+          },
+          {
+            "metric": "mafiaPower",
+            "delta": 8,
+            "delay": 1,
+            "reason": "Yeraltı havale ağları patladı"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -6,
+            "delay": 2,
+            "reason": "Yabancı iş çevrelerinin varlıkları da dondu"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "label": "Sermaye için af ilan et",
+        "description": "Soru sorulmaz — paranızı vergisiz geri getirin.",
+        "immediateEffects": {
+          "corruption": 12,
+          "economy": 5,
+          "publicSupport": -8,
+          "stability": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "mafiaPower",
+            "delta": 8,
+            "delay": 1,
+            "reason": "Kara para af yoluyla aklanıyor"
+          },
+          {
+            "metric": "foreignRelations",
+            "delta": -5,
+            "delay": 1,
+            "reason": "Para aklama raporlarında kırmızı bayrak"
+          },
+          {
+            "metric": "deepStatePressure",
+            "delta": -4,
+            "delay": 1,
+            "reason": "Zenginler hükümetle barıştı"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "label": "Mevduat faizlerini yükselt",
+        "description": "Yurtiçi tasarruf hesaplarını rekabet edebilecek kadar cazip yap.",
+        "immediateEffects": {
+          "economy": -8,
+          "stability": 5,
+          "publicSupport": -3,
+          "foreignRelations": 3
+        },
+        "hiddenEffects": [
+          {
+            "metric": "economy",
+            "delta": -6,
+            "delay": 1,
+            "reason": "Yüksek faiz kredi piyasasını daralttı"
+          },
+          {
+            "metric": "economy",
+            "delta": 5,
+            "delay": 2,
+            "reason": "Sıcak para girişi dövizdeki baskıyı azalttı"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,468 @@
+[
+    {
+        "id": "deep_state_001",
+        "category": "deepStateMove",
+        "severity": 2,
+        "title": "İstihbarat Sızıntısı Medyaya",
+        "description": "Hükümetin bir politika hatasına ilişkin gizli belgeler muhalefet medyasına sızdırıldı. Zamanlama bir iç ihanet olduğunu gösteriyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Sızıntı kaynağını araştır",
+                "description": "Gizli bilgiyi kimin sızdırdığını bul.",
+                "immediateEffects": {
+                    "stability": -5,
+                    "corruption": -3,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Soruşturma karşı istihbaratı güçlendiriyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 0,
+                        "reason": "Derin devlet soruşturmayı ciddi tehdit olarak görüyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "İç soruşturma paranoya ve güvensizlik yaratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "İstihbarat liderliğini yeniden yapılandır",
+                "description": "İstihbarat başkanını ve çevresini değiştir.",
+                "immediateEffects": {
+                    "stability": -8,
+                    "militaryLoyalty": -6,
+                    "corruption": -4,
+                    "publicSupport": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Yerleşik düzen tasfiyeye savaş ilanı olarak bakıyor"
+                    },
+                    {
+                        "metric": "intelligencePower",
+                        "delta": -8,
+                        "delay": 0,
+                        "reason": "Yeniden yapılanmada kurumsal bilgi ve ağlar kaybediliyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Yeni kadro sadık ve verimli çalışmaya başlıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Görmezden gel ve devam et",
+                "description": "Sızıntıya hak ettiğinden fazla dikkat gösterme.",
+                "immediateEffects": {
+                    "publicSupport": -8,
+                    "stability": -3,
+                    "corruption": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -4,
+                        "delay": 0,
+                        "reason": "Tepkisizlik tolerans sinyali veriyor — rahatladılar"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Sızıntı gündemde kalmaya devam ediyor — medya baskısı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "deep_state_002",
+        "category": "deepStateMove",
+        "severity": 3,
+        "title": "Yargıç Kilit Reformu Engelledi",
+        "description": "Anayasa Mahkemesi çığır açan reform yasanızı usul ihlallerini gerekçe göstererek iptal etti. Hukuk uzmanları kararın siyasi motivasyonlu olduğunu söylüyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Yeniden yaz ve tekrar sun",
+                "description": "Usul sorunlarını düzelt ve uygun kanallardan tekrar dene.",
+                "immediateEffects": {
+                    "publicSupport": -5,
+                    "stability": 5,
+                    "economy": -3,
+                    "foreignRelations": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Sistem içinde çalışmak gerilimi azaltıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Reform gecikmeleri hayal kırıklığı yaratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Mahkemeyi doldur",
+                "description": "Reformlarınızı onaylayacak yeni yargıçlar ata.",
+                "immediateEffects": {
+                    "corruption": 12,
+                    "publicSupport": -8,
+                    "foreignRelations": -14,
+                    "stability": -6
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 14,
+                        "delay": 0,
+                        "reason": "Kurumsal kriz derin devlet alarmını tetikliyor — darbe riski"
+                    },
+                    {
+                        "metric": "electoralFraudCapacity",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Kontrollü yargı gelecekte her türlü manipülasyonu mümkün kılıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Yargı bağımsızlığı ihlali uluslararası izolasyonu derinleştiriyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Bunun yerine cumhurbaşkanlığı kararnamesi çıkar",
+                "description": "Olağanüstü hal yetkilerini kullanarak mahkemeleri tamamen devre dışı bırak.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "stability": -12,
+                    "foreignRelations": -12,
+                    "corruption": 8,
+                    "militaryLoyalty": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 18,
+                        "delay": 0,
+                        "reason": "Anayasa krizi tüm kurumları alarma geçiriyor — çok tehlikeli"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Hukuk devleti çökerken toplumsal kaos riski"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "deep_state_003",
+        "category": "deepStateMove",
+        "severity": 2,
+        "title": "Bürokratik Sabotaj",
+        "description": "Ekonomik reform programınız kıdemli bürokratlar tarafından sessizce baltalanıyor. Uygulamayı geciktiriyorlar ve direktifleri yanlış yorumluyorlar.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Direnen bürokratları değiştir",
+                "description": "Vizyonu uygulayacak sadık atanmışlar getir.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "stability": -6,
+                    "corruption": 5,
+                    "publicSupport": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Kamu hizmeti değişiklikleri saldırı olarak görülüyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Yeni kadronun tecrübesizliği uygulama sorunlarına yol açıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Teşviklerle ikna et",
+                "description": "İşbirliği için performans primleri ve terfi teklif et.",
+                "immediateEffects": {
+                    "economy": 4,
+                    "corruption": 4,
+                    "publicSupport": -3,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Bürokratlar yeni statükoyu kabul ediyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Prim sistemi suistimale açık"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Paralel kurumlar oluştur",
+                "description": "Eski bürokrasiyi atlayan yeni ajanslar kur.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "stability": -6,
+                    "corruption": 6,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Kurumsal çoğaltma yerleşik gücü tehdit ediyor — sert karşılık gelecek"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Paralel yapılar hesap verebilirlik boşlukları yaratıyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Çift başlı bürokrasi kaos yaratıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "deep_state_004",
+        "category": "deepStateMove",
+        "severity": 3,
+        "title": "Baş Danışmanın Gizli Görüşmeleri",
+        "description": "En güvendiğiniz danışman, muhalefet liderleri ve emekli generallerle gizli görüşmeler yapıyormuş. Sadakat sandığınız gibi olmayabilir.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Özel olarak yüzleştir",
+                "description": "Kapalı kapılar ardında açıklama iste.",
+                "immediateEffects": {
+                    "stability": -5,
+                    "corruption": -2,
+                    "publicSupport": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 0,
+                        "reason": "Danışmanın ağı uyarılıyor ama bozulmuyor"
+                    },
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "İç dinamikler hakkında daha iyi farkındalık kazanıldı"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Güvensizlik iç çevrede yayılıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "İç çevresinden çıkar",
+                "description": "Sessizce tören görevine ata. Hiç kimseye güvenme.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "publicSupport": -4,
+                    "corruption": 3,
+                    "militaryLoyalty": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Görevden alınan danışman aktif muhalefete geçiyor — bilgiler sızdırılıyor"
+                    },
+                    {
+                        "metric": "intelligencePower",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Danışmanın sahip olduğu istihbarat ağı kaybedildi"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Çifte ajan olarak kullan",
+                "description": "Yanlış bilgi ver ve kime ulaştığını izle.",
+                "immediateEffects": {
+                    "corruption": 5,
+                    "stability": -3,
+                    "militaryLoyalty": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Karşı istihbarat operasyonu ağları ortaya çıkarıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -6,
+                        "delay": 2,
+                        "reason": "Dezenformasyon muhalefet koordinasyonunu bozuyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Oyun deşifre olursa danışman intikam alabilir"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "deep_state_005",
+        "category": "deepStateMove",
+        "severity": 4,
+        "title": "Üretilmiş Kriz",
+        "description": "Birden fazla kriz aynı anda patlak verdi — banka iflası, sınır olayı ve yolsuzluk skandalı. İstihbarat koordineli sabotaj olduğunu düşünüyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Olağanüstü hal yetkileri ilan et",
+                "description": "Krizi yönetmek için tam yürütme yetkisini üstlen.",
+                "immediateEffects": {
+                    "stability": 8,
+                    "publicSupport": -12,
+                    "foreignRelations": -14,
+                    "corruption": 8,
+                    "militaryLoyalty": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 14,
+                        "delay": 0,
+                        "reason": "Olağanüstü hal yetkileri tüm kurumsal aktörleri korkutuyor"
+                    },
+                    {
+                        "metric": "electoralFraudCapacity",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Olağanüstü hal yetkileri geniş kaldıraç sağlıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Otoriter eğilim diplomatik izolasyonu derinleştiriyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Her krize ayrı ayrı müdahale et",
+                "description": "Metodik yaklaşım. Aşırı tepkiye sürüklenme.",
+                "immediateEffects": {
+                    "publicSupport": 5,
+                    "stability": -8,
+                    "economy": -5,
+                    "foreignRelations": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Başarısız istikrarsızlaştırma daha cesur girişimleri teşvik ediyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Krizlerin eşzamanlı yönetimi kaynakları tüketiyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Komployu kamuoyuna ifşa et",
+                "description": "Televizyona çık ve üretilmiş krizlerin arkasındaki koordinatörleri isimlendir.",
+                "immediateEffects": {
+                    "publicSupport": 12,
+                    "stability": -5,
+                    "foreignRelations": -8,
+                    "militaryLoyalty": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Kamuoyu ifşası gölge operasyonlarını zayıflatıyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Deşifre edilen komplocular çaresizleşiyor — en tehlikeli anları"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "İfşa toplumda şok ve güvensizlik yaratıyor"
+                    }
+                ]
+            }
+        ]
+    }
+]

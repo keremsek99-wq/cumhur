@@ -1,0 +1,938 @@
+[
+    {
+        "id": "pol_protest_001",
+        "category": "publicProtest",
+        "severity": 2,
+        "title": "Kitlesel Hükümet Karşıtı Miting",
+        "description": "On binlerce kişi demokratik reform talep ederek Taksim Meydanı'nda toplandı. Kalabalık her saat büyüyor. Uluslararası basın canlı yayında.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Barışçıl protesto hakkını tanı",
+                "description": "Toplanma haklarını garanti et. Demokrasi nefes almalı.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "stability": -8,
+                    "foreignRelations": 8,
+                    "corruption": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Yerleşik düzen 'zayıflık' olarak yorumluyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Protestocular cesaret buldu — talepler büyüyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Güçle dağıt",
+                "description": "Çevik kuvvet gönder. Bu bir devrime dönüşmemeli.",
+                "immediateEffects": {
+                    "publicSupport": -18,
+                    "stability": 8,
+                    "foreignRelations": -14,
+                    "corruption": 5,
+                    "militaryLoyalty": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Güvenlik güçleri siyasi araç olarak cesaretleniyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Polis şiddeti videoları viral oldu"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -6,
+                        "delay": 2,
+                        "reason": "AB üyelik müzakereleri askıya alındı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Kalabalığa şahsen hitap et",
+                "description": "Meydana git ve halka doğrudan konuş. Cesur ama riskli.",
+                "immediateEffects": {
+                    "publicSupport": 14,
+                    "stability": 5,
+                    "militaryLoyalty": -6,
+                    "corruption": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Yerleşik düzen popülist jestlere şiddetle karşı çıkıyor"
+                    },
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Generaller 'halkla flört'e güvenlik riski olarak bakıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_scandal_001",
+        "category": "corruptionScandal",
+        "severity": 3,
+        "title": "Bakan Kasette Yakalandı",
+        "description": "İçişleri Bakanı'nın bir inşaat patronundan nakit dolu çanta aldığı kaset ortaya çıktı. Video sosyal medyada viral oldu. Halk sokaklarda.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Bakanı alenen görevden al",
+                "description": "Derhal görevden alma ve savcılık soruşturması. Sıfır tolerans.",
+                "immediateEffects": {
+                    "corruption": -12,
+                    "publicSupport": 12,
+                    "stability": 5,
+                    "foreignRelations": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Diğer yozlaşmış yetkililer tehdit altında — intikam planlıyorlar"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Gölge ağların bir kolu koptu"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": -4,
+                        "delay": 2,
+                        "reason": "Caydırıcı etki — yolsuzluğun sonucu var mesajı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Bakanı savun",
+                "description": "Kaseti deepfake ilan et. Ekibinin arkasında dur.",
+                "immediateEffects": {
+                    "corruption": 12,
+                    "publicSupport": -16,
+                    "stability": -8,
+                    "foreignRelations": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Suçlular hükümeti suç ortağı olarak görüyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Yolsuzluk ağı genişlemeye devam ediyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Güven krizi derinleşiyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sessiz istifa, soruşturma yok",
+                "description": "Bakan 'kişisel nedenlerle' istifa eder. Soruşturma yok.",
+                "immediateEffects": {
+                    "corruption": 6,
+                    "publicSupport": -8,
+                    "stability": 3,
+                    "foreignRelations": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Yolsuzluğun gerçek sonucu olmadığı mesajı veriliyor — moral bozuluyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Dokunulmazlık algısı organize suçu cesaretlendiriyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_scandal_002",
+        "category": "corruptionScandal",
+        "severity": 3,
+        "title": "Offshore Hesaplar İfşa Oldu",
+        "description": "Veri sızıntısı, düzinelerce hükümet yetkilisinin milyonlarca değerinde gizli offshore banka hesapları olduğunu ortaya koydu. Halk infial içinde.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tam şeffaflık soruşturması",
+                "description": "Her yetkiliyi denetle. Sonuçları kamuoyuyla paylaş.",
+                "immediateEffects": {
+                    "corruption": -14,
+                    "publicSupport": 14,
+                    "stability": -8,
+                    "foreignRelations": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 12,
+                        "delay": 1,
+                        "reason": "Güçlü çevreler panik halinde — darbe planları yapılıyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Kara para aklama ağları deşifre oluyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Soruşturma devlet kurumlarını paralize ediyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Sadece muhalefet üyelerini yargıla",
+                "description": "Sızıntıyı siyasi rakiplere karşı seçici olarak kullan.",
+                "immediateEffects": {
+                    "corruption": 8,
+                    "publicSupport": -8,
+                    "stability": 5,
+                    "foreignRelations": -6
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "electoralFraudCapacity",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Ele geçirilen yetkililer sadık araçlara dönüşüyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Yargının siyasallaşması derin devleti güçlendiriyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 6,
+                        "delay": 2,
+                        "reason": "Çifte standart yolsuzluk kültürünü normalleştiriyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sızıntıyı tamamen bastır",
+                "description": "Siteleri engelle. Gazetecileri tutukla. Her şeyi inkar et.",
+                "immediateEffects": {
+                    "corruption": 12,
+                    "publicSupport": -12,
+                    "foreignRelations": -14,
+                    "stability": -5,
+                    "militaryLoyalty": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Medya baskısı gölge ağları güçlendiriyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Basın özgürlüğü ihlalleri uluslararası kınamaya yol açtı"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Denetim olmayan ortamda organize suç serpiliyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_protest_002",
+        "category": "publicProtest",
+        "severity": 3,
+        "title": "Genel Grev Ülkeyi Felç Etti",
+        "description": "Sendikalar ulusal genel grev ilan etti. Ulaşım, hastaneler ve okullar kapandı. Ekonomi her gün milyonlar kaybediyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Sendika taleplerini karşıla",
+                "description": "Genel ücret artışı ve işçi hakları güvenceleri.",
+                "immediateEffects": {
+                    "publicSupport": 15,
+                    "economy": -12,
+                    "stability": 8,
+                    "corruption": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Yüksek işçilik maliyetleri şirketleri tasfiyeye zorluyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Yatırımcılar iş gücü maliyetlerinden kaçınıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Grevi yasadışı ilan et",
+                "description": "Grev liderlerini tutukla ve işçileri zorla geri döndür.",
+                "immediateEffects": {
+                    "publicSupport": -18,
+                    "stability": -12,
+                    "foreignRelations": -8,
+                    "economy": 5,
+                    "militaryLoyalty": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Otoriter tedbirler muhalefeti birleştiriyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "İşçi aileleri öfkeli — sosyal medya kampanyası"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Yeraltı grev örgütlenmesi başladı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Kısmi tavizler ver",
+                "description": "En acil talepleri karşıla, gerisini ertele.",
+                "immediateEffects": {
+                    "publicSupport": 6,
+                    "economy": -6,
+                    "stability": 5,
+                    "corruption": 2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Yarım kalan vaatler hayal kırıklığına dönüşüyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -3,
+                        "delay": 2,
+                        "reason": "Belirsizlik yatırım ortamını bozuyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_protest_003",
+        "category": "publicProtest",
+        "severity": 2,
+        "title": "Öğrenci Eylemleri Büyüyor",
+        "description": "Üniversite öğrencileri ücretsiz eğitim ve siyasi temsil talep ederek kampüsleri işgal ediyor. Öğretim üyeleri dayanışma gösteriyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Öğrenci liderleriyle görüş",
+                "description": "Temsilcileri ulusal yayınlanan bir diyaloğa davet et.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "stability": 5,
+                    "foreignRelations": 3,
+                    "economy": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Yerleşik düzen gençliğe verilen tavizleri 'tehlikeli emsal' olarak görüyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Diyalog kültürü toplumsal güven inşa ediyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Protestoları görmezden gel",
+                "description": "Öğrencilerin canı sıkılacak sonunda. Buna değer verme.",
+                "immediateEffects": {
+                    "publicSupport": -8,
+                    "stability": -6,
+                    "foreignRelations": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "İhmal edilen protestolar radikalleşiyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Kampüs işgalleri şehir merkezlerine yayılıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Kampüslere polis yolla",
+                "description": "İşgalleri temizle. Akademik kurumlar işlev görmeli.",
+                "immediateEffects": {
+                    "publicSupport": -14,
+                    "foreignRelations": -8,
+                    "stability": -5,
+                    "militaryLoyalty": 3,
+                    "corruption": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Akademik özgürlük ihlali uluslararası kınama aldı"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Güvenlik bürokrasisi genişliyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_foreign_001",
+        "category": "foreignPressure",
+        "severity": 2,
+        "title": "Ticaret Ambargosu Tehdidi",
+        "description": "Batılı ülkeler koalisyonu, insan hakları karnesini iyileştirmezse ticari yaptırımlar uygulanacağını tehdit ediyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Sembolik reformlar yap",
+                "description": "Birkaç siyasi tutukluyu serbest bırak ve hak komisyonu ilan et.",
+                "immediateEffects": {
+                    "foreignRelations": 10,
+                    "publicSupport": 5,
+                    "corruption": -4,
+                    "economy": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "İç güç odakları 'dış baskıya boyun eğme' olarak görüyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -3,
+                        "delay": 2,
+                        "reason": "Sözler tutulmazsa güven kaybı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Batı'ya alenen meydan oku",
+                "description": "Egemenlik tartışılamaz. Tabanı harekete geçir.",
+                "immediateEffects": {
+                    "publicSupport": 12,
+                    "foreignRelations": -18,
+                    "economy": -8,
+                    "militaryLoyalty": 5,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Yaptırımlar etkisini göstermeye başlıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -6,
+                        "delay": 2,
+                        "reason": "Diplomatik izolasyon derinleşiyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Kaçakçılık ağları yaptırım boşluğunu dolduruyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Doğu müttefiklerine yönel",
+                "description": "Batılı olmayan güçlerle ilişkileri güçlendir.",
+                "immediateEffects": {
+                    "foreignRelations": -8,
+                    "economy": 4,
+                    "militaryLoyalty": 5,
+                    "publicSupport": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Batı yanlısı yerleşik düzen eksene şiddetle karşı çıkıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -4,
+                        "delay": 2,
+                        "reason": "Batı ittifakları tamamen kopma noktasına geliyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Yeni müttefiklerin iş kültürü şeffaflıktan uzak"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_foreign_002",
+        "category": "foreignPressure",
+        "severity": 3,
+        "title": "Diplomatik Kriz: Büyükelçi Sınır Dışı",
+        "description": "Komşu ülke casusluk iddiaları sonrasında büyükelçiyi sınır dışı etti. Sınır takviye ediliyor. Savaş söylemleri yükseliyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Aynıyla karşılık ver ve tırmandır",
+                "description": "Onların büyükelçisini sınır dışı et. Tüm diplomatik personeli geri çağır.",
+                "immediateEffects": {
+                    "foreignRelations": -16,
+                    "publicSupport": 8,
+                    "militaryLoyalty": 8,
+                    "stability": -8,
+                    "economy": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Diplomatik donma askeri gerilime dönüşüyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Sınır ticareti tamamen durdu"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -6,
+                        "delay": 2,
+                        "reason": "Savaş korkusu halkta panik yaratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Arabuluculuk talep et",
+                "description": "Krizi çözmek için uluslararası arabulucu iste.",
+                "immediateEffects": {
+                    "foreignRelations": 8,
+                    "publicSupport": -6,
+                    "stability": 5,
+                    "militaryLoyalty": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Jestrestçiler 'zayıf liderlik' olarak yorumluyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Arabuluculuk kalıcı barış çerçevesi oluşturdu"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "İnkar et ve arka kanal görüşmeleri öner",
+                "description": "Casusluk iddialarını kamusal olarak reddet, gizlice müzakere et.",
+                "immediateEffects": {
+                    "corruption": 5,
+                    "foreignRelations": 5,
+                    "stability": 3,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "İstihbarat ağı kısmen deşifre olmuş — operasyonel kayıp"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Gizli anlaşmalar şeffaflığı aşındırıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "İstihbarat servisleri özerk güç olarak konumlanıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_election_001",
+        "category": "electionSeason",
+        "severity": 2,
+        "title": "Muhalefet Adayı İvme Kazanıyor",
+        "description": "Karizmatik bir muhalefet lideri anketlerde yükseliyor. Değişim mesajı genç seçmenler ve orta sınıfta karşılık buluyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Halka açık tartışma başlat",
+                "description": "Rakibi ulusal yayında tartışmaya davet et.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "stability": 5,
+                    "foreignRelations": 5,
+                    "corruption": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "Demokratik jestler uluslararası meşruiyeti güçlendiriyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Şeffaflık kararsız seçmeni etkiledi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Muhalefetin kirli çamaşırlarını araştır",
+                "description": "İstihbarat servislerini kullanarak kompromize edici materyal bul.",
+                "immediateEffects": {
+                    "publicSupport": 5,
+                    "corruption": 12,
+                    "stability": -6,
+                    "foreignRelations": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "İstihbarat ajansları siyasi araç olarak güçleniyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Demokratik gerileme uluslararası tepki çekiyor"
+                    },
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Siyasi gözetim kapasitesi genişliyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Büyük politika girişimi duyur",
+                "description": "Cesur bir altyapı planıyla gündemi çal.",
+                "immediateEffects": {
+                    "publicSupport": 10,
+                    "economy": -6,
+                    "stability": 3,
+                    "corruption": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Seçim vaatlerinin maliyeti bütçeyi zorluyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Acele proje ihaleleri rüşvet kapısı açtı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_foreign_003",
+        "category": "foreignPressure",
+        "severity": 2,
+        "title": "Uluslararası Yardım Teklifi",
+        "description": "Zengin bir koalisyon önemli miktarda kalkınma yardımı teklif ediyor — ama yönetişim reformu ve yolsuzlukla mücadele koşullarıyla.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tüm koşullarla kabul et",
+                "description": "Parayı al ve istedikleri reformları uygula.",
+                "immediateEffects": {
+                    "economy": 8,
+                    "foreignRelations": 12,
+                    "corruption": -8,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "İç güç odakları yabancı dayatmalı reformlara şiddetle direniyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": 6,
+                        "delay": 2,
+                        "reason": "Yardım fonları altyapı projelerini hayata geçiriyor"
+                    },
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Ordu yabancı bağımlılığından rahatsız"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Değiştirilmiş koşulları müzakere et",
+                "description": "Yardımı kabul et ama reform koşullarını sulandır.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "foreignRelations": 5,
+                    "corruption": 4,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Sulandırılmış reformlar yolsuzluğa göz yumma mesajı veriyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -3,
+                        "delay": 2,
+                        "reason": "Verilen sözler tutulmadı — güven kaybı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Prensipte reddet",
+                "description": "Ülke satın alınamaz veya yabancı çıkarlar tarafından kontrol edilemez.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": -12,
+                    "economy": -5,
+                    "militaryLoyalty": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Kaybedilen yardım fonları altyapı açığını derinleştiriyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Milliyetçi duruş iç güç odaklarını tatmin ediyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_protest_004",
+        "category": "publicProtest",
+        "severity": 3,
+        "title": "Etnik Azınlık Özerklik Talep Ediyor",
+        "description": "Güneydoğu illerindeki topluluklar bölgesel özerklik talep ediyor. Gösteriler yol kapatmalarına ve silahlı çatışmalara dönüştü.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Sınırlı özerklik ver",
+                "description": "Bölgesel dil ve kültürel özyönetim hakkı tanı.",
+                "immediateEffects": {
+                    "publicSupport": -5,
+                    "stability": 8,
+                    "foreignRelations": 8,
+                    "militaryLoyalty": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 6,
+                        "delay": 2,
+                        "reason": "Başarılı özerklik modeli barışı getirdi"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Milliyetçi çevreler 'ülke bölünüyor' alarmı veriyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Silahlı gruplar silah bırakmaya başladı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Orduyu gönder",
+                "description": "Düzeni yeniden tesis et. Bölücülük tolere edilmeyecek.",
+                "immediateEffects": {
+                    "stability": -12,
+                    "publicSupport": -14,
+                    "foreignRelations": -14,
+                    "militaryLoyalty": 8,
+                    "economy": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "stability",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Baskı daha çok şiddete ve gerilla savaşına yol açıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "İnsan hakları raporları yıkıcı"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Çatışma bölgesi ekonomik faaliyeti durdurdu"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Etnik temsilciyi kabineye ata",
+                "description": "En üst düzeyde sembolik temsil — ama gerçek güç yok.",
+                "immediateEffects": {
+                    "publicSupport": 5,
+                    "stability": 5,
+                    "foreignRelations": 5,
+                    "militaryLoyalty": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Sembolik jest yetmedi — asıl talepler karşılanmadı"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Tatminsiz beklentiler yeniden protesto dalgasına yol açtı"
+                    }
+                ]
+            }
+        ]
+    }
+]

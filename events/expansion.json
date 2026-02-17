@@ -1,0 +1,1565 @@
+[
+    {
+        "id": "tech_001",
+        "category": "opportunity",
+        "severity": 2,
+        "title": "Yerli Savunma Sanayii Atılımı",
+        "description": "Yerli İHA ve SİHA teknolojisi dünya sahnesinde büyük ilgi görüyor. Birçok ülke satın alma talebi iletti. Savunma sanayii ihracat rekorları kırıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Herkese sat, maksimum gelir",
+                "description": "İnsan hakları kaygılarını göz ardı et, geliri artır.",
+                "immediateEffects": {
+                    "economy": 12,
+                    "foreignRelations": -8,
+                    "militaryLoyalty": 8,
+                    "corruption": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Satılan silahlarla siviller öldürüldü, AB tepki gösterdi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Sadece müttefiklere sat",
+                "description": "NATO müttefikleri ve stratejik ortaklarla sınırlı ihracat.",
+                "immediateEffects": {
+                    "economy": 6,
+                    "foreignRelations": 10,
+                    "militaryLoyalty": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Sorumlu silah ihracatı uluslararası saygınlık kazandırdı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Teknolojiyi gizli tut",
+                "description": "İhracatı durdur, askeri avantajı koru.",
+                "immediateEffects": {
+                    "militaryLoyalty": 12,
+                    "economy": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Gizli askeri teknoloji istihbarat gücünü artırdı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "tech_002",
+        "category": "opportunity",
+        "severity": 2,
+        "title": "Yapay Zeka Düzenlemesi Tartışması",
+        "description": "Yapay zeka teknolojileri hızla yayılıyor. İşsizlik endişeleri artarken, teknoloji şirketleri düzenleme yapılmamasını istiyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Serbest bırak, inovasyonu engelleme",
+                "description": "Minimum düzenleme ile teknoloji sektörünü teşvik et.",
+                "immediateEffects": {
+                    "economy": 8,
+                    "publicSupport": -5,
+                    "foreignRelations": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Teknoloji yatırımları arttı"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Otomasyon kaynaklı işsizlik arttı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Sıkı düzenleme getir",
+                "description": "AI kullanımını sınırla, iş güvencesi sağla.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "economy": -5,
+                    "foreignRelations": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -3,
+                        "delay": 2,
+                        "reason": "Teknoloji şirketleri yatırımları dondurdu"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Devlet kontrolünde AI geliştir",
+                "description": "Milli AI projesi başlat, güvenlik odaklı kullan.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "stability": 5,
+                    "corruption": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 12,
+                        "delay": 2,
+                        "reason": "Devlet AI'ı istihbarat operasyonlarında kullanılıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -5,
+                        "delay": 3,
+                        "reason": "AI destekli istihbarat derin devleti zayıflattı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "tech_003",
+        "category": "opportunity",
+        "severity": 2,
+        "title": "Nükleer Enerji Santrali İnşaatı",
+        "description": "Enerji bağımsızlığı için nükleer santral inşaatı gündeme geldi. Çevreciler karşı çıkarken, sanayiciler destekliyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Rusya ile inşa et",
+                "description": "Rusya'nın teknik desteğiyle hızlı ve ucuz inşaat yap.",
+                "immediateEffects": {
+                    "economy": -8,
+                    "foreignRelations": -8,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 10,
+                        "delay": 3,
+                        "reason": "Enerji maliyetleri düştü"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Batı bloku Rusya bağımlılığından endişeli"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Rusya'nın ülkedeki nüfuzu arttı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Batı teknolojisi ile inşa et",
+                "description": "Fransız-Amerikan ortaklığıyla güvenli ama pahalı bir santral.",
+                "immediateEffects": {
+                    "economy": -15,
+                    "foreignRelations": 10,
+                    "publicSupport": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 12,
+                        "delay": 3,
+                        "reason": "Premium enerji altyapısı uzun vadede karını verdi"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Yenilenebilir enerjiye yönel",
+                "description": "Nükleerden vazgeç, güneş ve rüzgar enerjisine yatırım yap.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "publicSupport": 10,
+                    "foreignRelations": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 3,
+                        "reason": "Yeşil enerji sektörü büyüdü"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "diplo_new_001",
+        "category": "diplomaticCrisis",
+        "severity": 3,
+        "title": "AB Üyelik Müzakereleri Krizi",
+        "description": "AB, Türkiye'nin insan hakları sicilini gerekçe göstererek üyelik müzakerelerini askıya almayı tartışıyor. Avrupa Parlamentosu'nda sert tartışmalar yaşanıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Reform paketi açıkla",
+                "description": "AB kriterlerini karşılamak için demokratikleşme paketi hazırla.",
+                "immediateEffects": {
+                    "foreignRelations": 15,
+                    "publicSupport": -8,
+                    "stability": -5,
+                    "corruption": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Reformlar eski düzen güçlerini tedirgin etti"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 2,
+                        "reason": "AB yatırımcı güveni arttı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "AB'yi tehdit et",
+                "description": "Mülteci kapılarını açmakla tehdit et, AB'nin blöfünü gör.",
+                "immediateEffects": {
+                    "foreignRelations": -15,
+                    "publicSupport": 10,
+                    "stability": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -10,
+                        "delay": 1,
+                        "reason": "AB yaptırım paketini genişletti"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Yabancı sermaye çekildi"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Doğu'ya dön — Şanghay Beşlisi",
+                "description": "AB'ye alternatif olarak Rusya-Çin ekseniyle yakınlaş.",
+                "immediateEffects": {
+                    "foreignRelations": -10,
+                    "economy": 5,
+                    "publicSupport": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "NATO müttefikleri güvenini kaybetti"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 2,
+                        "reason": "Yeni ittifak güç dengelerini sarstı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "diplo_new_002",
+        "category": "diplomaticCrisis",
+        "severity": 4,
+        "title": "Büyükelçi Rehin Krizi",
+        "description": "Ortadoğu'daki Türk büyükelçisi radikal bir grup tarafından rehin alındı. Dünya basını canlı yayında takip ediyor. Saat tikirleniyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Özel kuvvetler operasyonu",
+                "description": "Komando birliğini görev yerine gönder, risk al.",
+                "immediateEffects": {
+                    "militaryLoyalty": 10,
+                    "stability": -8,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 15,
+                        "delay": 0,
+                        "reason": "Başarılı operasyon halkta gurur yarattı"
+                    },
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Ordunun morali yükseldi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Fidye öde gizlice",
+                "description": "Arka kapıdan fidye ödeyerek rehinenin serbest kalmasını sağla.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "stability": 5,
+                    "corruption": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Fidye haberi sızdı, halk kızdı"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Fidye ağları güçlendi"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Uluslararası koalisyon kur",
+                "description": "BM ve NATO'yu devreye sok, diplomatik çözüm ara.",
+                "immediateEffects": {
+                    "foreignRelations": 12,
+                    "stability": 3,
+                    "publicSupport": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Çok taraflı diplomasi saygınlık kazandırdı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "diplo_new_003",
+        "category": "diplomaticCrisis",
+        "severity": 3,
+        "title": "Ege Denizi Gerilimi",
+        "description": "Ege'de karşılıklı hava ihlalleri tırmandı. Yunanistan, savaş gemilerini bölgeye sevk etti. NATO arabuluculuk çağrısı yapıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Donanmayı sevk et",
+                "description": "Deniz kuvvetlerini bölgeye gönder, caydırıcılık göster.",
+                "immediateEffects": {
+                    "militaryLoyalty": 10,
+                    "foreignRelations": -15,
+                    "publicSupport": 12,
+                    "stability": -10
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Turizm ve ticaret olumsuz etkilendi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Diplomasi masasına otur",
+                "description": "Yunanistan ile ikili görüşme başlat, gerilimi düşür.",
+                "immediateEffects": {
+                    "foreignRelations": 10,
+                    "publicSupport": -8,
+                    "stability": 8,
+                    "militaryLoyalty": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Ticaret normalleşti, turizm canlandı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "NATO'yu araya sok",
+                "description": "NATO'dan arabuluculuk iste, çok taraflı çözüm ara.",
+                "immediateEffects": {
+                    "foreignRelations": 5,
+                    "stability": 5,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "NATO formatında diyalog olumlu sonuç verdi"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "diplo_new_004",
+        "category": "diplomaticCrisis",
+        "severity": 3,
+        "title": "Mülteci Krizi Yeni Dalgası",
+        "description": "Suriye'deki yeni çatışmalar nedeniyle yüz binlerce mülteci sınıra dayandı. AB, kapıların kapalı tutulması için baskı yapıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Sınırları aç, insani yardım sağla",
+                "description": "Mültecilere kapı aç, insani yardım kampları kur.",
+                "immediateEffects": {
+                    "publicSupport": -10,
+                    "foreignRelations": 8,
+                    "economy": -8,
+                    "stability": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "BM övgüsü aldı"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Yerel halk mültecilere tepki gösterdi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "AB'den para karşılığı kabul et",
+                "description": "Mültecileri kabul et ama AB'den milyarlarca euro tahsilat yap.",
+                "immediateEffects": {
+                    "economy": 10,
+                    "publicSupport": -5,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Mülteci fonları yolsuzluğa bulaştı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sınırı kapat, geri gönder",
+                "description": "Orduyu sınıra sevk et, geçişlere izin verme.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": -12,
+                    "militaryLoyalty": 5,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "İnsan hakları ihlalleri belgelendi"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "diplo_new_005",
+        "category": "diplomaticCrisis",
+        "severity": 2,
+        "title": "Uluslararası Yaptırım Tehdidi",
+        "description": "ABD, Türkiye'nin Rus silah sistemi satın alması nedeniyle yaptırım uygulamakla tehdit ediyor. Savunma sanayii baskı altında.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Anlaşmayı iptal et, ABD ile uzlaş",
+                "description": "Rus anlaşmasından çekil, ABD ile ilişkileri düzelt.",
+                "immediateEffects": {
+                    "foreignRelations": 12,
+                    "militaryLoyalty": -10,
+                    "publicSupport": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Yaptırım tehdidi ortadan kalktı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Karşı yaptırım uygula",
+                "description": "ABD üslerini kapat, savaş gibi tepki ver.",
+                "immediateEffects": {
+                    "publicSupport": 12,
+                    "foreignRelations": -20,
+                    "economy": -10,
+                    "militaryLoyalty": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -12,
+                        "delay": 1,
+                        "reason": "Dolar kuru fırladı"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "NATO askıya alınması gündemde"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sessiz diplomasi yürüt",
+                "description": "Arka kapı diplomasi ile felaket önlemeye çalış.",
+                "immediateEffects": {
+                    "foreignRelations": 3,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Gizli müzakereler olumlu sonuç verdi"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "war_new_001",
+        "category": "war",
+        "severity": 4,
+        "title": "Sınır Ötesi Operasyon",
+        "description": "PKK/YPG güçleri sınır hattında mevzilendi. Genelkurmay sınır ötesi operasyon planını Cumhurbaşkanlığı'na sundu. Uluslararası toplum uyarıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Operasyonu başlat",
+                "description": "Kara ve hava operasyonu ile tehdidi ortadan kaldır.",
+                "immediateEffects": {
+                    "militaryLoyalty": 15,
+                    "publicSupport": 12,
+                    "foreignRelations": -15,
+                    "economy": -10,
+                    "stability": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Savaş maliyetleri bütçeyi ezdi"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Şehit haberleri halkı üzdü"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Diplomatik çözüm ara",
+                "description": "BM ve bölgesel aktörlerle müzakere et.",
+                "immediateEffects": {
+                    "foreignRelations": 10,
+                    "publicSupport": -10,
+                    "militaryLoyalty": -8,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Şahinler müdahale istemeyen hükümete kızdı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sınırı güçlendir ama saldırma",
+                "description": "Savunma hatlarını güçlendir, saldırmak yerine caydır.",
+                "immediateEffects": {
+                    "militaryLoyalty": 5,
+                    "economy": -5,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "Kararsızlık algısı oluştu"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "war_new_002",
+        "category": "war",
+        "severity": 4,
+        "title": "Kaçırılan Askerler",
+        "description": "Sınır bölgesinde bir Türk askeri konvoyu pusuya düşürüldü. 8 asker rehin alındı. Ulusal yas ilan edildi.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Komando kurtarma operasyonu",
+                "description": "Özel kuvvetleri gönder, rehine kurtarma operasyonu başlat.",
+                "immediateEffects": {
+                    "militaryLoyalty": 12,
+                    "stability": -10,
+                    "publicSupport": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Başarılı kurtarma halkta coşku yarattı"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Tek taraflı operasyon diplomatik gerginlik yarattı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Esir takası müzakeresine başla",
+                "description": "Diplomatik kanallarla esir takası müzakeresi yap.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "publicSupport": -5,
+                    "foreignRelations": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Zayıflık olarak algılandı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Misilleme bombardımanı",
+                "description": "Hedeflere ağır hava bombardımanı yap, asi mevzilerini ez.",
+                "immediateEffects": {
+                    "militaryLoyalty": 15,
+                    "publicSupport": 10,
+                    "foreignRelations": -18,
+                    "stability": -12
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -10,
+                        "delay": 1,
+                        "reason": "Sivil kayıplar uluslararası tepki çekti"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Rehineler öldürüldü"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "war_new_003",
+        "category": "war",
+        "severity": 3,
+        "title": "Siber Savaş Saldırısı",
+        "description": "Ülkenin bankacılık altyapısı ve enerji şebekesi büyük çaplı bir siber saldırıya uğradı. Milyonlarca vatandaş ATM'den para çekemiyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Siber karşı saldırı başlat",
+                "description": "STÇ siber komutanlığı ile misilleme yap.",
+                "immediateEffects": {
+                    "militaryLoyalty": 8,
+                    "foreignRelations": -10,
+                    "stability": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Siber kapasitemiz gelişti"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Siber savaş tırmandı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Savunma moduna geç",
+                "description": "Sistemleri kapat, güvenlik yamalarını uygula, hasarı sınırla.",
+                "immediateEffects": {
+                    "economy": -8,
+                    "stability": 8,
+                    "publicSupport": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "BT altyapı yenileme maliyetleri yüksek"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "NATO'dan yardım iste",
+                "description": "NATO Siber Savunma Merkezi'ndan teknik destek talep et.",
+                "immediateEffects": {
+                    "foreignRelations": 8,
+                    "stability": 5,
+                    "publicSupport": -3,
+                    "militaryLoyalty": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "NATO bilgi paylaşımı kapasiteyi artırdı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "war_new_004",
+        "category": "war",
+        "severity": 3,
+        "title": "Komşu Ülkede İç Savaş",
+        "description": "Komşu ülkede iç savaş patlak verdi. Silah ve mülteci akışı sınırlarımızı tehdit ediyor. Uluslararası toplum müdahale çağrısı yapıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Güvenli bölge oluştur",
+                "description": "Sınır bölgesinde askeri tampon bölge kur.",
+                "immediateEffects": {
+                    "militaryLoyalty": 10,
+                    "economy": -10,
+                    "foreignRelations": -5,
+                    "publicSupport": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Askeri harcamalar tırmandı"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Güvenli bölge politikası desteklendi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Tarafsız kal",
+                "description": "Sınır güvenliğini artır ama müdahale etme.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "foreignRelations": 3,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Mülteci akışı kontrol edilemedi"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Bir tarafı destekle",
+                "description": "Bir tarafa silah ve istihbarat desteği sağla.",
+                "immediateEffects": {
+                    "foreignRelations": -10,
+                    "militaryLoyalty": 8,
+                    "stability": -5,
+                    "publicSupport": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Silah kaçakçılığı mafyayı güçlendirdi"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Vekalet savaşı bölgesel gerilimi artırdı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "econ_new_001",
+        "category": "economicCrisis",
+        "severity": 3,
+        "title": "Enerji Fiyatları Patlaması",
+        "description": "Küresel petrol fiyatları %80 arttı. Elektrik ve doğalgaz faturaları katlanıyor. Kış mevsimi yaklaşıyor ve halk tedirgin.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Sübvansiyon başlat",
+                "description": "Enerji fiyatlarını devlet bütçesinden sübvanse et.",
+                "immediateEffects": {
+                    "economy": -10,
+                    "publicSupport": 12,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Sübvansiyon maliyeti bütçeyi eritiyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Fiyatları serbest bırak",
+                "description": "Piyasa koşullarına bırak, devlet müdahale etmesin.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "publicSupport": -15,
+                    "stability": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Kış soğuğunda donarak ölenler haberlere düştü"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Rusya ile acil gaz anlaşması",
+                "description": "Rusya'dan indirimli doğalgaz al, siyasi taviz ver.",
+                "immediateEffects": {
+                    "economy": 3,
+                    "foreignRelations": -10,
+                    "publicSupport": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Rusya'nın ülke üzerindeki baskısı arttı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "econ_new_002",
+        "category": "economicCrisis",
+        "severity": 3,
+        "title": "Kripto Para Çöküşü",
+        "description": "Yerli kripto borsası hacklendi ve milyarlarca dolar buharlaştı. Yüz binlerce yatırımcı mağdur. Savcılık soruşturma başlattı.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Kripto'yu tamamen yasakla",
+                "description": "Tüm kripto işlemlerini yasakla, borsaları kapat.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "publicSupport": -8,
+                    "stability": 5,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Kara para aklama yeraltına kaydı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Mağdurlara tazminat öde",
+                "description": "Devlet bütçesinden mağdur yatırımcılara kısmi tazminat.",
+                "immediateEffects": {
+                    "economy": -10,
+                    "publicSupport": 10,
+                    "corruption": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Hükümet yakınları öncelikli tazminat aldı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Regülasyon getir",
+                "description": "Sıkı düzenleme ile kripto piyasasını kontrol altına al.",
+                "immediateEffects": {
+                    "economy": -3,
+                    "publicSupport": 5,
+                    "foreignRelations": 5,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 3,
+                        "delay": 2,
+                        "reason": "Düzenlenmiş piyasa güven tazeledi"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "econ_new_003",
+        "category": "economicCrisis",
+        "severity": 2,
+        "title": "Otomotiv Sektörü Krizi",
+        "description": "Çip kıtlığı ve küresel tedarik zinciri sorunları otomotiv üretimini durma noktasına getirdi. Binlerce işçi ücretsiz izne çıkarıldı.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Yerli çip üretimi başlat",
+                "description": "Milyarlarca dolarlık yatırımla yerli yarı iletken fabrikası kur.",
+                "immediateEffects": {
+                    "economy": -12,
+                    "publicSupport": 5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 10,
+                        "delay": 3,
+                        "reason": "Yerli çip üretimi başladı, bağımlılık azaldı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Çin ile anlaşma yap",
+                "description": "Çin'den acil çip tedariki için ticaret anlaşması imzala.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "foreignRelations": -5,
+                    "publicSupport": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "ABD, Çin bağımlılığından endişeli"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "İşçilere destek paketi ver",
+                "description": "Ücretsiz izindeki işçilere maaş desteği sağla.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "publicSupport": 8,
+                    "stability": 5
+                },
+                "hiddenEffects": []
+            }
+        ]
+    },
+    {
+        "id": "econ_new_004",
+        "category": "economicCrisis",
+        "severity": 3,
+        "title": "Çiftçi İsyanı",
+        "description": "Tahıl fiyatları düşerken gübre fiyatları patladı. Çiftçiler traktörleriyle başkente yürüyor. Kırsalda hükümet desteği eriyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tarım teşvik paketi",
+                "description": "Gübre sübvansiyonu ve taban fiyat garantisi ver.",
+                "immediateEffects": {
+                    "economy": -8,
+                    "publicSupport": 12,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Tarım sübvansiyonları aracılara gitti"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "İthalatı aç",
+                "description": "Ucuz gıda ithalatı ile fiyatları düşür, çiftçiyi ezdir.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "publicSupport": 5,
+                    "stability": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Çiftçiler iflas etti, kırsaldan göç başladı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Protestocuları bastır",
+                "description": "Traktörleri sürgüne taşı, yol kapanmalarına jandarma müdahalesi.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "publicSupport": -12,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Çiftçi videoları sosyal medyada viral oldu"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "econ_new_005",
+        "category": "economicCrisis",
+        "severity": 2,
+        "title": "Turizm Sezonu Krizi",
+        "description": "Güvenlik endişeleri ve negatif uluslararası haberler nedeniyle turizm rezervasyonları %40 düştü. Otel ve restoran sektörü alarm veriyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Devasa PR kampanyası başlat",
+                "description": "Uluslararası medyada pozitif Türkiye imajı kampanyası yürüt.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "foreignRelations": 5,
+                    "publicSupport": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Kampanya meyvesini verdi, turistler geri döndü"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Vize serbestisi genişlet",
+                "description": "Daha fazla ülkeye vize muafiyeti tanı, turist akışını artır.",
+                "immediateEffects": {
+                    "economy": 5,
+                    "foreignRelations": 5,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "Vize serbestisi güvenlik riskini artırdı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "İç turizmi teşvik et",
+                "description": "Vatandaşlara tatil kartı ver, iç talebi canlandır.",
+                "immediateEffects": {
+                    "economy": -3,
+                    "publicSupport": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "İç turizm harcamaları arttı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "econ_new_006",
+        "category": "economicCrisis",
+        "severity": 2,
+        "title": "Konut Balonu Patladı",
+        "description": "Yıllardır şişen konut fiyatları çöktü. İnşaat şirketleri iflas bayrağını çekiyor, ev sahipleri değer kaybıyla baş başa kaldı.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Mortgage desteği başlat",
+                "description": "Düşük faizli devlet destekli konut kredisi ile piyasayı canlandır.",
+                "immediateEffects": {
+                    "economy": -8,
+                    "publicSupport": 10,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Müteahhit yakınları öncelikli kredi aldı"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Piyasayı kendi haline bırak",
+                "description": "Devlet müdahale etmesin, doğal düzeltme olsun.",
+                "immediateEffects": {
+                    "publicSupport": -10,
+                    "stability": -5,
+                    "economy": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Sağlıklı fiyat düzeltmesi uzun vadede olumlu"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Yabancıya satışı yasakla",
+                "description": "Yabancıların gayrimenkul alımını yasakla, iç talebi koru.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": -8,
+                    "economy": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "Yabancı yatırım azaldı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_new_001",
+        "category": "corruptionScandal",
+        "severity": 3,
+        "title": "Telefon Dinleme Skandalı",
+        "description": "MİT'in muhalefet liderlerinin telefonlarını dinlediği ortaya çıktı. Kayıtlar sosyal medyaya sızdı. Muhalefet istifa çağrısı yapıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "MİT müsteşarını görevden al",
+                "description": "Skandalın sorumlusu olarak MİT başkanını görevden al.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "stability": -5,
+                    "corruption": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": -10,
+                        "delay": 0,
+                        "reason": "MİT'te moral çöktü, operasyon kapasitesi düştü"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Güvenlik bürokrasisi intikam planlıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Kayıtları inkar et",
+                "description": "Montaj olduğunu iddia et, suçu dış güçlere at.",
+                "immediateEffects": {
+                    "publicSupport": -5,
+                    "corruption": 8,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "İnandırıcılık sorgulandı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Ulusal güvenlik gerekçesi sun",
+                "description": "Dinlemenin terör soruşturması kapsamında olduğunu açıkla.",
+                "immediateEffects": {
+                    "publicSupport": -3,
+                    "stability": 5,
+                    "corruption": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "MİT'e yasal koruma sağlandı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_new_002",
+        "category": "corruptionScandal",
+        "severity": 4,
+        "title": "Panama Belgeleri'nde Türk İsimleri",
+        "description": "Uluslararası sızıntıda üst düzey bürokratlar ve hükümet yakınlarının offshore hesapları ortaya çıktı. Milyarlarca dolar yurt dışına kaçırılmış.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Soruşturma başlat",
+                "description": "Özel savcı ata, ilgili hesapları dondur.",
+                "immediateEffects": {
+                    "corruption": -12,
+                    "publicSupport": 12,
+                    "stability": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 10,
+                        "delay": 1,
+                        "reason": "Elite mağdurlar gizli operasyonlar planlıyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Mafya kara para ağlarını koruyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Varlık barışı ilan et",
+                "description": "Cezasız para iadesi imkanı sun, sermayeyi geri çek.",
+                "immediateEffects": {
+                    "economy": 8,
+                    "publicSupport": -10,
+                    "corruption": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Yolsuzluk cezasız kaldı, yeni yolsuzluklar teşvik edildi"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Haberleri sansürle",
+                "description": "Medyaya baskı yap, konunun gündemden düşmesini sağla.",
+                "immediateEffects": {
+                    "corruption": 10,
+                    "stability": 5,
+                    "foreignRelations": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Sansür fark edildi, tepki büyüdü"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_new_003",
+        "category": "corruptionScandal",
+        "severity": 2,
+        "title": "Bakan Harem Skandalı",
+        "description": "Bir bakanın lüks yaşam tarzı ve devlet kaynaklarını kişisel harcamalarına kullandığı fotoğraflar basına sızdı. Kamuoyu tepkili.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Bakanı görevden al",
+                "description": "Hızlı karar ver, bakanı görevden al ve soruşturma başlat.",
+                "immediateEffects": {
+                    "publicSupport": 10,
+                    "corruption": -5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Bakan'ın bağlantıları ile ilişkiler bozuldu"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Bakanı savun",
+                "description": "Montaj olduğunu söyle, bakanı pozisyonunda tut.",
+                "immediateEffects": {
+                    "publicSupport": -10,
+                    "corruption": 8,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Yolsuzluk toleransı halkı yıprattı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sessiz kabine değişikliği yap",
+                "description": "Bakanı sessizce başka bir göreve ata, dikkat dağıt.",
+                "immediateEffects": {
+                    "publicSupport": -3,
+                    "corruption": 3
+                },
+                "hiddenEffects": []
+            }
+        ]
+    },
+    {
+        "id": "pol_new_004",
+        "category": "corruptionScandal",
+        "severity": 3,
+        "title": "Yargı Bağımsızlığı Krizi",
+        "description": "Yargıtay başkanı basın toplantısında yürütmenin yargıya müdahale ettiğini açıkladı. Anayasa krizi tartışmaları başladı.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Yargıtay başkanını görevden al",
+                "description": "HSYK kararıyla görevden al, yargıyı kontrol altına al.",
+                "immediateEffects": {
+                    "stability": 8,
+                    "publicSupport": -12,
+                    "foreignRelations": -15,
+                    "corruption": 10
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Hukuk camiası muhalefet cephesini güçlendirdi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Yargı reformu paketi aç",
+                "description": "Yargı bağımsızlığını güçlendiren reform paketi hazırla.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "foreignRelations": 12,
+                    "stability": -5,
+                    "corruption": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Bağımsız yargı derin devlet baskısını azalttı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Krizi görmezden gel",
+                "description": "Açıklamaları 'iç mesele' olarak geçiştir.",
+                "immediateEffects": {
+                    "stability": -3,
+                    "publicSupport": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "AB, yargı bağımsızlığı endişesini dile getirdi"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "pol_new_005",
+        "category": "corruptionScandal",
+        "severity": 2,
+        "title": "İhale Yolsuzluğu İddiaları",
+        "description": "Büyük kamu ihalesinde usulsüzlük iddiası gündeme bomba gibi düştü. Savcılık belgeleri inceliyor, muhalefet komisyon kurulmasını istiyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Meclis soruşturması başlat",
+                "description": "Meclis soruşturma komisyonu kurulmasına onay ver.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "corruption": -8,
+                    "stability": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Hesap verebilirlik algısı güçlendi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "İhaleleri iptal et",
+                "description": "Tüm tartışmalı ihaleleri iptal et, baştan yap.",
+                "immediateEffects": {
+                    "economy": -5,
+                    "publicSupport": 5,
+                    "corruption": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "İhale mafyası zarara uğradı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Muhalefeti sustur",
+                "description": "Soruşturma talebini engelle, medya baskısı uygula.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "publicSupport": -8,
+                    "corruption": 10,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Örtbas çabaları halkı kızdırdı"
+                    }
+                ]
+            }
+        ]
+    }
+]

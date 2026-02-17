@@ -1,0 +1,685 @@
+[
+    {
+        "id": "mafia_001",
+        "category": "mafiaDemand",
+        "severity": 2,
+        "title": "İş Adamının Teklifi",
+        "description": "Bağlantılı bir iş adamı 'karşılıklı faydalı bir düzenleme' teklif ediyor. Limanlarda iş barışını sağlayabilir — bir bedeli var.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Anlaşmayı kabul et",
+                "description": "Bazen gölgelerle çalışmak gerekir.",
+                "immediateEffects": {
+                    "economy": 6,
+                    "stability": 8,
+                    "corruption": 8,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 14,
+                        "delay": 0,
+                        "reason": "Mafyanın doğrudan devlet onaylı güçlendirilmesi"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Hükümetin suçlularla çalıştığı söylentisi yayılıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Uluslararası organize suç raporlarında kırmızı bayrak"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "İş adamını tutukla",
+                "description": "Mesaj ver: organize suçun masada yeri yok.",
+                "immediateEffects": {
+                    "corruption": -8,
+                    "stability": -5,
+                    "economy": -5,
+                    "publicSupport": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -8,
+                        "delay": 0,
+                        "reason": "Suç ağları ciddi şekilde sekteye uğruyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 14,
+                        "delay": 0,
+                        "reason": "Mafya sizi doğrudan hedef olarak işaretliyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Liman operasyonları kaosa sürükleniyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Oyala ve araştır",
+                "description": "İlgileniyormuş gibi yap, istihbarat kanıt toplasın.",
+                "immediateEffects": {
+                    "stability": 3,
+                    "corruption": 3,
+                    "publicSupport": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Soruşturma suç ağını derinlemesine ortaya çıkarıyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Gecikme sırasında ağ genişlemeye devam ediyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Oyun fark edilirse misilleme riski"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mafia_002",
+        "category": "mafiaDemand",
+        "severity": 3,
+        "title": "Uyuşturucu Koridoru Keşfedildi",
+        "description": "İstihbarat, doğu sınırından geçen büyük bir uyuşturucu kaçakçılığı güzergahını ortaya çıkardı. Gümrük yetkilileri suç ortağı.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Uyuşturucu karşıtı operasyon başlat",
+                "description": "Askeri destekli operasyonla kaçakçılık koridorunu çökert.",
+                "immediateEffects": {
+                    "corruption": -8,
+                    "militaryLoyalty": 6,
+                    "foreignRelations": 8,
+                    "stability": -6,
+                    "economy": -4
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -12,
+                        "delay": 0,
+                        "reason": "Büyük kaçakçılık güzergahı çökertildi"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 15,
+                        "delay": 0,
+                        "reason": "Uyuşturucu kartelleri intikam arıyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Sınır operasyonları bölgede huzursuzluk yaratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Görmezden gel",
+                "description": "Uyuşturucular Türk vatandaşları için değil. Koridor işlesin.",
+                "immediateEffects": {
+                    "economy": 4,
+                    "corruption": 6,
+                    "publicSupport": -3,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Uyuşturucu parası organize suçu besliyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 10,
+                        "delay": 1,
+                        "reason": "Uyuşturucu parası daha fazla yetkilinin yozlaşmasına yol açıyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -8,
+                        "delay": 2,
+                        "reason": "Transit ülke itibarı diplomatik ilişkileri zehirliyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Devlet için pay talep et",
+                "description": "Olacaksa Türkiye de faydalansın.",
+                "immediateEffects": {
+                    "economy": 8,
+                    "corruption": 16,
+                    "publicSupport": -5,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 16,
+                        "delay": 0,
+                        "reason": "Devlet-suç doğrudan ortaklığı — kontrol kaybı"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -14,
+                        "delay": 1,
+                        "reason": "Narko-devlet itibarı uluslararası parya statüsü"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Çıkar çatışması ortaklarla savaşa dönüşebilir"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mafia_003",
+        "category": "mafiaDemand",
+        "severity": 2,
+        "title": "İnşaat İhale Yolsuzluğu",
+        "description": "Büyük bir devlet inşaat projesinde maliyetler şişirilmiş. Soruşturma organize suça rüşvet verildiğini ortaya koyuyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "İptal et ve yeniden ihale aç",
+                "description": "Tüm sözleşmeleri geçersiz kıl ve şeffaf ihaleyle yeniden başla.",
+                "immediateEffects": {
+                    "corruption": -8,
+                    "economy": -8,
+                    "publicSupport": 8,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Gelir kaynağı kesildi — büyük darbe"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Proje gecikmeleri ekonomik maliyeti artırıyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 5,
+                        "delay": 0,
+                        "reason": "İnşaat mafyası misilleme planlıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Projenin devam etmesine izin ver",
+                "description": "Çok ilerledi, durdurulamaz. Gelecek sözleşmeleri düzelt.",
+                "immediateEffects": {
+                    "corruption": 8,
+                    "economy": 3,
+                    "publicSupport": -6,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Organize suç cesaretleniyor — dokunulmazlık algısı"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Gelecek ihalelerde de aynı düzen devam ediyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Sadece taşeronları değiştir",
+                "description": "Ana yükleniciyi tut ama tedarik zincirini temizle.",
+                "immediateEffects": {
+                    "corruption": -3,
+                    "economy": -4,
+                    "publicSupport": 3,
+                    "stability": 2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Suç ağları yeni yapıya kolayca adapte oluyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Yarım tedbirler kök sorunu çözmüyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mafia_004",
+        "category": "mafiaDemand",
+        "severity": 3,
+        "title": "Hakime Ölüm Tehdidi",
+        "description": "Büyük bir organize suç davasına bakan baş hakim güvenilir ölüm tehditleri aldı. Hükümetten koruma talep ediyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tam güvenlik tahsis et",
+                "description": "Hakimi koru ve davanın devam etmesini sağla.",
+                "immediateEffects": {
+                    "stability": 8,
+                    "corruption": -6,
+                    "economy": -4,
+                    "publicSupport": 8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Dava suç örgütünü çökertmeyi başarıyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Mafya hedef listesini genişletiyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Hukuk devleti imajı uluslararası güven kazandırıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Davayı devret",
+                "description": "Başka bir şehirdeki farklı bir hakime aktar.",
+                "immediateEffects": {
+                    "stability": 4,
+                    "corruption": 4,
+                    "publicSupport": -5,
+                    "economy": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 6,
+                        "delay": 0,
+                        "reason": "Gecikme delil imhası ve tanık korkutma olanağı tanıyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Gözdağının işe yaradığı sinyali — yargı bağımsızlığı zedeleniyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Davayı sessizce düşür",
+                "description": "Bir hakimin güvenliği herhangi bir kovuşturmadan önemli.",
+                "immediateEffects": {
+                    "corruption": 12,
+                    "publicSupport": -10,
+                    "stability": -5,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Organize suç tam cezasızlıkla hareket ediyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Yargının mafyaya boyun eğmesi kurumsal çürümeyi derinleştiriyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mafia_005",
+        "category": "mafiaDemand",
+        "severity": 2,
+        "title": "Soruşturma Derin Devlet Tarafından Engellendi",
+        "description": "Bir mafya soruşturması çıkmaza girdi. Savcılıktan kilit delil dosyaları kayboldu. İçeriden biri hedefleri koruyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Özel savcı ata",
+                "description": "Tam dokunulmazlıklı bağımsız bir dışarıdan isim getir.",
+                "immediateEffects": {
+                    "corruption": -6,
+                    "stability": -6,
+                    "publicSupport": 6,
+                    "foreignRelations": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Yerleşik düzen dış soruşturmaya şiddetle direniyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Bağımsız soruşturma suç ağını çökertiyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 6,
+                        "delay": 0,
+                        "reason": "Savcıya ve hükümete suikast tehdidi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Çıkmazı kabul et",
+                "description": "Bazı savaşlar sistemin içinden kazanılamaz.",
+                "immediateEffects": {
+                    "corruption": 6,
+                    "publicSupport": -5,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Suç ağları bozulmadan kalıyor — güçleniyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": -4,
+                        "delay": 0,
+                        "reason": "Derin devlet müdahalesizliği takdir ediyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Cezasızlık kültürü normalleşiyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Savcılığı tasfiye et",
+                "description": "Herkesi kov ve güvendiğin atananlarla yeniden kur.",
+                "immediateEffects": {
+                    "corruption": -8,
+                    "stability": -8,
+                    "publicSupport": 5,
+                    "militaryLoyalty": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Kurumsal tasfiye yerleşik düzeni alarma geçiriyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Adalet sistemi felç — davaların çoğu askıda"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -4,
+                        "delay": 2,
+                        "reason": "Yeni savcılar zamanla etkili olmaya başlıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mafia_006",
+        "category": "mafiaDemand",
+        "severity": 2,
+        "title": "Haraç Raporları",
+        "description": "Üç ildeki esnaf yerel kabadayılara 'koruma parası' ödediklerini raporluyor. Polis müdahale etmeye isteksiz.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Haraççılığa baskın yap",
+                "description": "Koruma haracını kökünden sökmek için özel harekat gönder.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "corruption": -5,
+                    "stability": 4,
+                    "economy": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -8,
+                        "delay": 0,
+                        "reason": "Yerel haraç çeteleri çökertildi"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Yerel patronlar tehdit altında — misilleme riski"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Esnafın güvenliği arttı — iş ortamı iyileşiyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Yerel polisi reform et",
+                "description": "Yozlaşmış polis şeflerini değiştir ve hesap verebilirliği artır.",
+                "immediateEffects": {
+                    "corruption": -5,
+                    "stability": 5,
+                    "economy": -3,
+                    "publicSupport": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Daha iyi polislik organize suçu yavaşlatıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Polis tasfiyesi güvenlik bürokrasisi içinde huzursuzluk yaratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Raporları görmezden gel",
+                "description": "Bu yerel bir mesele. Kendiliğinden çözülür.",
+                "immediateEffects": {
+                    "publicSupport": -6,
+                    "corruption": 5,
+                    "stability": -4
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Denetimsiz haraç çeteleri hızla genişliyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Suç yönetiminin normalleşmesi — polis tamamen teslim"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Haraçtan bunalan esnaf dükkan kapatmaya başlıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mafia_007",
+        "category": "mafiaDemand",
+        "severity": 4,
+        "title": "Mafya Babası'nın Ültimatomu",
+        "description": "Ülkenin en çok aranan suç baronu aracılar yoluyla mesaj gönderdi: 'Benimle çalış, yoksa ailen bedelini öder.'",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Adam avı başlat",
+                "description": "Babayı bulmak ve yakalamak için her kaynağı seferber et.",
+                "immediateEffects": {
+                    "corruption": -8,
+                    "stability": -8,
+                    "publicSupport": 10,
+                    "economy": -6,
+                    "militaryLoyalty": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -15,
+                        "delay": 1,
+                        "reason": "Suç imparatorluğu bozguna uğruyor"
+                    },
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 25,
+                        "delay": 0,
+                        "reason": "En tehlikeli suçluyla doğrudan yüzleşme"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": 8,
+                        "delay": 2,
+                        "reason": "Başarılı yakalama toplumda büyük güven tazeledi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Gizli müzakereye gir",
+                "description": "Ne istediklerini öğren. Her sorunun bir fiyatı var.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "corruption": 14,
+                    "publicSupport": -5,
+                    "economy": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 20,
+                        "delay": 0,
+                        "reason": "Hükümet suç otoritesini meşrulaştırıyor"
+                    },
+                    {
+                        "metric": "electoralFraudCapacity",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Suç baronu seçim manipülasyon kapasitesi sunuyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Devlet-mafya ortaklığı kurumsal aktörleri korkutuyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Kişisel güvenliği artır",
+                "description": "Aileni koru ve fırsat bekle.",
+                "immediateEffects": {
+                    "economy": -4,
+                    "stability": -5,
+                    "publicSupport": -5,
+                    "corruption": 4
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "assassinationRisk",
+                        "delta": 12,
+                        "delay": 0,
+                        "reason": "Eylemsizlik zayıflık olarak yorumlanıyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 8,
+                        "delay": 0,
+                        "reason": "Karşılıksız kalan suçlu daha cesur oluyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Halkın gözünde liderlik zafiyeti — güven kaybı"
+                    }
+                ]
+            }
+        ]
+    }
+]

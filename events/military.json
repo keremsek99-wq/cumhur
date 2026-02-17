@@ -1,0 +1,729 @@
+[
+    {
+        "id": "mil_unrest_001",
+        "category": "militaryUnrest",
+        "severity": 3,
+        "title": "Generaller Bütçe Artışı Talep Ediyor",
+        "description": "Genelkurmay bir ültimatom verdi: savunma harcamalarını artırın yoksa sonuçlarıyla yüzleşin. Başkent yakınındaki askeri tatbikatlar olağandışı agresif görünüyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Askeri bütçeyi artır",
+                "description": "Generallere istediklerini ver, sadık kalmalarını sağla.",
+                "immediateEffects": {
+                    "militaryLoyalty": 15,
+                    "economy": -10,
+                    "publicSupport": -6,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Savunma harcamaları sosyal yatırımları boğuyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Ordu daha fazla istemeye cesaretlendi"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Muhalif generalleri görevden al",
+                "description": "Elebaşlarını kov ve sadık subayları terfi ettir.",
+                "immediateEffects": {
+                    "militaryLoyalty": -14,
+                    "stability": -10,
+                    "corruption": 5,
+                    "publicSupport": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": 8,
+                        "delay": 2,
+                        "reason": "Sadık subaylar kontrolü pekiştiriyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Askeri yerleşim tasfiyeleri darbe tehlikesi olarak görüyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Tasfiye edilen generaller muhalefete sızdı"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Uzlaşma için müzakere et",
+                "description": "Üç yıl içinde kademeli artış sözü ver.",
+                "immediateEffects": {
+                    "militaryLoyalty": 5,
+                    "economy": -4,
+                    "stability": 5,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Vaatler tutulmadı — hayal kırıklığı büyüyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -4,
+                        "delay": 2,
+                        "reason": "Kademeli artış sözü bütçeyi yıllarca baskılıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mil_unrest_002",
+        "category": "militaryUnrest",
+        "severity": 2,
+        "title": "Silah Kaçakçılığı Şebekesi Deşifre Oldu",
+        "description": "Askeri istihbarat, ordu içindeki bir silah kaçakçılığı operasyonunu ortaya çıkardı. Kıdemli subaylar dahil olabilir.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Tasfiyeli tam soruşturma",
+                "description": "Rütbesi ne olursa olsun her yozlaşmış subayı temizle.",
+                "immediateEffects": {
+                    "militaryLoyalty": -14,
+                    "corruption": -8,
+                    "stability": -6,
+                    "foreignRelations": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": 10,
+                        "delay": 2,
+                        "reason": "Temiz subaylar ev temizliğini takdir ediyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Silah tedarik zinciri kesildi"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Tasfiye derin devleti tedirgin ediyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Sessiz iç temizlik",
+                "description": "Silahlı kuvvetleri utandırmamak için gizlice halledil.",
+                "immediateEffects": {
+                    "militaryLoyalty": 5,
+                    "corruption": 6,
+                    "stability": 3,
+                    "publicSupport": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Kaçakçılık ağı yeraltında güçlenerek devam ediyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Örtbas kültürü yayılıyor — suçlular cezasız"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Yabancı istihbaratı suçla",
+                "description": "Milli savunmayı baltalamak için yabancı komplosu olarak göster.",
+                "immediateEffects": {
+                    "militaryLoyalty": 8,
+                    "foreignRelations": -12,
+                    "publicSupport": 5,
+                    "corruption": 4
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "corruption",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Gerçek kaçakçılar cezasız kalıyor ve genişliyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Asılsız suçlama diplomatik ilişkileri zehirliyor"
+                    },
+                    {
+                        "metric": "mafiaPower",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Kaçakçılık ağı daha karmaşık hale geliyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mil_unrest_003",
+        "category": "militaryUnrest",
+        "severity": 3,
+        "title": "Sınır Olayı Tırmanıyor",
+        "description": "Güney sınırında yaşanan çatışmada dört asker şehit oldu. Ordu, misilleme operasyonu için yetki talep ediyor. Halk intikam istiyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Askeri müdahaleyi onayla",
+                "description": "Dünyaya Türkiye'nin zorbalığa boyun eğmeyeceğini göster.",
+                "immediateEffects": {
+                    "militaryLoyalty": 14,
+                    "foreignRelations": -16,
+                    "publicSupport": 12,
+                    "stability": -8,
+                    "economy": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -10,
+                        "delay": 1,
+                        "reason": "Uluslararası toplum askeri tırmanmayı şiddetle kınıyor"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Savaş maliyetleri bütçeyi eritiyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -6,
+                        "delay": 2,
+                        "reason": "Uzayan askeri operasyon iç muhalefeti tetikliyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Diplomatik çözüm ara",
+                "description": "Acil BM oturumu çağrısı yap ve hesap sorulmasını talep et.",
+                "immediateEffects": {
+                    "foreignRelations": 10,
+                    "militaryLoyalty": -12,
+                    "publicSupport": -8,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Ordu zayıf liderlik olarak yorumluyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": 5,
+                        "delay": 2,
+                        "reason": "Diplomatik çözüm uluslararası saygınlık kazandırıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "İnkar et ve olayı örtbas et",
+                "description": "Olayı gizle ve medya haberlerini engelle.",
+                "immediateEffects": {
+                    "stability": 5,
+                    "corruption": 8,
+                    "militaryLoyalty": -8,
+                    "publicSupport": -5,
+                    "foreignRelations": -4
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Ordu örtbas nedeniyle ihanete uğramış hissediyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Gerçek ortaya çıkınca güven krizi"
+                    },
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Şehitlerin inkar edilmesi asker aileleri isyan ettirdi"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mil_unrest_004",
+        "category": "militaryUnrest",
+        "severity": 2,
+        "title": "Askerlik Protestoları",
+        "description": "Aileler zorunlu askerlik hizmetini protesto ediyor. Genç erkekler askere gitmemek için komşu ülkelere kaçıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Zorunlu askerliği kaldır",
+                "description": "Tamamen gönüllü profesyonel orduya geç.",
+                "immediateEffects": {
+                    "publicSupport": 12,
+                    "militaryLoyalty": -8,
+                    "economy": -6,
+                    "foreignRelations": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": 6,
+                        "delay": 2,
+                        "reason": "Profesyonel askerler kaliteli ve motive"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Profesyonel ordu maliyeti çok daha yüksek"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Askerlik süresini 6 aya indir",
+                "description": "Yükü azaltan bir uzlaşma.",
+                "immediateEffects": {
+                    "publicSupport": 6,
+                    "militaryLoyalty": -4,
+                    "stability": 3,
+                    "economy": -2
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -3,
+                        "delay": 1,
+                        "reason": "Kısa süre yetersiz eğitime yol açıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": 3,
+                        "delay": 1,
+                        "reason": "Aileler rahatladı — protestolar durdu"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Askerliği sıkı şekilde uygula",
+                "description": "Asker kaçaklarını tutukla ve sınırları kapat.",
+                "immediateEffects": {
+                    "publicSupport": -14,
+                    "militaryLoyalty": 8,
+                    "stability": -8,
+                    "foreignRelations": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "İnsan hakları ihlali raporları yayınlanıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Tutuklanan gençlerin aileleri organize oluyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mil_unrest_005",
+        "category": "militaryUnrest",
+        "severity": 2,
+        "title": "Askeri İstihbarat Sızıntısı",
+        "description": "Gizli askeri belgeler basına sızdırıldı ve sivil aktivistleri hedef alan gizli gözetim programları ortaya çıktı.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Kabul et ve reform yap",
+                "description": "Programın varlığını kabul et ve denetim reformları sözü ver.",
+                "immediateEffects": {
+                    "publicSupport": 8,
+                    "militaryLoyalty": -12,
+                    "foreignRelations": 6,
+                    "stability": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Reformlarla istihbarat kapasitesi ciddi şekilde azalıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "İstihbarat bürokrasisi reform sözünü sabote ediyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Sızdıranın peşine düş",
+                "description": "Kaynağı bulmak ve cezalandırmak için agresif soruşturma başlat.",
+                "immediateEffects": {
+                    "militaryLoyalty": 8,
+                    "publicSupport": -8,
+                    "stability": -5,
+                    "corruption": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "İstihbarat ajansları daha gizli ve güçlü hale geliyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Muhbir avı uluslararası endişe yaratıyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Yalan haber olarak reddet",
+                "description": "Her şeyi inkar et ve medyayı uydurma ile suçla.",
+                "immediateEffects": {
+                    "corruption": 8,
+                    "publicSupport": -6,
+                    "stability": 3,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "İnkar stratejisi geri tepiyor — kanıtlar çoğalıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 4,
+                        "delay": 1,
+                        "reason": "Bilgi kontrolü derin devleti güçlendiriyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mil_unrest_006",
+        "category": "militaryUnrest",
+        "severity": 4,
+        "title": "Kışla İsyanı",
+        "description": "Tam bir tabur emirlere itaat etmeyi reddetti ve üslerinde barikat kurdu. Savunma Bakanı'nın istifasını talep ediyorlar. Darbe korkusu yayılıyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Savunma Bakanı'nı görevden al",
+                "description": "Askerleri sakinleştirmek için bakanı feda et.",
+                "immediateEffects": {
+                    "militaryLoyalty": 12,
+                    "stability": -8,
+                    "publicSupport": -5,
+                    "corruption": 4
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 10,
+                        "delay": 1,
+                        "reason": "Ordu siyasi değişiklikleri zorla dikte edebildiğini öğrendi"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Sivil otoritenin zayıflığı iç güvensizlik yaratıyor"
+                    },
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -5,
+                        "delay": 2,
+                        "reason": "Yeni bakan da beğenilmiyor — döngü tekrarlıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Sadık birlikleri bastırmaya gönder",
+                "description": "Yayılmadan önce isyanı güçle ez.",
+                "immediateEffects": {
+                    "militaryLoyalty": -20,
+                    "stability": -14,
+                    "publicSupport": -8,
+                    "foreignRelations": -6
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": 8,
+                        "delay": 2,
+                        "reason": "Korku zamanla disiplini yeniden sağlıyor"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "İç çatışma derin devleti fırsatçı konuma itiyor"
+                    },
+                    {
+                        "metric": "stability",
+                        "delta": -8,
+                        "delay": 1,
+                        "reason": "Askeri fraksiyonlaşma sivil huzursuzluğu tetikliyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Doğrudan müzakere aç",
+                "description": "Şahsen üssü ziyaret et ve şikayetlerini dinle.",
+                "immediateEffects": {
+                    "militaryLoyalty": 8,
+                    "publicSupport": 8,
+                    "stability": 5,
+                    "foreignRelations": 3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Yerleşik düzen kişisel müdahaleyi zayıflık olarak görüyor"
+                    },
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -4,
+                        "delay": 2,
+                        "reason": "Uzlaşma emsal oluyor — diğer birlikler de isyan tehdidi yapıyor"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mil_unrest_007",
+        "category": "militaryUnrest",
+        "severity": 2,
+        "title": "Gaziler Meclis'e Yürüdü",
+        "description": "Binlerce gaziaskeri daha iyi maaş ve sağlık hizmeti talep ederek başkente yürüdü. Muvazzaf askerler sempatiyle izliyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Gazi hakları paketini onayla",
+                "description": "Tüm gaziler için kapsamlı sağlık ve emeklilik artışı.",
+                "immediateEffects": {
+                    "militaryLoyalty": 12,
+                    "publicSupport": 8,
+                    "economy": -8,
+                    "stability": 5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Gazi masrafları bütçeyi uzun vadede baskılıyor"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 4,
+                        "delay": 2,
+                        "reason": "Gazi yardım fonlarında zimmete para geçirme"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Gelecekte reform sözü ver",
+                "description": "Konuyu araştırmak için komisyon kur. Zaman kazan.",
+                "immediateEffects": {
+                    "militaryLoyalty": -5,
+                    "publicSupport": -4,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Tutulmayan sözler kırgınlık ve güvensizlik yaratıyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -4,
+                        "delay": 1,
+                        "reason": "Halk gazilere sahip çıkılmadığını görüyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Yürüyüşü dağıt",
+                "description": "Sokakları temizlemek için çevik kuvvet kullan.",
+                "immediateEffects": {
+                    "publicSupport": -16,
+                    "militaryLoyalty": -14,
+                    "stability": -8,
+                    "foreignRelations": -8
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Ordu içindeki muhalefet gizli örgütlenmeye geçiyor"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "Gazilere şiddet uygulanması toplumda şok etkisi yarattı"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "id": "mil_unrest_008",
+        "category": "militaryUnrest",
+        "severity": 3,
+        "title": "Gizli Askeri Pakt Ortaya Çıktı",
+        "description": "Yabancı bir gazete, tartışmalı bir rejimle yapılan gizli askeri iş birliği anlaşmasının kanıtlarını yayınladı. Muhalefet açıklama talep ediyor.",
+        "choices": [
+            {
+                "id": "a",
+                "label": "Paktı onayla ve savun",
+                "description": "Ulusal güvenlik pragmatik ittifaklar gerektirir.",
+                "immediateEffects": {
+                    "foreignRelations": -14,
+                    "militaryLoyalty": 8,
+                    "publicSupport": -8,
+                    "stability": -3
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "militaryLoyalty",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Ordu dürüst duruşu takdir ediyor"
+                    },
+                    {
+                        "metric": "foreignRelations",
+                        "delta": -6,
+                        "delay": 2,
+                        "reason": "Müttefik ülkeler gizli anlaşmadan rahatsız"
+                    },
+                    {
+                        "metric": "economy",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Yaptırım riski yatırımcıları kaçırıyor"
+                    }
+                ]
+            },
+            {
+                "id": "b",
+                "label": "Anlaşmayı iptal et",
+                "description": "Türkiye'yi tartışmalı müttefikten uzaklaştır.",
+                "immediateEffects": {
+                    "foreignRelations": 12,
+                    "militaryLoyalty": -12,
+                    "publicSupport": 8,
+                    "stability": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "intelligencePower",
+                        "delta": -6,
+                        "delay": 1,
+                        "reason": "İstihbarat paylaşımı kaybı operasyonel boşluk yarattı"
+                    },
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 6,
+                        "delay": 1,
+                        "reason": "Askeri yerleşim diplomatik U dönüşüne karşı örgütleniyor"
+                    }
+                ]
+            },
+            {
+                "id": "c",
+                "label": "Her şeyi gizle ve inkar et",
+                "description": "Devlet sırrı olarak sınıflandır. Konuşan herkesi yargıla.",
+                "immediateEffects": {
+                    "corruption": 8,
+                    "stability": -5,
+                    "publicSupport": -6,
+                    "foreignRelations": -5
+                },
+                "hiddenEffects": [
+                    {
+                        "metric": "deepStatePressure",
+                        "delta": 8,
+                        "delay": 1,
+                        "reason": "Gizlilik derin devleti güçlendiriyor — bağımsız güç odağı"
+                    },
+                    {
+                        "metric": "publicSupport",
+                        "delta": -5,
+                        "delay": 1,
+                        "reason": "Gerçek yavaşça sızmaya devam ediyor — güven erozyonu"
+                    },
+                    {
+                        "metric": "corruption",
+                        "delta": 5,
+                        "delay": 1,
+                        "reason": "Örtbas kültürü kurumsal olarak normalleşiyor"
+                    }
+                ]
+            }
+        ]
+    }
+]
