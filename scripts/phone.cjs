@@ -81,6 +81,26 @@ const assert = require('node:assert/strict');
     await alt.getByTestId('back').click();
     await alt.getByTestId('quick-start').click();
     await alt.getByTestId('choice-0').waitFor();
+    // Open the downloadable copy without a server, including its packaged cover.
+    const preview = await browser.newPage({viewport:{width:1280,height:800}});
+    preview.setDefaultTimeout(8000);
+    preview.on('pageerror',e=>issues.push(e.message));
+    preview.on('requestfailed',r=>console.error('Demo asset error:',r.url().slice(0,160)));
+    await preview.goto(require('node:url').pathToFileURL('dist-preview/Cumhur.html').href);
+    await preview.getByTestId('quick-start').waitFor();
+    await preview.waitForFunction(()=>Array.from(document.images).some(i=>i.naturalWidth>0));
+    await preview.getByTestId('quick-start').click();
+    await preview.getByTestId('choice-1').click();
+    await preview.getByTestId('next-year').waitFor();
+    await preview.reload();
+    await preview.getByTestId('scenarios').click();
+    preview.once('dialog',d=>d.dismiss());
+    await preview.getByTestId('start-custom').click();
+    await preview.getByTestId('back').click();
+    await preview.getByTestId('resume').click();
+    await preview.getByTestId('next-year').click();
+    await preview.getByText('Saat 05.40',{exact:true}).waitFor();
+    console.log('PASS: offline preview, packaged icon, save protection and resume');
     assert.deepEqual(issues,[]);
     console.log('PASS: phone, store, cabinet, five choices, restore, both ballot outcomes, archive and replay');
   } finally {

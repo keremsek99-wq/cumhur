@@ -54,7 +54,12 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
       startNewGame(difficulty, name.trim() || 'Cumhurbaşkanı', party, [], id);
     };
     if (saved) {
-      Alert.alert('Yeni dönem başlatılsın mı?', saved.year + ' yılına ait otomatik kaydın değişecek.', [
+      const warning = saved.year + ' yılına ait otomatik kaydın değişecek.';
+      if (Platform.OS === 'web') {
+        if (window.confirm('Yeni dönem başlatılsın mı? ' + warning)) play();
+        return;
+      }
+      Alert.alert('Yeni dönem başlatılsın mı?', warning, [
         {text: 'Vazgeç', style: 'cancel'}, {text: 'Yeni oyuna başla', style: 'destructive', onPress: play},
       ]);
     } else play();

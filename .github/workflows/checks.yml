@@ -31,6 +31,7 @@ jobs:
         name: Check phone navigation and reloads in Chromium
         run: |
           npx expo export --platform web --output-dir dist-web
+          node scripts/preview.cjs
           npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
           NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/phone.cjs
       - if: ${{ !cancelled() }}
@@ -41,3 +42,9 @@ jobs:
           if-no-files-found: ignore
           include-hidden-files: true
           retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Cumhur-Onizleme
+          path: dist-preview/
+          if-no-files-found: error
+          retention-days: 30

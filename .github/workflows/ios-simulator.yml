@@ -1,7 +1,7 @@
 name: Unsigned iOS simulator smoke test
 on:
   push:
-    branches: [codex/cumhur-ilk-imza]
+    branches: [codex/cumhur-ilk-imza, main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,10 +54,6 @@ jobs:
           sleep 8
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/first-launch.png"
           ps -p "$PID" -o comm | grep 'Cumhur'
-          if [[ "${{ github.event_name }}" = 'push' ]]; then
-            sips -Z 780 -s format jpeg "$RUNNER_TEMP/first-launch.png" --out "$RUNNER_TEMP/check.jpg"
-            echo "IOS_SMOKE $(base64 -i "$RUNNER_TEMP/check.jpg" | tr -d '\n')"
-          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
