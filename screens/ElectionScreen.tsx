@@ -1,483 +1,151 @@
-// ─────────────────────────────────────────
-// Cumhur — Interactive Election Screen
-// Player chooses whether to use fraud,
-// then sees results with option to contest
-// ─────────────────────────────────────────
-
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BALANCE } from '../engine/balanceConfig';
+import { CAMPAIGNS } from '../engine/campaign';
 import {
-    View,
-    Text,
-    StyleSheet,
-    ScrollView,
-    TouchableOpacity,
-    Animated,
-    Dimensions,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { COLORS, SPACING, RADIUS } from '../components/theme';
+    calcEconomicPerformance,
+    calcElectionContestChance,
+    calcElectoralFraudBonus,
+    calcFraudDiscoveryChance,
+} from '../engine/electionEngine';
+import { hapticTap, hapticWarning } from '../services/hapticManager';
 import { useGameStore } from '../store/gameStore';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-type ElectionPhase = 'pre-election' | 'result-won' | 'result-lost-contestable' | 'result-lost';
+const percent = (value: number) => '%' + value.toFixed(1).replace('.', ',');
 
 export default function ElectionScreen() {
-    const {
-        pendingElection,
-        crisisMessage,
-        runPlayerElection,
-        contestElection,
-    } = useGameStore();
-
-    const [electionPhase, setElectionPhase] = useState<ElectionPhase>('pre-election');
-    const [pulseAnim] = useState(new Animated.Value(1));
-    const [fadeAnim] = useState(new Animated.Value(0));
-
-    // Pulse animation for election drama
-    React.useEffect(() => {
-        Animated.loop(
-            Animated.sequence([
-                Animated.timing(pulseAnim, {
-                    toValue: 1.05,
-                    duration: 1200,
-                    useNativeDriver: true,
-                }),
-                Animated.timing(pulseAnim, {
-                    toValue: 1,
-                    duration: 1200,
-                    useNativeDriver: true,
-                }),
-            ])
-        ).start();
-
-        Animated.timing(fadeAnim, {
-            toValue: 1,
-            duration: 600,
-            useNativeDriver: true,
-        }).start();
-    }, []);
-
-    const handleRunElection = useCallback((useFraud: boolean) => {
-        runPlayerElection(useFraud);
-    }, [runPlayerElection]);
-
-    const handleContest = useCallback(() => {
-        contestElection();
-    }, [contestElection]);
-
-    const handleAcceptLoss = useCallback(() => {
-        // Game will transition to gameOver via the store
-        const { gameState } = useGameStore.getState();
-        if (gameState) {
-            // Store already handles decisive loss in runPlayerElection
-        }
-    }, []);
-
+    const { pendingElection, crisisMessage, runPlayerElection, contestElection, acceptElectionLoss } = useGameStore();
+    const [confirm, setConfirm] = useState(false);
     if (!pendingElection) return null;
 
-    const { electionScore, canUseFraud, fraudCapacity } = pendingElection;
+    const { state, electionScore, canUseFraud } = pendingElection;
+    const { meta, campaign, elections } = state;
+    const afterVote = crisisMessage !== null;
+    const recent = elections[elections.length - 1];
+    const share = afterVote ? recent?.score ?? electionScore : electionScore;
+    const threshold = BALANCE.election.winThreshold;
+    const dangerTitle = afterVote ? 'Orduyu devreye sok' : 'Sayıma müdahale et';
+    const forecast = Math.min(100, electionScore + calcElectoralFraudBonus(state));
+    const ballot = () => {
+        if (useGameStore.getState().pendingElection !== pendingElection) return;
+        if (afterVote) acceptElectionLoss();
+        else runPlayerElection(false);
+    };
+    const intervene = () => {
+        if (useGameStore.getState().pendingElection !== pendingElection) return;
+        setConfirm(false);
+        if (afterVote) contestElection();
+        else runPlayerElection(true);
+    };
 
     return (
-        <LinearGradient
-            colors={['#0a0a1a', '#1a0a2e', '#0a1628']}
-            style={styles.container}
-        >
-            <ScrollView
-                contentContainerStyle={styles.scroll}
-                showsVerticalScrollIndicator={false}
-            >
-                <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
-                    {/* ── Header ──────────────── */}
-                    <Animated.View style={[styles.headerBox, { transform: [{ scale: pulseAnim }] }]}>
-                        <Text style={styles.headerIcon}>🗳️</Text>
-                        <Text style={styles.headerTitle}>SEÇİM YILI</Text>
-                        <Text style={styles.headerSubtitle}>
-                            Cumhurbaşkanlığı seçiminin zamanı geldi.{'\n'}
-                            Halk kararını verecek.
-                        </Text>
-                    </Animated.View>
-
-                    {/* ── Score Preview ─────────── */}
-                    <View style={styles.scoreCard}>
-                        <Text style={styles.scoreLabel}>SEÇİM TAHMİNİ</Text>
-                        <View style={styles.scoreRow}>
-                            <View style={styles.scoreSide}>
-                                <Text style={styles.scoreValue}>
-                                    %{electionScore.toFixed(1)}
-                                </Text>
-                                <Text style={styles.scoreName}>Siz</Text>
-                            </View>
-                            <View style={styles.scoreDivider}>
-                                <Text style={styles.vsText}>VS</Text>
-                            </View>
-                            <View style={styles.scoreSide}>
-                                <Text style={[styles.scoreValue, styles.opponentScore]}>
-                                    %{(100 - electionScore).toFixed(1)}
-                                </Text>
-                                <Text style={styles.scoreName}>Muhalefet</Text>
-                            </View>
-                        </View>
-                        <View style={styles.scoreBar}>
-                            <View
-                                style={[
-                                    styles.scoreBarFill,
-                                    { width: `${Math.min(electionScore, 100)}%` },
-                                    electionScore >= 50 ? styles.winBar : styles.loseBar,
-                                ]}
-                            />
-                        </View>
-                        <Text style={styles.scoreTip}>
-                            {electionScore >= 60 ? '📈 Güçlü pozisyondasınız'
-                                : electionScore >= 45 ? '⚖️ Yarış çekişmeli'
-                                    : '📉 Dezavantajdasınız'}
-                        </Text>
+        <ScrollView key={afterVote ? 'result' : 'poll'} style={s.page} contentContainerStyle={s.body}>
+            <View style={s.masthead}>
+                <Text style={s.label}>SEÇİM ÖZEL</Text>
+                <Text style={s.year}>{meta.currentYear}</Text>
+            </View>
+            <View style={s.paper}>
+                <Text style={s.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
+                    {afterVote ? 'Sandıktan değişim çıktı' : 'Seçim gecesi'}
+                </Text>
+                <Text style={s.deck}>{afterVote ? 'Kesin sonuç' : 'Son anket'}  /  {meta.termNumber}. dönem</Text>
+                <View style={s.poll}>
+                    <View style={s.candidate}>
+                        <Text style={s.who}>{meta.playerName || 'Sen'}</Text>
+                        <Text style={s.figure}>{percent(share)}</Text>
                     </View>
-
-                    {/* ── Message if exists ─────── */}
-                    {crisisMessage && (
-                        <View style={styles.messageBox}>
-                            <Text style={styles.messageText}>{crisisMessage}</Text>
+                    <View style={s.candidate}>
+                        <Text style={[s.who, s.right]}>Muhalefet</Text>
+                        <Text style={[s.figure, s.right, s.rival]}>{percent(100 - share)}</Text>
+                    </View>
+                </View>
+                <View style={s.track} accessible={false}>
+                    <View style={[s.fill, { width: `${share}%` }]} />
+                    <View style={[s.threshold, { left: `${threshold}%` }]} />
+                </View>
+                <Text style={s.story}>
+                    {afterVote
+                        ? 'Muhalefet sonucu kabul etmeni bekliyor. Genelkurmay ise hâlâ telefonun başında.'
+                        : `Seçilmek için en az %${threshold} oy gerekiyor. Halk desteğin ${Math.round(state.political.publicSupport)}/100, ekonomi karnen ${Math.round(calcEconomicPerformance(state))}/100.`}
+                </Text>
+                {campaign && meta.termNumber === 1 && campaign.outcome !== 'active' && (
+                    <View style={s.pledge}>
+                        <Text style={s.who}>{CAMPAIGNS[campaign.id].title}  /  {campaign.outcome === 'kept' ? 'Sözünü tuttun' : 'Hedef tutmadı'}</Text>
+                        <Text style={s.deck}>{campaign.progress} / {CAMPAIGNS[campaign.id].target} {CAMPAIGNS[campaign.id].unit}</Text>
+                    </View>
+                )}
+            </View>
+            <Pressable accessibilityRole="button" onPress={ballot}
+                style={({ pressed }) => [s.primary, pressed && s.pressed]}>
+                <Text style={s.primaryText}>{afterVote ? 'Sonucu kabul et' : 'Adil seçime git'}</Text>
+                <Text style={s.sub}>{afterVote ? 'Görevi devredersin, oyun biter.' : 'Sandıkları müdahale etmeden aç.'}</Text>
+            </Pressable>
+            {(afterVote || canUseFraud) && (
+                <View style={s.risk}>
+                    <Text style={s.riskTitle}>{dangerTitle}</Text>
+                    <Text style={s.detail}>
+                        {afterVote
+                            ? `İktidarı koruma şansın ${percent(calcElectionContestChance(state))}. Başarısız olursan ordu yönetime el koyar. Başarırsan halk desteğin ve istikrar düşer.`
+                            : `Oy oranın ${percent(forecast)} olabilir. Hilenin ortaya çıkma ihtimali ${percent(calcFraudDiscoveryChance(state))}. Yakalanırsan oran ${percent(Math.max(0, electionScore - BALANCE.election.fraudDiscoveryPenalty))} seviyesine düşer.`}
+                    </Text>
+                    {confirm ? (
+                        <View style={s.controls}>
+                            <Pressable accessibilityRole="button" onPress={() => { hapticTap(); setConfirm(false); }}
+                                style={({ pressed }) => [s.control, pressed && s.pressed]}>
+                                <Text style={s.cancel}>Vazgeç</Text>
+                            </Pressable>
+                            <Pressable accessibilityRole="button" onPress={intervene}
+                                style={({ pressed }) => [s.control, s.commit, pressed && s.pressed]}>
+                                <Text style={s.primaryText}>{afterVote ? 'Orduyu çağır' : 'Hile yap'}</Text>
+                            </Pressable>
                         </View>
+                    ) : (
+                        <Pressable accessibilityRole="button" accessibilityLabel={dangerTitle + ' seçeneğini incele'}
+                            onPress={() => { hapticWarning(); setConfirm(true); }}
+                            style={({ pressed }) => [s.control, s.outline, pressed && s.pressed]}>
+                            <Text style={s.riskTitle}>Riski göze al</Text>
+                        </Pressable>
                     )}
-
-                    {/* ── Decision Buttons ────────── */}
-                    {!crisisMessage && (
-                        <View style={styles.actionsBox}>
-                            <Text style={styles.actionsLabel}>KARARIN NEDİR?</Text>
-
-                            {/* Fair Election */}
-                            <TouchableOpacity
-                                style={styles.actionBtn}
-                                onPress={() => handleRunElection(false)}
-                                activeOpacity={0.7}
-                            >
-                                <LinearGradient
-                                    colors={['#1a4a2e', '#0d2b1a']}
-                                    style={styles.actionGradient}
-                                >
-                                    <View style={styles.actionHeader}>
-                                        <Text style={styles.actionIcon}>⚖️</Text>
-                                        <Text style={styles.actionTitle}>Adil Seçim</Text>
-                                    </View>
-                                    <Text style={styles.actionDesc}>
-                                        Demokratik sürecine güven. Halkın iradesine saygı göster.
-                                    </Text>
-                                    <View style={styles.chanceRow}>
-                                        <Text style={styles.chanceLabel}>Kazanma şansı:</Text>
-                                        <Text style={[
-                                            styles.chanceValue,
-                                            electionScore >= 50 ? styles.chanceGood : styles.chanceBad,
-                                        ]}>
-                                            %{electionScore.toFixed(0)}
-                                        </Text>
-                                    </View>
-                                </LinearGradient>
-                            </TouchableOpacity>
-
-                            {/* Fraud Election */}
-                            {canUseFraud && (
-                                <TouchableOpacity
-                                    style={styles.actionBtn}
-                                    onPress={() => handleRunElection(true)}
-                                    activeOpacity={0.7}
-                                >
-                                    <LinearGradient
-                                        colors={['#4a1a1a', '#2b0d0d']}
-                                        style={styles.actionGradient}
-                                    >
-                                        <View style={styles.actionHeader}>
-                                            <Text style={styles.actionIcon}>🎭</Text>
-                                            <Text style={styles.actionTitle}>Hile Yap</Text>
-                                            <View style={styles.dangerBadge}>
-                                                <Text style={styles.dangerText}>RİSKLİ</Text>
-                                            </View>
-                                        </View>
-                                        <Text style={styles.actionDesc}>
-                                            Oyları manipüle et. İfşa olursa ciddi sonuçları olur.
-                                        </Text>
-                                        <View style={styles.fraudStats}>
-                                            <View style={styles.fraudStat}>
-                                                <Text style={styles.fraudStatLabel}>Hile kapasitesi</Text>
-                                                <Text style={styles.fraudStatValue}>%{fraudCapacity.toFixed(0)}</Text>
-                                            </View>
-                                            <View style={styles.fraudStat}>
-                                                <Text style={styles.fraudStatLabel}>Yakalanma riski</Text>
-                                                <Text style={[styles.fraudStatValue, { color: COLORS.accent.red }]}>
-                                                    %{Math.min(fraudCapacity * 0.4, 60).toFixed(0)}
-                                                </Text>
-                                            </View>
-                                        </View>
-                                    </LinearGradient>
-                                </TouchableOpacity>
-                            )}
-                        </View>
-                    )}
-
-                    {/* ── Contest Button (after narrow loss) ─── */}
-                    {crisisMessage && crisisMessage.includes('İtiraz') && (
-                        <View style={styles.actionsBox}>
-                            <TouchableOpacity
-                                style={styles.actionBtn}
-                                onPress={handleContest}
-                                activeOpacity={0.7}
-                            >
-                                <LinearGradient
-                                    colors={['#4a2a1a', '#2b150d']}
-                                    style={styles.actionGradient}
-                                >
-                                    <View style={styles.actionHeader}>
-                                        <Text style={styles.actionIcon}>⚔️</Text>
-                                        <Text style={styles.actionTitle}>Seçimi İtiraz Et</Text>
-                                        <View style={styles.dangerBadge}>
-                                            <Text style={styles.dangerText}>TEHLİKELİ</Text>
-                                        </View>
-                                    </View>
-                                    <Text style={styles.actionDesc}>
-                                        Ordu desteğiyle sonuçları değiştir. Başarısızlık darbe demek.
-                                    </Text>
-                                </LinearGradient>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                                style={styles.actionBtn}
-                                onPress={handleAcceptLoss}
-                                activeOpacity={0.7}
-                            >
-                                <LinearGradient
-                                    colors={['#1a2a4a', '#0d152b']}
-                                    style={styles.actionGradient}
-                                >
-                                    <View style={styles.actionHeader}>
-                                        <Text style={styles.actionIcon}>🏳️</Text>
-                                        <Text style={styles.actionTitle}>Sonuçları Kabul Et</Text>
-                                    </View>
-                                    <Text style={styles.actionDesc}>
-                                        Demokratik iradenin önünde eğil. İktidarı barışçıl teslim et.
-                                    </Text>
-                                </LinearGradient>
-                            </TouchableOpacity>
-                        </View>
-                    )}
-                </Animated.View>
-            </ScrollView>
-        </LinearGradient>
+                </View>
+            )}
+        </ScrollView>
     );
 }
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    scroll: {
-        paddingHorizontal: SPACING.lg,
-        paddingBottom: SPACING.giant * 2,
-        paddingTop: SPACING.giant,
-    },
-    content: {
-        flex: 1,
-    },
-    headerBox: {
-        alignItems: 'center',
-        marginBottom: SPACING.xl,
-        paddingVertical: SPACING.xl,
-    },
-    headerIcon: {
-        fontSize: 64,
-        marginBottom: SPACING.md,
-    },
-    headerTitle: {
-        fontSize: 28,
-        fontWeight: '900',
-        color: COLORS.accent.gold,
-        letterSpacing: 4,
-        textAlign: 'center',
-    },
-    headerSubtitle: {
-        fontSize: 14,
-        color: COLORS.text.secondary,
-        textAlign: 'center',
-        marginTop: SPACING.sm,
-        lineHeight: 20,
-    },
-    scoreCard: {
-        backgroundColor: COLORS.bg.card,
-        borderRadius: RADIUS.xl,
-        borderWidth: 1,
-        borderColor: COLORS.bg.glassBorder,
-        padding: SPACING.lg,
-        marginBottom: SPACING.lg,
-    },
-    scoreLabel: {
-        fontSize: 10,
-        fontWeight: '800',
-        letterSpacing: 2,
-        color: COLORS.accent.gold,
-        textAlign: 'center',
-        marginBottom: SPACING.md,
-    },
-    scoreRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: SPACING.md,
-    },
-    scoreSide: {
-        flex: 1,
-        alignItems: 'center',
-    },
-    scoreValue: {
-        fontSize: 32,
-        fontWeight: '900',
-        color: '#4ade80',
-    },
-    opponentScore: {
-        color: '#f87171',
-    },
-    scoreName: {
-        fontSize: 12,
-        color: COLORS.text.muted,
-        marginTop: 4,
-    },
-    scoreDivider: {
-        paddingHorizontal: SPACING.md,
-    },
-    vsText: {
-        fontSize: 16,
-        fontWeight: '900',
-        color: COLORS.text.muted,
-        letterSpacing: 2,
-    },
-    scoreBar: {
-        height: 8,
-        backgroundColor: 'rgba(255,255,255,0.1)',
-        borderRadius: 4,
-        overflow: 'hidden',
-        marginBottom: SPACING.sm,
-    },
-    scoreBarFill: {
-        height: '100%',
-        borderRadius: 4,
-    },
-    winBar: {
-        backgroundColor: '#4ade80',
-    },
-    loseBar: {
-        backgroundColor: '#f87171',
-    },
-    scoreTip: {
-        fontSize: 13,
-        color: COLORS.text.secondary,
-        textAlign: 'center',
-    },
-    messageBox: {
-        backgroundColor: 'rgba(251, 191, 36, 0.1)',
-        borderWidth: 1,
-        borderColor: 'rgba(251, 191, 36, 0.3)',
-        borderRadius: RADIUS.lg,
-        padding: SPACING.lg,
-        marginBottom: SPACING.lg,
-    },
-    messageText: {
-        fontSize: 15,
-        color: '#fbbf24',
-        textAlign: 'center',
-        lineHeight: 22,
-        fontWeight: '600',
-    },
-    actionsBox: {
-        gap: SPACING.md,
-    },
-    actionsLabel: {
-        fontSize: 10,
-        fontWeight: '800',
-        letterSpacing: 2.5,
-        color: COLORS.accent.gold,
-        marginBottom: SPACING.sm,
-    },
-    actionBtn: {
-        borderRadius: RADIUS.xl,
-        overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
-    },
-    actionGradient: {
-        padding: SPACING.lg,
-    },
-    actionHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: SPACING.sm,
-        gap: SPACING.sm,
-    },
-    actionIcon: {
-        fontSize: 24,
-    },
-    actionTitle: {
-        fontSize: 18,
-        fontWeight: '800',
-        color: COLORS.text.primary,
-        flex: 1,
-    },
-    actionDesc: {
-        fontSize: 13,
-        color: COLORS.text.secondary,
-        lineHeight: 19,
-        marginBottom: SPACING.sm,
-    },
-    dangerBadge: {
-        backgroundColor: 'rgba(239, 68, 68, 0.3)',
-        borderRadius: RADIUS.sm,
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-    },
-    dangerText: {
-        fontSize: 9,
-        fontWeight: '900',
-        color: '#ef4444',
-        letterSpacing: 1.5,
-    },
-    chanceRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: 'rgba(0,0,0,0.3)',
-        borderRadius: RADIUS.md,
-        padding: SPACING.sm,
-    },
-    chanceLabel: {
-        fontSize: 12,
-        color: COLORS.text.muted,
-    },
-    chanceValue: {
-        fontSize: 16,
-        fontWeight: '900',
-    },
-    chanceGood: {
-        color: '#4ade80',
-    },
-    chanceBad: {
-        color: '#f87171',
-    },
-    fraudStats: {
-        flexDirection: 'row',
-        gap: SPACING.md,
-    },
-    fraudStat: {
-        flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.3)',
-        borderRadius: RADIUS.md,
-        padding: SPACING.sm,
-        alignItems: 'center',
-    },
-    fraudStatLabel: {
-        fontSize: 10,
-        color: COLORS.text.muted,
-        marginBottom: 2,
-    },
-    fraudStatValue: {
-        fontSize: 16,
-        fontWeight: '900',
-        color: COLORS.accent.gold,
-    },
+const ink = '#101923';
+const ivory = '#F8F3E7';
+const coral = '#FFA68F';
+const s = StyleSheet.create({
+    page: { flex: 1, backgroundColor: ink },
+    body: { padding: 20, gap: 15, maxWidth: 540, width: '100%', alignSelf: 'center' },
+    masthead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
+    label: { color: '#E7AF55', fontSize: 12, fontWeight: '800', letterSpacing: 1.4 },
+    year: { color: ivory, fontSize: 16, fontWeight: '700' },
+    paper: { backgroundColor: ivory, borderRadius: 6, padding: 18, gap: 9 },
+    heading: { color: ink, fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif', fontWeight: '700', fontSize: 32 },
+    deck: { fontSize: 15, color: '#45535D', fontWeight: '500' },
+    poll: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 10,
+        borderTopWidth: 1, borderTopColor: '#B9B7AA', paddingTop: 13, marginTop: 4 },
+    candidate: { flexGrow: 1, flexBasis: '45%', minWidth: 100, gap: 3 },
+    who: { color: ink, fontSize: 15, fontWeight: '700' },
+    right: { textAlign: 'right' },
+    figure: { fontVariant: ['tabular-nums'], fontWeight: '800', fontSize: 28, color: '#116452' },
+    rival: { color: '#983E2D' },
+    track: { borderRadius: 3, height: 12, backgroundColor: '#B05140', overflow: 'hidden' },
+    fill: { backgroundColor: '#14705F', height: '100%' },
+    threshold: { backgroundColor: ivory, width: 3, height: '100%', position: 'absolute', marginLeft: -1.5 },
+    story: { color: ink, fontSize: 15, lineHeight: 21 },
+    pledge: { borderTopWidth: 1, borderTopColor: '#B9B7AA', paddingTop: 12, gap: 4 },
+    primary: { padding: 16, gap: 4, backgroundColor: '#73D5BA', borderRadius: 13 },
+    primaryText: { color: ink, fontSize: 17, fontWeight: '800' },
+    sub: { color: ink, fontSize: 15, lineHeight: 20 },
+    risk: { gap: 9, padding: 16, borderColor: '#70544F', borderWidth: 1, borderRadius: 13 },
+    riskTitle: { color: coral, fontSize: 17, fontWeight: '700' },
+    detail: { color: '#CED9DF', fontSize: 15, lineHeight: 21 },
+    controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    control: { alignItems: 'center', justifyContent: 'center', padding: 10, minHeight: 48, borderRadius: 10, flexGrow: 1 },
+    cancel: { color: ivory, fontSize: 17, fontWeight: '700' },
+    outline: { borderColor: '#855951', borderWidth: 1 },
+    commit: { backgroundColor: coral },
+    pressed: { opacity: 0.65 },
 });

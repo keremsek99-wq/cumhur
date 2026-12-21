@@ -1,526 +1,104 @@
-// ─────────────────────────────────────────
-// Cumhur — Premium Store Screen
-// Glassmorphic product cards with gold accents
-// ─────────────────────────────────────────
-
-import React, { useState, useRef, useEffect } from 'react';
-import {
-    View,
-    Text,
-    StyleSheet,
-    TouchableOpacity,
-    ScrollView,
-    SafeAreaView,
-    Animated,
-    ActivityIndicator,
-    Alert,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { COLORS, SPACING, RADIUS } from '../components/theme';
+import React, { useEffect } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CAMPAIGNS } from '../engine/campaign';
+import { purchaseArchive, refreshCatalog, restorePurchases } from '../services/iapService';
 import { usePremiumStore } from '../store/premiumStore';
-import {
-    getProducts,
-    purchaseProduct,
-    restorePurchases,
-    isIAPConnected,
-    PRODUCT_IDS,
-    type ProductInfo,
-} from '../services/iapService';
 
-// ── Product Card Component ───────────────────
-function ProductCard({
-    product,
-    owned,
-    onPurchase,
-    purchasing,
-}: {
-    product: ProductInfo;
-    owned: boolean;
-    onPurchase: () => void;
-    purchasing: boolean;
-}) {
-    const scaleAnim = useRef(new Animated.Value(1)).current;
-    const glowAnim = useRef(new Animated.Value(0)).current;
+type Props = { onClose?: () => void; onPlay?: () => void };
 
-    useEffect(() => {
-        if (owned) {
-            Animated.loop(
-                Animated.sequence([
-                    Animated.timing(glowAnim, {
-                        toValue: 1,
-                        duration: 2000,
-                        useNativeDriver: false,
-                    }),
-                    Animated.timing(glowAnim, {
-                        toValue: 0,
-                        duration: 2000,
-                        useNativeDriver: false,
-                    }),
-                ])
-            ).start();
-        }
-    }, [owned]);
+const files = [CAMPAIGNS.blackout, CAMPAIGNS.press];
 
-    const handlePressIn = () => {
-        Animated.spring(scaleAnim, {
-            toValue: 0.97,
-            useNativeDriver: true,
-        }).start();
-    };
+export default function StoreScreen({ onClose, onPlay }: Props) {
+  const { hasArchive, price, busy, note, awaitingApproval } = usePremiumStore();
+  const ios = Platform.OS === 'ios';
+  useEffect(() => { void refreshCatalog(); }, []);
 
-    const handlePressOut = () => {
-        Animated.spring(scaleAnim, {
-            toValue: 1,
-            friction: 3,
-            useNativeDriver: true,
-        }).start();
-    };
+  const action = hasArchive ? onPlay : price ? purchaseArchive : refreshCatalog;
+  const disabled = !action || (!hasArchive && (!!busy || awaitingApproval || !ios));
+  const label = hasArchive ? 'Senaryo seç' :
+    busy === 'buying' ? 'App Store onayı bekleniyor…' :
+    busy === 'loading' || busy === 'restoring' ? 'Kontrol ediliyor…' :
+    awaitingApproval ? 'Onay bekleniyor' :
+    price ? `Arşivi satın al  ·  ${price}` : 'Fiyatı yeniden dene';
 
-    const borderColor = owned
-        ? glowAnim.interpolate({
-            inputRange: [0, 1],
-            outputRange: [COLORS.accent.gold + '40', COLORS.accent.gold + '80'],
-        })
-        : COLORS.bg.glassBorder;
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.body}>
+      <View style={s.nav}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={6}
+          style={({ pressed }) => [s.back, pressed && s.pressed]}>
+          <Text style={s.link}>‹  Geri</Text>
+        </Pressable>
+        <Text style={[s.tag, hasArchive && s.green]}>{hasArchive ? 'ARŞİV AÇIK' : 'EK SENARYOLAR'}</Text>
+      </View>
+      <Text accessibilityRole="header" style={s.heading}>Dosya Arşivi</Text>
+      <Text style={s.intro}>İki yeni senaryo. Her birinde ilk dönem boyunca birbirine bağlı beş karar vereceksin.</Text>
 
-    return (
-        <Animated.View
-            style={[
-                styles.productCard,
-                { transform: [{ scale: scaleAnim }] },
-                owned && styles.productCardOwned,
-            ]}
-        >
-            <Animated.View
-                style={[
-                    styles.productCardInner,
-                    { borderColor: borderColor as any },
-                ]}
-            >
-                {/* Icon + Info */}
-                <View style={styles.productHeader}>
-                    <View style={[styles.productIconBg, owned && styles.productIconBgOwned]}>
-                        <Text style={styles.productIcon}>{product.icon}</Text>
-                    </View>
-                    <View style={styles.productInfo}>
-                        <Text style={styles.productTitle}>{product.title}</Text>
-                        <Text style={styles.productDesc}>{product.description}</Text>
-                    </View>
-                </View>
+      <View style={s.files}>
+        {files.map((file, index) => (
+          <View key={file.title} accessible style={s.file}>
+            <View style={s.spine}><Text style={s.number}>0{index + 1}</Text></View>
+            <View style={s.page}>
+              <Text style={s.title}>{file.title}</Text>
+              <Text style={s.copy}>{file.description}</Text>
+              <Text style={s.goal}>{file.goal}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
 
-                {/* Price / Status */}
-                <View style={styles.productFooter}>
-                    {owned ? (
-                        <View style={styles.ownedBadge}>
-                            <Text style={styles.ownedText}>✓ SATIN ALINDI</Text>
-                        </View>
-                    ) : (
-                        <TouchableOpacity
-                            style={styles.buyButton}
-                            onPress={onPurchase}
-                            onPressIn={handlePressIn}
-                            onPressOut={handlePressOut}
-                            disabled={purchasing}
-                            activeOpacity={0.8}
-                        >
-                            {purchasing ? (
-                                <ActivityIndicator color="#000" size="small" />
-                            ) : (
-                                <>
-                                    <Text style={styles.buyPrice}>{product.price}</Text>
-                                    <Text style={styles.buyLabel}>SATIN AL</Text>
-                                </>
-                            )}
-                        </TouchableOpacity>
-                    )}
-
-                    {product.isConsumable && !owned && (
-                        <Text style={styles.consumableHint}>Tekrarlanabilir</Text>
-                    )}
-                </View>
-            </Animated.View>
-        </Animated.View>
-    );
+      <Text style={s.terms}>
+        {hasArchive ? 'İki senaryo da hesabında açık.' :
+          ios ? 'Tek ödeme ile kalıcı erişim. Ana oyun ücretsiz.' :
+          'Satın alma ve geri yükleme iOS uygulamasında kullanılabilir.'}
+      </Text>
+      {(ios || hasArchive) && (
+        <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
+          onPress={() => { void action?.(); }}
+          style={({ pressed }) => [s.cta, hasArchive && s.owned, disabled && s.disabled, pressed && s.pressed]}>
+          <Text style={s.ctaText}>{label}</Text>
+        </Pressable>
+      )}
+      {!!note && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.note}>{note}</Text>}
+      {ios && (
+        <Pressable accessibilityRole="button" disabled={!!busy} accessibilityState={{ disabled: !!busy }}
+          onPress={() => { void restorePurchases().catch(() => undefined); }}
+          style={({ pressed }) => [s.restore, !!busy && s.disabled, pressed && s.pressed]}>
+          <Text style={s.link}>{busy === 'restoring' ? 'Geri yükleniyor…' : 'Satın alımları geri yükle'}</Text>
+        </Pressable>
+      )}
+    </ScrollView>
+  );
 }
 
-// ── Main Store Screen ────────────────────────
-export default function StoreScreen() {
-    const { isOwned, unlockProduct, restoreProducts: restoreToStore } = usePremiumStore();
-    const [purchasing, setPurchasing] = useState<string | null>(null);
-    const [restoring, setRestoring] = useState(false);
-    const headerAnim = useRef(new Animated.Value(0)).current;
-
-    const products = getProducts();
-
-    useEffect(() => {
-        Animated.timing(headerAnim, {
-            toValue: 1,
-            duration: 800,
-            useNativeDriver: true,
-        }).start();
-    }, []);
-
-    const handlePurchase = async (productId: string) => {
-        setPurchasing(productId);
-        try {
-            const result = await purchaseProduct(productId);
-            if (result.success) {
-                unlockProduct(productId);
-                Alert.alert('🎉 Başarılı!', 'Satın alma tamamlandı. Keyfini çıkarın!');
-            } else if (result.error && result.error !== 'İptal edildi') {
-                Alert.alert('Hata', result.error);
-            }
-        } catch (e: any) {
-            Alert.alert('Hata', 'Beklenmeyen bir hata oluştu');
-        } finally {
-            setPurchasing(null);
-        }
-    };
-
-    const handleRestore = async () => {
-        setRestoring(true);
-        try {
-            const restored = await restorePurchases();
-            if (restored.length > 0) {
-                restoreToStore(restored);
-                Alert.alert(
-                    '✓ Geri Yüklendi',
-                    `${restored.length} satın alma başarıyla geri yüklendi.`
-                );
-            } else {
-                Alert.alert(
-                    'Bilgi',
-                    'Geri yüklenecek satın alma bulunamadı.'
-                );
-            }
-        } catch (e) {
-            Alert.alert('Hata', 'Geri yükleme başarısız oldu');
-        } finally {
-            setRestoring(false);
-        }
-    };
-
-    const connected = isIAPConnected();
-
-    return (
-        <LinearGradient
-            colors={[COLORS.gradient.primaryStart, COLORS.bg.primary, COLORS.bg.primary]}
-            style={styles.gradient}
-        >
-            <SafeAreaView style={{ flex: 1 }}>
-                <ScrollView
-                    contentContainerStyle={styles.content}
-                    showsVerticalScrollIndicator={false}
-                >
-                    {/* ── Header ─── */}
-                    <Animated.View
-                        style={[
-                            styles.header,
-                            {
-                                opacity: headerAnim,
-                                transform: [{
-                                    translateY: headerAnim.interpolate({
-                                        inputRange: [0, 1],
-                                        outputRange: [-20, 0],
-                                    }),
-                                }],
-                            },
-                        ]}
-                    >
-                        <Text style={styles.headerIcon}>💎</Text>
-                        <View>
-                            <Text style={styles.headerTitle}>Premium Mağaza</Text>
-                            <Text style={styles.headerSubtitle}>
-                                Stratejik avantajlarınızı genişletin
-                            </Text>
-                        </View>
-                    </Animated.View>
-
-                    {/* ── Connection Status ─── */}
-                    {!connected && (
-                        <View style={styles.offlineBanner}>
-                            <Text style={styles.offlineIcon}>📡</Text>
-                            <Text style={styles.offlineText}>
-                                Mağaza çevrimdışı — geliştirme modunda fiyatlar tahminidir
-                            </Text>
-                        </View>
-                    )}
-
-                    {/* ── Featured Product (Advisor Pack) ─── */}
-                    {products.filter(p => p.id === PRODUCT_IDS.ADVISOR_PACK).map(product => (
-                        <View key={product.id} style={styles.featuredSection}>
-                            <View style={styles.featuredBadge}>
-                                <Text style={styles.featuredBadgeText}>⭐ ÖNE ÇIKAN</Text>
-                            </View>
-                            <ProductCard
-                                product={product}
-                                owned={isOwned(product.id)}
-                                onPurchase={() => handlePurchase(product.id)}
-                                purchasing={purchasing === product.id}
-                            />
-                        </View>
-                    ))}
-
-                    {/* ── All Products ─── */}
-                    <Text style={styles.sectionTitle}>🛒 Tüm Ürünler</Text>
-
-                    {products
-                        .filter(p => p.id !== PRODUCT_IDS.ADVISOR_PACK)
-                        .map(product => (
-                            <ProductCard
-                                key={product.id}
-                                product={product}
-                                owned={isOwned(product.id)}
-                                onPurchase={() => handlePurchase(product.id)}
-                                purchasing={purchasing === product.id}
-                            />
-                        ))}
-
-                    {/* ── Restore Button ─── */}
-                    <TouchableOpacity
-                        style={styles.restoreButton}
-                        onPress={handleRestore}
-                        disabled={restoring}
-                        activeOpacity={0.7}
-                    >
-                        {restoring ? (
-                            <ActivityIndicator color={COLORS.accent.gold} size="small" />
-                        ) : (
-                            <Text style={styles.restoreText}>
-                                🔄 Satın Alımları Geri Yükle
-                            </Text>
-                        )}
-                    </TouchableOpacity>
-
-                    {/* ── Legal ─── */}
-                    <View style={styles.legal}>
-                        <Text style={styles.legalText}>
-                            Satın almalar Apple hesabınız üzerinden işlenir.
-                        </Text>
-                        <Text style={styles.legalText}>
-                            Otomatik yenileme yoktur. Geri ödeme politikası Apple'ın
-                            standart koşullarına tabidir.
-                        </Text>
-                    </View>
-                </ScrollView>
-            </SafeAreaView>
-        </LinearGradient>
-    );
-}
-
-// ═══════════════════════════════════════════
-// STYLES
-// ═══════════════════════════════════════════
-
-const styles = StyleSheet.create({
-    gradient: { flex: 1 },
-    content: {
-        padding: SPACING.xl,
-        paddingTop: SPACING.giant,
-        paddingBottom: SPACING.giant * 2,
-    },
-
-    // Header
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: SPACING.md,
-        marginBottom: SPACING.xxl,
-    },
-    headerIcon: { fontSize: 36 },
-    headerTitle: {
-        fontSize: 26,
-        fontWeight: '900',
-        color: COLORS.text.primary,
-        letterSpacing: 1,
-    },
-    headerSubtitle: {
-        fontSize: 12,
-        color: COLORS.text.muted,
-        fontWeight: '600',
-        marginTop: 2,
-    },
-
-    // Offline banner
-    offlineBanner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: SPACING.sm,
-        backgroundColor: COLORS.accent.gold + '10',
-        borderRadius: RADIUS.lg,
-        padding: SPACING.md,
-        marginBottom: SPACING.lg,
-        borderWidth: 1,
-        borderColor: COLORS.accent.gold + '20',
-    },
-    offlineIcon: { fontSize: 16 },
-    offlineText: {
-        flex: 1,
-        fontSize: 11,
-        color: COLORS.accent.gold,
-        fontWeight: '600',
-    },
-
-    // Featured
-    featuredSection: {
-        marginBottom: SPACING.lg,
-    },
-    featuredBadge: {
-        alignSelf: 'flex-start',
-        backgroundColor: COLORS.accent.gold + '20',
-        paddingHorizontal: SPACING.md,
-        paddingVertical: SPACING.xs,
-        borderRadius: RADIUS.full,
-        marginBottom: SPACING.sm,
-    },
-    featuredBadgeText: {
-        fontSize: 10,
-        fontWeight: '900',
-        color: COLORS.accent.gold,
-        letterSpacing: 1.5,
-    },
-
-    // Section
-    sectionTitle: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: COLORS.text.primary,
-        letterSpacing: 0.5,
-        marginBottom: SPACING.lg,
-        marginTop: SPACING.sm,
-    },
-
-    // Product Card
-    productCard: {
-        marginBottom: SPACING.md,
-    },
-    productCardOwned: {
-        opacity: 0.85,
-    },
-    productCardInner: {
-        backgroundColor: COLORS.bg.card,
-        borderRadius: RADIUS.xl,
-        padding: SPACING.lg,
-        borderWidth: 1,
-        borderColor: COLORS.bg.glassBorder,
-    },
-
-    productHeader: {
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: SPACING.md,
-        marginBottom: SPACING.md,
-    },
-    productIconBg: {
-        width: 48,
-        height: 48,
-        borderRadius: RADIUS.lg,
-        backgroundColor: COLORS.bg.cardElevated,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.06)',
-    },
-    productIconBgOwned: {
-        backgroundColor: COLORS.accent.gold + '15',
-        borderColor: COLORS.accent.gold + '30',
-    },
-    productIcon: { fontSize: 24 },
-    productInfo: { flex: 1 },
-    productTitle: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: COLORS.text.primary,
-        letterSpacing: 0.3,
-    },
-    productDesc: {
-        fontSize: 12,
-        color: COLORS.text.secondary,
-        marginTop: 4,
-        lineHeight: 17,
-    },
-
-    productFooter: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-
-    // Buy button
-    buyButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: SPACING.sm,
-        backgroundColor: COLORS.accent.gold,
-        paddingVertical: SPACING.sm + 2,
-        paddingHorizontal: SPACING.lg,
-        borderRadius: RADIUS.full,
-        minWidth: 130,
-        justifyContent: 'center',
-    },
-    buyPrice: {
-        fontSize: 14,
-        fontWeight: '900',
-        color: '#000',
-    },
-    buyLabel: {
-        fontSize: 10,
-        fontWeight: '800',
-        color: 'rgba(0,0,0,0.5)',
-        letterSpacing: 1,
-    },
-
-    // Owned badge
-    ownedBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: COLORS.accent.gold + '15',
-        paddingVertical: SPACING.sm,
-        paddingHorizontal: SPACING.lg,
-        borderRadius: RADIUS.full,
-        borderWidth: 1,
-        borderColor: COLORS.accent.gold + '30',
-    },
-    ownedText: {
-        fontSize: 11,
-        fontWeight: '900',
-        color: COLORS.accent.gold,
-        letterSpacing: 1.5,
-    },
-
-    consumableHint: {
-        fontSize: 10,
-        color: COLORS.text.muted,
-        fontWeight: '600',
-        fontStyle: 'italic',
-    },
-
-    // Restore
-    restoreButton: {
-        alignItems: 'center',
-        paddingVertical: SPACING.lg,
-        marginTop: SPACING.lg,
-        borderRadius: RADIUS.lg,
-        borderWidth: 1,
-        borderColor: COLORS.accent.gold + '20',
-        backgroundColor: COLORS.bg.card,
-    },
-    restoreText: {
-        fontSize: 14,
-        fontWeight: '700',
-        color: COLORS.accent.gold,
-        letterSpacing: 0.5,
-    },
-
-    // Legal
-    legal: {
-        marginTop: SPACING.xl,
-        gap: SPACING.xs,
-    },
-    legalText: {
-        fontSize: 10,
-        color: COLORS.text.muted,
-        textAlign: 'center',
-        lineHeight: 15,
-    },
+const ink = '#101923';
+const paper = '#F8F3E7';
+const gold = '#E7AF55';
+const green = '#73D5BA';
+const serif = Platform.select({ ios: 'Georgia', default: 'serif' });
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: ink },
+  body: { width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 18 },
+  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  back: { minHeight: 48, justifyContent: 'center', minWidth: 58 },
+  link: { color: paper, fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  tag: { flexShrink: 1, color: gold, letterSpacing: 1.5, fontWeight: '700', fontSize: 11, textAlign: 'right' },
+  green: { color: green },
+  heading: { color: paper, fontFamily: serif, fontSize: 37, fontWeight: '700', marginVertical: 10 },
+  intro: { color: '#C6CDD1', fontSize: 16, lineHeight: 23 },
+  files: { marginVertical: 24, gap: 12 },
+  file: { flexDirection: 'row', backgroundColor: paper, borderRadius: 10, paddingVertical: 17 },
+  spine: { paddingHorizontal: 13, borderRightWidth: 1, borderColor: '#D4C8B2' },
+  number: { fontVariant: ['tabular-nums'], fontWeight: '700', color: '#805116', fontSize: 15 },
+  page: { flex: 1, paddingHorizontal: 14, gap: 6 },
+  title: { fontSize: 21, fontWeight: '700', fontFamily: serif, color: ink },
+  copy: { fontSize: 15, lineHeight: 21, color: '#354551' },
+  goal: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: '#196050' },
+  terms: { color: '#C6CDD1', fontSize: 14, lineHeight: 21, textAlign: 'center', marginBottom: 12 },
+  cta: { minHeight: 54, backgroundColor: gold, padding: 14, borderRadius: 12, justifyContent: 'center' },
+  owned: { backgroundColor: green },
+  ctaText: { color: ink, fontWeight: '700', fontSize: 17, textAlign: 'center' },
+  note: { color: paper, marginTop: 15, fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  restore: { minHeight: 52, marginTop: 6, justifyContent: 'center' },
+  pressed: { opacity: 0.74 },
+  disabled: { opacity: 0.62 },
 });

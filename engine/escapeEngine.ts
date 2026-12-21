@@ -17,7 +17,7 @@ interface EscapeDestination {
 }
 
 const ESCAPE_DESTINATIONS: EscapeDestination[] = [
-    { country: 'qatar', label: 'Katar', flag: '🇶🇦', successBonus: 15, requiresRelation: 10 },
+    { country: 'uae', label: 'BAE', flag: '🇦🇪', successBonus: 15, requiresRelation: 10 },
     { country: 'azerbaijan', label: 'Azerbaycan', flag: '🇦🇿', successBonus: 10, requiresRelation: 0 },
     { country: 'russia', label: 'Rusya', flag: '🇷🇺', successBonus: 5, requiresRelation: -10 },
     { country: 'uk', label: 'İngiltere', flag: '🇬🇧', successBonus: 20, requiresRelation: 30 },
@@ -39,7 +39,8 @@ export function getBestEscapeCountry(state: GameState): {
 
     for (const dest of ESCAPE_DESTINATIONS) {
         const countryRelation = state.diplomacy.countries.find(c => c.countryId === dest.country);
-        const relation = countryRelation?.relation ?? 0;
+        if (!countryRelation || countryRelation.isAtWar || countryRelation.hasSanctions) continue;
+        const relation = countryRelation.relation;
 
         if (relation < dest.requiresRelation) continue;
 
@@ -114,20 +115,12 @@ export interface EscapeResult {
     offshoreSeized: boolean;
 }
 
-export function attemptEscape(state: GameState): EscapeResult {
+export function calcEscapeChance(state: GameState): number {
     const preparation = calcPreparationLevel(state);
     const interpolRisk = calcInterpolRisk(state);
     const bestDest = getBestEscapeCountry(state);
 
-    if (bestDest.country === 'none') {
-        return {
-            attempted: true,
-            succeeded: false,
-            destination: 'Hiçbir ülke kabul etmedi',
-            interpolCaught: false,
-            offshoreSeized: false,
-        };
-    }
+    if (bestDest.country === 'none') return 0;
 
     // Base success chance from destination + preparation
     let successChance = bestDest.chance * 0.5 + preparation * 0.5;
@@ -142,7 +135,22 @@ export function attemptEscape(state: GameState): EscapeResult {
     // Chaos helps escape (nobody watching)
     if (state.political.stability < 20) successChance += 10;
 
-    successChance = clamp(successChance, 5, 95);
+    return Math.round(clamp(successChance, 5, 95));
+}
+
+export function attemptEscape(state: GameState): EscapeResult {
+    const successChance = calcEscapeChance(state);
+    if (!successChance) {
+        return {
+            attempted: true,
+            succeeded: false,
+            destination: 'Hiçbir ülke kabul etmedi',
+            interpolCaught: false,
+            offshoreSeized: false,
+        };
+    }
+    const bestDest = getBestEscapeCountry(state);
+    const interpolRisk = calcInterpolRisk(state);
 
     const roll = Math.random() * 100;
     const succeeded = roll < successChance;

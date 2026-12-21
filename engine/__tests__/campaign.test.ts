@@ -1,0 +1,110 @@
+import {
+    CAMPAIGNS, campaignDelta, campaignEvent, initializeCampaign, openingChoices, recordDecision,
+} from '../campaign';
+import type { CampaignId } from '../campaign';
+import { applyDecision } from '../eventEngine';
+import { createInitialState } from '../initialState';
+import type { GameEvent, GameState } from '../types';
+
+function start(id: CampaignId) {
+    return initializeCampaign(createInitialState(), id);
+}
+
+function decide(state: GameState, index: number) {
+    const event = campaignEvent(state)!;
+    const choice = event.choices[index];
+    return recordDecision(applyDecision(state, event, choice.id), event, choice);
+}
+
+// Advance just the calendar so random crises and the national economy cannot hide a bad route.
+function nextYear(state: GameState): GameState {
+    const meta = state.meta;
+    return { ...state, meta: { ...meta, currentYear: meta.currentYear + 1, yearsInPower: meta.yearsInPower + 1 } };
+}
+
+describe.each(Object.keys(CAMPAIGNS) as CampaignId[])('%s • first term', id => {
+    test('each opening changes the next case, choices and stakes', () => {
+        const state = start(id);
+        expect(campaignEvent(state)?.choices).toEqual(openingChoices(id));
+        const first = campaignEvent(nextYear(decide(state, 0)))!;
+        const second = campaignEvent(nextYear(decide(state, 1)))!;
+        expect(first.title).not.toBe(second.title);
+        expect(first.choices.map(c => c.label)).not.toEqual(second.choices.map(c => c.label));
+        expect(first.choices[0].immediateEffects).not.toEqual(second.choices[0].immediateEffects);
+        expect(state.campaign?.journal).toHaveLength(0);
+    });
+
+    test('all routes reach the first ballot with a distinct, final promise verdict', () => {
+        const outcomes = new Set<string>();
+        const target = CAMPAIGNS[id].target;
+        function walk(state: GameState) {
+            const p = state.campaign!;
+            const event = campaignEvent(state);
+            if (p.journal.length === 5) {
+                expect(event).toBeNull();
+                expect(p.outcome).toBe(p.progress >= target ? 'kept' : 'broken');
+                outcomes.add(p.journal[0].choiceId + '/' + p.outcome);
+                return;
+            }
+            expect(p.outcome).toBe('active');
+            expect(event).not.toBeNull();
+            expect(new Set(event!.choices.map(c => c.id)).size).toBe(event!.choices.length);
+            expect(event!.choices.length).toBeGreaterThanOrEqual(2);
+            for (const choice of event!.choices) {
+                const next = recordDecision(state, event!, choice);
+                const after = next.campaign!;
+                expect(after.journal).toHaveLength(p.journal.length + 1);
+                expect(after.progress).toBe(p.progress + campaignDelta(choice));
+                expect(after.journal[p.journal.length].consequence).not.toBe(choice.description);
+                expect(choice.description.length).toBeLessThanOrEqual(65);
+                if (state.meta.currentYear === state.meta.nextElectionYear) {
+                    expect(after.outcome).not.toBe('active');
+                }
+                walk(nextYear(next));
+            }
+        }
+        walk(start(id));
+        for (const choice of openingChoices(id)) {
+            expect(outcomes.has(choice.id + '/kept')).toBe(true);
+            expect(outcomes.has(choice.id + '/broken')).toBe(true);
+        }
+    });
+
+    test('persisting a pending choice preserves the exact result and disallows double credit', () => {
+        const state = start(id);
+        const event: GameEvent = JSON.parse(JSON.stringify(campaignEvent(state)));
+        const option = event.choices[0];
+        const decided = recordDecision(state, event, option);
+        expect(recordDecision(decided, event, option)).toBe(decided);
+        expect(campaignEvent(decided)).toBeNull();
+        expect(recordDecision(state, event, { ...option, id: 'missing' })).toBe(state);
+        const loaded = JSON.parse(JSON.stringify(nextYear(decided)));
+        expect(campaignEvent(loaded)).toEqual(campaignEvent(nextYear(decided)));
+    });
+
+    test('promise changes ballot-year support, and later decisions only extend the journal', () => {
+        let s = start(id);
+        for (let year = 0; year < 4; year++) s = nextYear(decide(s, 0));
+        const target = CAMPAIGNS[id].target;
+        const delta = campaignDelta(campaignEvent(s)!.choices[0]);
+        const withProgress = (progress: number) => ({ ...s, campaign: { ...s.campaign!, progress } });
+        const kept = withProgress(target - delta);
+        const missed = withProgress(target - delta - 1);
+        expect(campaignEvent(kept)!.choices[0].immediateEffects.publicSupport)
+            .toBeGreaterThan(campaignEvent(missed)!.choices[0].immediateEffects.publicSupport);
+        const after = nextYear(decide(kept, 0));
+        const usual = { ...campaignEvent(start(id))!, id: 'ordinary' };
+        const later = recordDecision(after, usual, usual.choices[0]);
+        expect(later.campaign?.outcome).toBe('kept');
+        expect(later.campaign?.progress).toBe(target);
+        expect(later.campaign?.journal).toHaveLength(6);
+        expect(campaignEvent(later)).toBeNull();
+    });
+});
+
+test('pre-campaign saves continue in the ordinary event pool', () => {
+    const previous = createInitialState();
+    const event = campaignEvent(start('mandate'))!;
+    expect(campaignEvent(previous)).toBeNull();
+    expect(recordDecision(previous, event, event.choices[0])).toBe(previous);
+});

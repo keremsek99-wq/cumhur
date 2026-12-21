@@ -34,7 +34,7 @@ export function calcInflation(state: GameState): number {
         Math.min(political.foreignRelations, B.foreignPriceStabilityCap) *
         B.foreignPriceStability;
 
-    return clamp(raw, B.inflationMin, B.inflationMax);
+    return clamp(raw + (economy.inflation - raw) * B.inflationPersistence, B.inflationMin, B.inflationMax);
 }
 
 // ── Unemployment (%) ─────────────────────
@@ -57,13 +57,14 @@ export function calcBudgetBalance(state: GameState): number {
     const { economy, political } = state;
 
     const taxRevenue =
-        economy.score * B.taxRevenueFactor -
+        B.taxBase + (economy.score - 50) * B.taxRevenueFactor -
         political.corruption * B.taxEvasionFactor +
         political.foreignRelations * B.tradeTariffFactor;
 
     const spending =
         economy.militarySpending +
         economy.socialSpending +
+        ({ low: 0, medium: 1, high: 3 })[state.settings.intelligenceFunding] +
         B.debtServiceBase +
         economy.debtToGdpRatio * 0.02 +
         political.corruption * B.corruptionLeakageFactor;
@@ -79,11 +80,16 @@ export function calcEconomyDelta(state: GameState): number {
     const unemployment = calcUnemployment(state);
     const budgetBalance = calcBudgetBalance(state);
 
-    return (
+    // Convergence leaves room to recover after a bad year. Avoid a runaway
+    // feedback loop where low GDP alone forces a collapse in just a few turns.
+    return clamp(
+        (50 - state.economy.score) * B.recoveryFactor +
         gdpGrowth * B.gdpGrowthToEconomy -
         (inflation - B.inflationBaselineForDelta) * B.inflationDeltaWeight -
         (unemployment - B.unemploymentBaselineForDelta) * B.unemploymentDeltaWeight +
-        budgetBalance * B.budgetBalanceWeight
+        budgetBalance * B.budgetBalanceWeight +
+        clamp(state.economy.tradeBalance * 0.1, -2, 2),
+        -9, 6
     );
 }
 
@@ -127,13 +133,12 @@ export function updateEconomy(state: GameState): GameState {
     newState.economy.inflation = inflation;
     newState.economy.unemployment = unemployment;
     newState.economy.budgetBalance = budgetBalance;
-    // BALANCE FIX: Borç dampening — tam açık yerine %30'u borç oranına eklenir
-    // Gerçekte bütçe açığı otomatik olarak tam borç artışına yol açmaz
-    newState.economy.debtToGdpRatio += Math.max(0, -budgetBalance) * 0.3;
-    newState.economy.score = clamp(state.economy.score + economyDelta, 0, 100);
+    // Borrowing and repayments flow in both directions.
+    newState.economy.debtToGdpRatio = Math.max(0, state.economy.debtToGdpRatio - budgetBalance * 0.3);
 
     // Military spending effects on loyalty
     const milEffects = calcMilitarySpendingEffects(state);
+    newState.economy.score = clamp(state.economy.score + economyDelta - milEffects.economyPenalty, 0, 100);
     newState.political.militaryLoyalty = clamp(
         state.political.militaryLoyalty + milEffects.loyaltyDelta,
         0,

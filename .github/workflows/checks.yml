@@ -14,22 +14,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Check Expo native dependencies
-        run: |
-          node - <<'NODE'
-          const a = require('./package-lock.json').packages;
-          const b = JSON.parse(require('node:child_process').execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8',maxBuffer:3000000})).packages;
-          for (const p of new Set([...Object.keys(a),...Object.keys(b)])) {
-            if (JSON.stringify(a[p])!==JSON.stringify(b[p])) console.log('LOCK_CHANGE '+JSON.stringify([p,a[p]??null]));
-          }
-          NODE
       - run: npm ci --no-audit --no-fund
-      - run: npx expo install --check
+      - run: npx tsc --noEmit
+      - if: ${{ !cancelled() }}
+        run: npx jest --runInBand
+      - if: ${{ !cancelled() }}
+        run: npx expo export --platform ios --output-dir dist-ios
+      - if: ${{ !cancelled() }}
+        name: Check phone navigation and reloads in Chromium
+        run: |
+          npx expo export --platform web --output-dir dist-web
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          CUMHUR_PREVIEW=1 NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/phone.cjs
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-smoke
+          path: .qa/*.jpg
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

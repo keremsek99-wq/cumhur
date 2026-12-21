@@ -1,0 +1,120 @@
+[
+  {
+    "id": "election_last_bus",
+    "category": "electionSeason",
+    "severity": 2,
+    "minYear": 5,
+    "maxOccurrences": 1,
+    "title": "Son otobüs 17.10'da",
+    "description": "Fabrikada vardiya altıda bitiyor. Otobüs şirketi, sandığa yetişemeyecek işçiler için ek sefer koymayı teklif etti. Karşılığında hat ihalesini istiyor.",
+    "choices": [
+      {
+        "id": "tender",
+        "label": "Şirketin teklifini kabul et",
+        "description": "İşçiler yetişir. Rakip şirketler itiraza hazırlanır.",
+        "immediateEffects": { "publicSupport": 9, "corruption": 8 },
+        "hiddenEffects": [
+          { "metric": "economy", "delta": -5, "delay": 1, "reason": "Yeni hatların bilet fiyatları ikiye katlandı." }
+        ]
+      },
+      {
+        "id": "public",
+        "label": "Belediye otobüslerini gönder",
+        "description": "Masrafı kamu öder. Şehir merkezinde seferler aksar.",
+        "immediateEffects": { "publicSupport": 4, "economy": -5, "stability": -2 },
+        "hiddenEffects": []
+      },
+      {
+        "id": "shifts",
+        "label": "Vardiya saatlerini değiştir",
+        "description": "Sendika onay verdi. Fabrikada bir saatlik üretim kaybı var.",
+        "immediateEffects": { "economy": -3, "stability": 4, "corruption": -2 },
+        "hiddenEffects": []
+      }
+    ]
+  },
+  {
+    "id": "election_empty_chair",
+    "category": "electionSeason",
+    "severity": 2,
+    "minYear": 5,
+    "maxOccurrences": 1,
+    "title": "Boş koltuk",
+    "description": "Canlı yayına sekiz dakika kaldı. Rakibin, ekranın yarısında boş bir koltuk göstererek seni tartışmaya çağırdı. Hazırladığın son anket pek iyi görünmüyor.",
+    "choices": [
+      {
+        "id": "live",
+        "label": "Stüdyoya git",
+        "description": "İlk soruyu izleyiciler soracak.",
+        "immediateEffects": { "publicSupport": 7, "stability": -6, "mediaControl": -7 },
+        "hiddenEffects": []
+      },
+      {
+        "id": "speak",
+        "label": "Kendi kanalından seslen",
+        "description": "Soruları ekibin hazırlayacak.",
+        "immediateEffects": { "mediaControl": 8, "publicSupport": -4, "corruption": 3 },
+        "hiddenEffects": []
+      },
+      {
+        "id": "open",
+        "label": "Anketi olduğu gibi yayımla",
+        "description": "Saklayacak bir şeyin yok. Partide panik başlayabilir.",
+        "immediateEffects": { "corruption": -6, "foreignRelations": 6, "stability": -4 },
+        "hiddenEffects": []
+      }
+    ]
+  },
+  {
+    "id": "forest_reservoir",
+    "category": "naturalDisaster",
+    "severity": 3,
+    "minYear": 5,
+    "maxOccurrences": 1,
+    "title": "Yangın göle ulaştı",
+    "description": "Pilot, su almak için alçaldığında gölün dibini gördü. Yakındaki barajda kalan su hem şehre hem yangına yetmeyecek.",
+    "choices": [
+      {
+        "id": "ration",
+        "label": "Gece su kesintisi başlat",
+        "description": "Orman için zaman kazanırsın. Evler susuz kalır.",
+        "immediateEffects": { "publicSupport": -7, "stability": 4 },
+        "hiddenEffects": [
+          { "metric": "economy", "delta": 4, "delay": 1, "reason": "Yangından kurtulan zeytinliklerde ilk hasat yapıldı." }
+        ]
+      },
+      {
+        "id": "airlift",
+        "label": "Denizden su taşıyacak uçak kirala",
+        "description": "Komşu ülkeden destek gelir. Fatura yüksek.",
+        "immediateEffects": { "economy": -9, "publicSupport": 5, "foreignRelations": 5 },
+        "hiddenEffects": []
+      }
+    ]
+  },
+  {
+    "id": "snow_pass",
+    "category": "naturalDisaster",
+    "severity": 2,
+    "minYear": 5,
+    "maxOccurrences": 1,
+    "title": "Geçit kapandı",
+    "description": "Kar, dağın ardındaki yedi köyün yolunu kapattı. Tek çalışan iş makinesi ihracat tırlarının beklediği sınır kapısında.",
+    "choices": [
+      {
+        "id": "road",
+        "label": "İş makinesini köylere yönlendir",
+        "description": "Yol sabaha açılır. Tırlar teslimatı kaçırır.",
+        "immediateEffects": { "economy": -6, "publicSupport": 7, "foreignRelations": -2 },
+        "hiddenEffects": []
+      },
+      {
+        "id": "helicopter",
+        "label": "Ordu helikopterlerini kaldır",
+        "description": "İlaç ve yiyecek ulaşır. Tatbikat ertelenir.",
+        "immediateEffects": { "militaryLoyalty": -7, "stability": 5, "publicSupport": 3 },
+        "hiddenEffects": []
+      }
+    ]
+  }
+]

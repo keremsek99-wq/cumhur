@@ -1,20 +1,14 @@
-// ─────────────────────────────────────────
-// Cumhur — Save Manager v2
-// Multi-slot save system with premium support
-// ─────────────────────────────────────────
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GameState } from '../engine/types';
+import { createInitialState } from '../engine/initialState';
+import { Difficulty, type CrisisType, type GameEvent, type GameState, type TurnResult } from '../engine/types';
+import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 
-// ── Constants ────────────────────────────────
-const SAVE_KEY = '@cumhur_autosave';
-const SAVE_META_KEY = '@cumhur_autosave_meta';
-const SLOT_KEY_PREFIX = '@cumhur_save_slot_';
-const SLOT_META_PREFIX = '@cumhur_save_meta_';
-const ACTIVE_SLOT_KEY = '@cumhur_active_slot';
-
-const FREE_SLOTS = 1;
-const PREMIUM_SLOTS = 6;
+const AUTO = '@cumhur_autosave';
+const HISTORY = '@cumhur_saved_games';
+const BOARD = '@cumhur_leaderboard';
+const SLOT_COUNT = 6;
+const slotKey = (id: number) => id === 0 ? AUTO : `@cumhur_save_slot_${id}`;
+const validSlot = (id: number) => Number.isInteger(id) && id >= 0 && id < SLOT_COUNT;
 
 export interface SaveMeta {
     playerName: string;
@@ -22,182 +16,303 @@ export interface SaveMeta {
     yearsInPower: number;
     support: number;
     timestamp: number;
-    slotId?: number;
-    slotLabel?: string;
+    slotId: number;
+    slotLabel: string;
+    campaignId?: CampaignId;
+    recovered?: boolean;
 }
 
-// ═══════════════════════════════════════════
-// LEGACY API (backward compatible)
-// ═══════════════════════════════════════════
+export interface ResumeContext {
+    phase: 'playing' | 'event' | 'result' | 'election' | 'crisis';
+    currentEvent: GameEvent | null;
+    warnings: string[];
+    previousState: GameState | null;
+    result: Omit<TurnResult, 'state'> | null;
+    crisis: CrisisType | null;
+    message: string | null;
+}
 
-/** Persist game state to AsyncStorage (autosave = slot 0) */
-export async function saveGame(state: GameState): Promise<void> {
-    try {
-        const json = JSON.stringify(state);
-        const meta: SaveMeta = {
-            playerName: state.meta.playerName,
-            year: state.meta.currentYear,
-            yearsInPower: state.meta.yearsInPower,
-            support: state.political.publicSupport,
-            timestamp: Date.now(),
-            slotId: 0,
-            slotLabel: 'Otomatik Kayıt',
-        };
-        await AsyncStorage.multiSet([
-            [SAVE_KEY, json],
-            [SAVE_META_KEY, JSON.stringify(meta)],
-        ]);
-    } catch (e) {
-        console.warn('[SaveManager] save failed:', e);
+export type SavedGame = GameState & { resume?: ResumeContext };
+
+interface Checkpoint {
+    version: 3;
+    state: GameState;
+    timestamp: number;
+    label?: string;
+    resume?: ResumeContext;
+}
+
+// Manual saves of a live state need the same unresolved event as its autosave.
+// Keep UI progress out of the engine's GameState and avoid nested snapshots.
+const contexts = new WeakMap<GameState, ResumeContext>();
+
+// All storage work is ordered. "Continue" can immediately follow a tap, and an
+// older in-flight write must never resurrect a completed or replaced game.
+let queue = Promise.resolve();
+function ordered<T>(work: () => Promise<T>, fallback: T): Promise<T> {
+    const result = queue.then(work).catch(() => fallback);
+    queue = result.then(() => undefined);
+    return result;
+}
+
+function parse(raw: string | null): unknown {
+    if (raw === null) return null;
+    try { return JSON.parse(raw); } catch { return null; }
+}
+
+const sample = createInitialState();
+function matches(value: unknown, example: unknown): boolean {
+    if (example === null) return value === null || Number.isFinite(value);
+    if (typeof example === 'number') return Number.isFinite(value);
+    if (Array.isArray(example)) {
+        return Array.isArray(value) && value.every(item => example.length
+            ? matches(item, example[0]) : item !== null);
+    }
+    if (typeof example !== 'object') return typeof value === typeof example;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    return Object.entries(example).every(([key, field]) => {
+        const child = (value as Record<string, unknown>)[key];
+        if (key === 'effects' || key === 'cooldowns') {
+            return !!child && typeof child === 'object' && !Array.isArray(child)
+                && Object.values(child).every(Number.isFinite);
+        }
+        return matches(child, field);
+    });
+}
+
+export function isPlayable(value: unknown): value is GameState {
+    if (!matches(value, sample)) return false;
+    const s = value as GameState;
+    return !s.meta.gameOver && Object.values(Difficulty).includes(s.meta.difficulty)
+        && Number.isInteger(s.meta.currentYear) && Number.isInteger(s.meta.yearsInPower)
+        && Number.isInteger(s.meta.nextElectionYear) && s.meta.yearsInPower >= 0
+        && s.actionPoints.max > 0 && s.actionPoints.current >= 0
+        && ['low', 'medium', 'high'].includes(s.settings.intelligenceFunding)
+        && s.meta.advisorIds.every(id => typeof id === 'string')
+        && s.eventHistory.every(entry => typeof entry.eventId === 'string' && typeof entry.title === 'string')
+        && s.elections.every(e => Number.isFinite(e.score) && Number.isFinite(e.margin))
+        && s.hiddenEffectQueue.every(e => Number.isFinite(e.activateAtYear) && Number.isFinite(e.delta))
+        && (!s.campaign || (Object.prototype.hasOwnProperty.call(CAMPAIGNS, s.campaign.id)
+            && Number.isFinite(s.campaign.progress) && ['active', 'kept', 'broken'].includes(s.campaign.outcome)
+            && Array.isArray(s.campaign.journal) && s.campaign.journal.every(entry =>
+                !!entry && Number.isInteger(entry.year) && typeof entry.choiceId === 'string'
+                && typeof entry.title === 'string' && typeof entry.consequence === 'string')));
+}
+
+function validResume(r: ResumeContext, s: GameState): boolean {
+    if (!Array.isArray(r.warnings) || !r.warnings.every(w => typeof w === 'string')) return false;
+    if (r.message !== null && typeof r.message !== 'string') return false;
+    if (r.previousState && !isPlayable(r.previousState)) return false;
+    switch (r.phase) {
+        case 'event': {
+            const event = r.currentEvent;
+            return !!event && typeof event.id === 'string' && typeof event.title === 'string'
+                && typeof event.description === 'string' && Array.isArray(event.choices)
+                && event.choices.length > 0 && event.choices.every(c =>
+                    !!c && typeof c.id === 'string' && typeof c.label === 'string'
+                    && !!c.immediateEffects && Object.values(c.immediateEffects).every(Number.isFinite)
+                    && Array.isArray(c.hiddenEffects) && c.hiddenEffects.every(h =>
+                        !!h && Number.isFinite(h.delta) && Number.isFinite(h.delay)));
+        }
+        case 'playing': return !r.currentEvent;
+        case 'election': return s.meta.currentYear === s.meta.nextElectionYear
+            && (!r.message || s.elections.some(e => !e.won && e.year === s.meta.currentYear));
+        case 'crisis': return r.crisis === 'coup' || r.crisis === 'revolution' || r.crisis === 'assassination';
+        case 'result': return !!r.result && !r.result.gameOver && !!r.previousState
+            && Array.isArray(r.result.warnings) && r.result.warnings.every(w => typeof w === 'string');
+        default: return false;
     }
 }
 
-/** Load game state from AsyncStorage (autosave) */
-export async function loadGame(): Promise<GameState | null> {
-    try {
-        const json = await AsyncStorage.getItem(SAVE_KEY);
-        if (!json) return null;
-        return JSON.parse(json) as GameState;
-    } catch (e) {
-        console.warn('[SaveManager] load failed:', e);
-        return null;
+function decode(raw: string | null): Checkpoint | null {
+    const data = parse(raw);
+    if (!data || typeof data !== 'object') return null;
+    // v2 stored bare GameState and metadata under separate keys.
+    if (!('version' in data)) return isPlayable(data) ? { version: 3, state: data, timestamp: 0 } : null;
+    const entry = data as Checkpoint;
+    if (entry.version !== 3 || !Number.isFinite(entry.timestamp) || !isPlayable(entry.state)) return null;
+    if (entry.resume && !validResume(entry.resume, entry.state)) return null;
+    return entry;
+}
+
+function metadata(entry: Checkpoint, slotId: number, recovered: boolean): SaveMeta {
+    const { state, timestamp, label } = entry;
+    return {
+        playerName: state.meta.playerName,
+        year: state.meta.currentYear,
+        yearsInPower: state.meta.yearsInPower,
+        support: state.political.publicSupport,
+        campaignId: state.campaign?.id,
+        timestamp, slotId, recovered,
+        slotLabel: label || (slotId === 0 ? 'Otomatik kayıt' : `Kayıt ${slotId}`),
+    };
+}
+
+async function readSlot(id: number) {
+    if (!validSlot(id)) return null;
+    const key = slotKey(id);
+    const raw = await AsyncStorage.getItem(key);
+    const current = decode(raw);
+    if (!current && raw) {
+        const unknown = parse(raw);
+        // A downgrade must not remove a future release's save on game over.
+        if (unknown && typeof unknown === 'object' && 'version' in unknown && unknown.version !== 3) return null;
     }
-}
-
-/** Get save metadata without loading full state */
-export async function getSaveMeta(): Promise<SaveMeta | null> {
-    try {
-        const json = await AsyncStorage.getItem(SAVE_META_KEY);
-        if (!json) return null;
-        return JSON.parse(json) as SaveMeta;
-    } catch (e) {
-        return null;
+    let entry = current ?? decode(await AsyncStorage.getItem(key + '_backup'));
+    if (entry && !entry.timestamp) {
+        const metaKey = id === 0 ? AUTO + '_meta' : `@cumhur_save_meta_${id}`;
+        entry.timestamp = await legacyTime(metaKey);
     }
-}
-
-/** Delete saved game (autosave) */
-export async function deleteSave(): Promise<void> {
-    try {
-        await AsyncStorage.multiRemove([SAVE_KEY, SAVE_META_KEY]);
-    } catch (e) {
-        console.warn('[SaveManager] delete failed:', e);
-    }
-}
-
-/** Check if a saved game exists */
-export async function hasSaveGame(): Promise<boolean> {
-    try {
-        const json = await AsyncStorage.getItem(SAVE_KEY);
-        return json !== null;
-    } catch {
-        return false;
-    }
-}
-
-// ═══════════════════════════════════════════
-// MULTI-SLOT API (premium)
-// ═══════════════════════════════════════════
-
-/** Get max available slots (1 free, 6 with premium) */
-export function getMaxSlots(hasPremiumSlots: boolean): number {
-    return hasPremiumSlots ? PREMIUM_SLOTS : FREE_SLOTS;
-}
-
-/** Save game to a specific slot (1-5 are premium slots) */
-export async function saveToSlot(
-    slotId: number,
-    state: GameState,
-    label?: string,
-): Promise<void> {
-    try {
-        const slotKey = `${SLOT_KEY_PREFIX}${slotId}`;
-        const metaKey = `${SLOT_META_PREFIX}${slotId}`;
-        const json = JSON.stringify(state);
-
-        const meta: SaveMeta = {
-            playerName: state.meta.playerName,
-            year: state.meta.currentYear,
-            yearsInPower: state.meta.yearsInPower,
-            support: state.political.publicSupport,
-            timestamp: Date.now(),
-            slotId,
-            slotLabel: label || `Kayıt Slotu ${slotId + 1}`,
-        };
-
-        await AsyncStorage.multiSet([
-            [slotKey, json],
-            [metaKey, JSON.stringify(meta)],
-        ]);
-
-        console.log(`[SaveManager] Saved to slot ${slotId}`);
-    } catch (e) {
-        console.warn(`[SaveManager] saveToSlot(${slotId}) failed:`, e);
-    }
-}
-
-/** Load game from a specific slot */
-export async function loadFromSlot(slotId: number): Promise<GameState | null> {
-    try {
-        const slotKey = `${SLOT_KEY_PREFIX}${slotId}`;
-        const json = await AsyncStorage.getItem(slotKey);
-        if (!json) return null;
-        return JSON.parse(json) as GameState;
-    } catch (e) {
-        console.warn(`[SaveManager] loadFromSlot(${slotId}) failed:`, e);
-        return null;
-    }
-}
-
-/** Delete a specific slot */
-export async function deleteSlot(slotId: number): Promise<void> {
-    try {
-        const slotKey = `${SLOT_KEY_PREFIX}${slotId}`;
-        const metaKey = `${SLOT_META_PREFIX}${slotId}`;
-        await AsyncStorage.multiRemove([slotKey, metaKey]);
-    } catch (e) {
-        console.warn(`[SaveManager] deleteSlot(${slotId}) failed:`, e);
-    }
-}
-
-/** Get metadata for all slots */
-export async function getAllSlotMetas(
-    hasPremiumSlots: boolean,
-): Promise<(SaveMeta | null)[]> {
-    const maxSlots = getMaxSlots(hasPremiumSlots);
-    const results: (SaveMeta | null)[] = [];
-
-    // Slot 0 = autosave
-    const autoMeta = await getSaveMeta();
-    results.push(autoMeta);
-
-    // Slots 1-5 = manual saves (premium only)
-    for (let i = 1; i < maxSlots; i++) {
-        try {
-            const metaKey = `${SLOT_META_PREFIX}${i}`;
-            const json = await AsyncStorage.getItem(metaKey);
-            results.push(json ? JSON.parse(json) : null);
-        } catch {
-            results.push(null);
+    // v2 wrote "save to slot 0" and automatic progress to different keys.
+    // Compare their actual timestamps before migrating the most recent one.
+    if (id === 0 && (!entry || !current?.resume)) {
+        const manual = decode(await AsyncStorage.getItem('@cumhur_save_slot_0'));
+        if (manual) {
+            manual.timestamp = manual.timestamp || await legacyTime('@cumhur_save_meta_0');
+            if (!entry || manual.timestamp > entry.timestamp) entry = manual;
         }
     }
-
-    return results;
+    if (!entry) return null;
+    return { game: { ...entry.state, resume: entry.resume }, meta: metadata(entry, id, current !== entry) };
 }
 
-/** Get/set active slot */
-export async function getActiveSlot(): Promise<number> {
-    try {
-        const val = await AsyncStorage.getItem(ACTIVE_SLOT_KEY);
-        return val ? parseInt(val, 10) : 0;
-    } catch {
-        return 0;
-    }
+async function legacyTime(key: string) {
+    const legacy = parse(await AsyncStorage.getItem(key)) as SaveMeta | null;
+    return legacy && Number.isFinite(legacy.timestamp) ? legacy.timestamp : 0;
 }
 
-export async function setActiveSlot(slotId: number): Promise<void> {
-    try {
-        await AsyncStorage.setItem(ACTIVE_SLOT_KEY, String(slotId));
-    } catch (e) {
-        console.warn('[SaveManager] setActiveSlot failed:', e);
-    }
+export function saveToSlot(slotId: number, state: SavedGame, label?: string): Promise<boolean> {
+    if (!validSlot(slotId)) return Promise.resolve(false);
+    const { resume = contexts.get(state), ...game } = state;
+    const entry: Checkpoint = { version: 3, state: game, resume, timestamp: Date.now(), label };
+    return ordered(async () => {
+        if (!isPlayable(game) || (resume && !validResume(resume, game))) return false;
+        const key = slotKey(slotId);
+        const previous = await AsyncStorage.getItem(key);
+        if (previous !== null) {
+            const parsed = parse(previous);
+            if (parsed && typeof parsed === 'object' && 'version' in parsed && parsed.version !== 3) return false;
+            // Never promote a corrupted primary over the last good backup.
+            await AsyncStorage.setItem(key + (decode(previous) ? '_backup' : '_damaged'), previous);
+        }
+        await AsyncStorage.setItem(key, JSON.stringify(entry));
+        return true;
+    }, false);
+}
+
+export function saveGame(state: GameState, resume?: ResumeContext) {
+    if (resume) contexts.set(state, resume);
+    return saveToSlot(0, state);
+}
+
+export function loadFromSlot(id: number): Promise<SavedGame | null> {
+    return ordered(async () => (await readSlot(id))?.game ?? null, null);
+}
+export const loadGame = () => loadFromSlot(0);
+export function getSaveMeta(): Promise<SaveMeta | null> {
+    return ordered(async () => (await readSlot(0))?.meta ?? null, null);
+}
+export const hasSaveGame = async () => !!(await getSaveMeta());
+export const getMaxSlots = (extra: boolean) => extra ? SLOT_COUNT : 1;
+
+export function getAllSlotMetas(extra: boolean): Promise<(SaveMeta | null)[]> {
+    const slots = Array.from({ length: getMaxSlots(extra) }, (_, i) => i);
+    return ordered(() => Promise.all(slots.map(async id => (await readSlot(id))?.meta ?? null)), slots.map(() => null));
+}
+
+async function removeSlot(slotId: number): Promise<boolean> {
+    if (!validSlot(slotId)) return false;
+    const key = slotKey(slotId);
+    const keys = [key, key + '_backup', key + '_damaged', `@cumhur_save_meta_${slotId}`];
+    if (slotId === 0) keys.push(AUTO + '_meta', '@cumhur_save_slot_0');
+    await AsyncStorage.multiRemove(keys);
+    return true;
+}
+export const deleteSlot = (id: number) => ordered(() => removeSlot(id), false);
+export const deleteSave = () => deleteSlot(0);
+
+export interface GameHistoryEntry {
+    id: string;
+    playerName: string;
+    partyId: string;
+    campaignId?: CampaignId;
+    difficulty: string;
+    year: number;
+    yearsInPower: number;
+    termNumber: number;
+    economyScore: number;
+    publicSupport: number;
+    endingType: string;
+    endingReason: string;
+    finalScore: number;
+    timestamp: number;
+    isGameOver: boolean;
+}
+
+export interface LeaderboardEntry {
+    id: string;
+    playerName: string;
+    score: number;
+    grade: string;
+    endingType: string;
+    yearsInPower: number;
+    difficulty: string;
+    timestamp: number;
+}
+
+async function readList<T>(key: string, updating = false): Promise<T[]> {
+    const raw = await AsyncStorage.getItem(key);
+    const list = parse(raw);
+    if (Array.isArray(list)) return list.filter(item => item && typeof item.id === 'string');
+    if (raw && updating) await AsyncStorage.setItem(key + '_damaged', raw);
+    return [];
+}
+// Legacy game_* entries used raw point totals. Convert on read only, so the
+// original records remain intact and comparisons use the new 100-point scale.
+function score100(id: string, raw: number) {
+    if (!Number.isFinite(raw)) return 0;
+    return Math.max(0, Math.min(100, id.startsWith('game_') ? Math.round(raw / 10) : raw));
+}
+
+const gradeFor = (score: number) => score >= 90 ? 'S' : score >= 75 ? 'A' :
+    score >= 60 ? 'B' : score >= 45 ? 'C' : score >= 30 ? 'D' : 'F';
+
+export const getGameHistory = () => ordered(async () =>
+    (await readList<GameHistoryEntry>(HISTORY)).map(game => ({
+        ...game, finalScore: score100(game.id, game.finalScore),
+    })), []);
+export const getLeaderboard = () => ordered(async () =>
+    (await readList<LeaderboardEntry>(BOARD)).map(row => {
+        const score = score100(row.id, row.score);
+        return { ...row, score, grade: gradeFor(score) };
+    }).sort((a, b) => b.score - a.score), []);
+
+// Archive every ending, including escapes, election losses and crisis failures.
+// A storage failure leaves the active checkpoint intact. Retrying is idempotent.
+export function archiveGame(s: GameState, score: number): Promise<boolean> {
+    return ordered(async () => {
+        if (!s.meta.gameOver || !s.meta.endingType) return false;
+        const { saveId, playerName, partyId, difficulty, currentYear: year,
+            yearsInPower, termNumber, endingType, endingReason } = s.meta;
+        // A replay from a manual slot may reach a different ending.
+        const id = [saveId, year, endingType, score].join('_');
+        const timestamp = Date.now();
+        const common = { id, playerName, difficulty, yearsInPower, endingType, timestamp };
+        const game: GameHistoryEntry = {
+            ...common, partyId, year, termNumber, campaignId: s.campaign?.id,
+            economyScore: s.economy.score, publicSupport: s.political.publicSupport,
+            endingReason: endingReason ?? '', finalScore: score, isGameOver: true,
+        };
+        const games = (await readList<GameHistoryEntry>(HISTORY, true)).filter(row => row.id !== id);
+        const board = (await readList<LeaderboardEntry>(BOARD, true)).filter(row => row.id !== id);
+        board.push({ ...common, score, grade: gradeFor(score) });
+        board.sort((a, b) => score100(b.id, b.score) - score100(a.id, a.score));
+        await AsyncStorage.multiSet([
+            [HISTORY, JSON.stringify([game, ...games].slice(0, 50))],
+            [BOARD, JSON.stringify(board.slice(0, 100))],
+        ]);
+        const current = await readSlot(0);
+        if (current?.game.meta.saveId === saveId) await removeSlot(0);
+        return true;
+    }, false);
 }

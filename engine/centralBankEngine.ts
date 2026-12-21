@@ -21,8 +21,8 @@ export function calcInterestRateEffects(state: GameState): {
 
     return {
         // High rates → lower inflation, but slower growth
-        inflationDelta: -spread * 0.4,
-        growthDrag: spread > 0 ? -spread * 0.15 : -spread * 0.08,
+        inflationDelta: -spread * 0.22,
+        growthDrag: spread > 0 ? -spread * 0.08 : -spread * 0.06,
         unemploymentDelta: spread > 0 ? spread * 0.12 : 0,
         // High rates attract foreign capital → strengthen currency
         foreignCapitalFlow: spread > 0 ? spread * 0.3 : -Math.abs(spread) * 0.2,
@@ -64,7 +64,7 @@ export function calcGovernorImpact(state: GameState): {
         // Independent governors have higher credibility
         credibilityBonus: isIndependent ? 5 : -5,
         // Markets trust independent governors → lower inflation expectations
-        inflationExpectation: isIndependent ? -2 : 3,
+        inflationExpectation: isIndependent ? -0.8 : 3,
         // Foreign investors prefer independent central banks
         foreignTrustDelta: isIndependent ? 2 : -3,
     };
@@ -112,6 +112,12 @@ export function updateCentralBank(state: GameState): GameState {
         + printEffects.shortTermGrowth,
         -20, 20
     );
+    // Reconcile the base GDP with the final growth reported in the cabinet.
+    const growthChange = s.economy.gdpGrowthRate - state.economy.gdpGrowthRate;
+    s.economy.gdp *= (100 + s.economy.gdpGrowthRate) / (100 + state.economy.gdpGrowthRate);
+    s.economy.unemployment = clamp(state.economy.unemployment + rateEffects.unemploymentDelta, 2, 40);
+    s.economy.score = clamp(state.economy.score + growthChange -
+        (s.economy.inflation - state.economy.inflation) * 0.12, 0, 100);
 
     // Apply foreign relations / trust
     s.political.foreignRelations = clamp(

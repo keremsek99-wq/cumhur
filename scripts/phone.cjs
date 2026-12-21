@@ -1,0 +1,68 @@
+// Local-only smoke test of the exported React Native Web build. No live StoreKit or user data.
+const { chromium } = require('playwright-core');
+const fs = require('node:fs');
+const { spawn } = require('node:child_process');
+const assert = require('node:assert/strict');
+
+(async () => {
+  fs.mkdirSync('.qa',{recursive:true});
+  const server = spawn('python3',['-m','http.server','8765','--bind','127.0.0.1','--directory','dist-web']);
+  let browser;
+  try {
+    browser = await chromium.launch({channel:'chrome',headless:true});
+    const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    const issues = [];
+    page.on('pageerror',e=>{ console.error(e.message);issues.push(e.message); });
+    page.setDefaultTimeout(6000);
+    const click = test => page.getByTestId(test).click();
+    const ready = test => page.getByTestId(test).waitFor();
+    const shot = async name => {
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' horizontal overflow');
+      const file = await page.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:74});
+      if (process.env.CUMHUR_PREVIEW) console.log('PREVIEW_'+name+' '+file.toString('base64'));
+    };
+    await page.goto('http://127.0.0.1:8765');
+    await ready('quick-start');
+    await shot('home');
+    await click('scenarios');
+    await click('file-press');
+    await page.getByText('Dosya Arşivi',{exact:true}).waitFor();
+    await page.getByText(/Geri/).first().click();
+    await click('back');
+    await click('quick-start');
+    await ready('choice-0');
+    await shot('first');
+    await click('tab-cabinet');
+    for (const id of ['economy','letters','public','military','diplomacy','mafia','profile']) {
+      await click('office-'+id);
+      await click('back');
+    }
+    await click('tab-desk');
+    await click('choice-0');
+    await ready('next-year');
+    await shot('effect');
+    await page.reload();
+    await click('resume');
+    await click('next-year');
+    await page.getByText('Aynı kapı, üç kira',{exact:true}).waitFor();
+    await click('tab-journal');
+    await page.getByText('Kiraya kefil ol',{exact:true}).waitFor();
+    await click('tab-desk');
+    await page.setViewportSize({width:320,height:568});
+    await shot('small');
+    for (let year = 2025;year<=2028;year++) {
+      await click('choice-0');
+      if (year < 2028) await click('next-year');
+    }
+    await page.getByText('Adil seçime git',{exact:true}).waitFor();
+    await page.setViewportSize({width:390,height:844});
+    await shot('election');
+    await page.getByText('Adil seçime git',{exact:true}).click();
+    await page.getByText(/gündemine geç|Sonucu kabul et|Ana menü/i).first().waitFor();
+    assert.deepEqual(issues,[]);
+    console.log('PASS: phone, store, cabinet, five choices, restore and ballot');
+  } finally {
+    await browser?.close();
+    server.kill();
+  }
+})().catch(e=>{console.error(e);process.exitCode=1;});

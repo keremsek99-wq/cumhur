@@ -13,6 +13,7 @@ export enum Difficulty {
 }
 
 export enum EndingType {
+  PeacefulTransfer = 'peaceful_transfer',
   EternalPresident = 'eternal_president',
   MilitaryCoup = 'military_coup',
   PeoplesRevolution = 'peoples_revolution',
@@ -331,6 +332,7 @@ export interface ElectionResult {
   won: boolean;
   margin: number;
   fraudUsed: boolean;
+  fraudDiscovered?: boolean;
   opponentStrength: number;
 }
 
@@ -410,6 +412,7 @@ export interface GameMeta {
 // ── Ana Oyun State ─────────────────────────
 
 export interface GameState {
+  campaign?: import('./campaign').CampaignProgress;
   meta: GameMeta;
   economy: EconomyState;
   centralBank: CentralBankState;
@@ -500,6 +503,8 @@ export interface ActionResult {
 // ── AP Maliyetleri ─────────────────────────
 
 export const AP_COSTS: Record<string, number> = {
+  prepareEscape: 1,
+  changeIntelligenceFunding: 1,
   changeInterestRate: 1,
   printMoney: 2,
   appointGovernor: 2,
@@ -519,6 +524,8 @@ export const AP_COSTS: Record<string, number> = {
 };
 
 export const COOLDOWNS: Record<string, number> = {
+  prepareEscape: 1,
+  changeIntelligenceFunding: 1,
   printMoney: 2,
   appointGovernor: 3,
   launchOperation: 2,

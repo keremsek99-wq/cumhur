@@ -1,61 +1,41 @@
-// ─────────────────────────────────────────
-// Cumhur v2 — Zustand Game Store (v3)
-// Genişletilmiş state: banka, mafya, ordu,
-// diplomasi, mektup, offshore, kaçış
-// + Leaderboard & Save integration
-// ─────────────────────────────────────────
-
 import { create } from 'zustand';
-import { saveGame, deleteSave } from '../services/saveManager';
+import { archiveGame, isPlayable, saveGame, type ResumeContext, type SavedGame } from '../services/saveManager';
 import { playSfx } from '../services/soundManager';
 import { hapticDecision, hapticDanger, hapticWarning } from '../services/hapticManager';
 import {
-    GameState,
-    GameEvent,
-    Difficulty,
-    EndingType,
-    TurnResult,
-    CentralBankType,
-    DiplomaticLetter,
-    LetterOption,
-    MafiaBoss,
-    ActionResult,
-    AP_COSTS,
-    COOLDOWNS,
-    clamp,
+    GameState, GameEvent, Difficulty, EndingType, TurnResult, CentralBankType,
+    CrisisData, PendingElection, ActionResult, AP_COSTS, COOLDOWNS, clamp,
 } from '../engine/types';
 import { createInitialState } from '../engine/initialState';
 import {
-    executeTurnStart,
-    executeDecision,
-    executeTurnEnd,
-    calcFinalScore,
-    checkPendingElection,
-    buildCrisisData,
-    resolveCrisis,
-    resolveElectionContest,
-    finalizeTurnEnd,
+    executeTurnStart, executeDecision, calcFinalScore, checkPendingElection, buildCrisisData,
+    resolveCrisis, resolveElectionContest, finalizeTurnEnd, finishGame,
 } from '../engine/gameLoop';
 import { runElection } from '../engine/electionEngine';
+import { applyLetterReplyEffects } from '../engine/letterEngine';
+import { selectEvent } from '../engine/eventEngine';
 import { attemptEscape } from '../engine/escapeEngine';
+import { rollCoupAttempt, rollRevolutionAttempt, calcCoupRisk, calcRevolutionRisk } from '../engine/riskEngine';
+import { processHiddenEffectQueue, rollAssassinationAttempt } from '../engine/hiddenEngine';
+import { BALANCE } from '../engine/balanceConfig';
+import { campaignEvent, initializeCampaign, recordDecision, type CampaignId } from '../engine/campaign';
 import { EVENT_POOL } from '../events';
-import type { CrisisData, PendingElection } from '../engine/types';
-
-// ── Store Types ──────────────────────────
+import { usePremiumStore } from './premiumStore';
 
 type GamePhase = 'menu' | 'playing' | 'event' | 'result' | 'gameOver' | 'election' | 'crisis';
 
 interface GameStore {
     // ── Core State ───────────────────────
     gameState: GameState | null;
+    preDecision: GameState | null;
+    saveError: string | null;
+    retrySave: () => void;
     phase: GamePhase;
     currentEvent: GameEvent | null;
     warnings: string[];
     turnResult: (TurnResult & { previousState?: GameState }) | null;
     finalScore: number | null;
-    eventHistory: GameEvent[];
     lastActionResult: ActionResult | null;
-    tutorialStep: number; // 0 = off, 1-3 = active step
 
     // ── Interactive Election / Crisis ────
     pendingElection: PendingElection | null;
@@ -65,8 +45,6 @@ interface GameStore {
     // ── AP Helpers ───────────────────────
     canDoAction: (actionId: string) => { ok: boolean; reason?: string };
     clearActionResult: () => void;
-    advanceTutorial: () => void;
-    skipTutorial: () => void;
 
     // ── Actions: Game Flow ───────────────
     startNewGame: (
@@ -74,17 +52,18 @@ interface GameStore {
         playerName?: string,
         partyId?: string,
         advisorIds?: string[],
+        campaignId?: CampaignId,
     ) => void;
-    startTurn: () => void;
     advanceTurn: () => void;
     makeDecision: (choiceIndex: number) => void;
     continueTurn: () => void;
     resetGame: () => void;
-    loadSavedGame: (state: GameState) => void;
+    loadSavedGame: (state: SavedGame) => void;
 
     // ── Interactive Election / Crisis ────
     runPlayerElection: (useFraud: boolean) => void;
     contestElection: () => void;
+    acceptElectionLoss: () => void;
     handleCrisis: (choiceId: string) => void;
 
     // ── Actions: Merkez Bankası ──────────
@@ -127,10 +106,6 @@ interface GameStore {
     changeSocialSpending: (delta: number) => void;
     changeIntelligenceFunding: (level: 'low' | 'medium' | 'high') => void;
 
-    // ── Derived ──────────────────────────
-    isGameOver: () => boolean;
-    getCurrentYear: () => number;
-    getYearsInPower: () => number;
 }
 
 // ── Helper: State Mutator ────────────────────
@@ -142,7 +117,7 @@ function mutateState(
     // Deep clone → mutate → return
     const clone: GameState = JSON.parse(JSON.stringify(current));
     fn(clone);
-    return clone;
+    return syncMetrics(clone);
 }
 
 // ── Helper: Ending Reason Lookup ─────────────
@@ -155,6 +130,7 @@ function getEndingReason(ending: EndingType): string {
         [EndingType.EconomicCollapse]: 'Ekonomi tamamen çöktü.',
         [EndingType.MafiaState]: 'Mafya devleti ele geçirdi.',
         [EndingType.TheReformer]: 'Büyük reformlar gerçekleştirdiniz.',
+        [EndingType.PeacefulTransfer]: 'Seçim sonucunu kabul edip görevi devrettiniz.',
         [EndingType.Exile]: 'Ülkeden kaçıp sürgüne gittiniz.',
         [EndingType.Prison]: 'Yargılandınız ve hapse atıldınız.',
         [EndingType.Assassinated]: 'Suikaste kurban gittiniz.',
@@ -190,456 +166,251 @@ function consumeAP(state: GameState, actionId: string): void {
     }
 }
 
-export const useGameStore = create<GameStore>((set, get) => ({
-    // ── Initial Values ───────────────────
-    gameState: null,
-    phase: 'menu',
-    currentEvent: null,
-    warnings: [],
-    turnResult: null,
-    finalScore: null,
-    eventHistory: [],
-    lastActionResult: null,
-    tutorialStep: 0,
-    pendingElection: null,
-    pendingCrisis: null,
-    crisisMessage: null,
 
-    // ── AP Helpers ────────────────────────
+// Called only on a fresh engine result or clone. Keep legacy panel fields and
+// the metrics used by elections, crises and diplomacy in agreement.
+function syncMetrics(state: GameState): GameState {
+    const p = state.political;
+    for (const key of Object.keys(p) as (keyof typeof p)[]) p[key] = clamp(p[key], 0, 100);
+    state.public.support = p.publicSupport;
+    state.military.armyLoyalty = p.militaryLoyalty;
+    p.pressFreedom = state.public.pressFreedom;
+    state.settings.pressureFreedom = state.public.pressFreedom > 50;
+    state.settings.militarySpending = state.economy.militarySpending;
+    state.settings.socialSpending = state.economy.socialSpending;
+    state.economy.score = clamp(state.economy.score, 0, 100);
+    state.military.coupRisk = calcCoupRisk(state);
+    state.public.revoltRisk = calcRevolutionRisk(state);
+    return state;
+}
+
+function canAct(store: GameStore) {
+    return (store.phase === 'event' || store.phase === 'playing') && !store.gameState?.meta.gameOver;
+}
+
+const emptyTurn = {
+    lastActionResult: null, pendingElection: null, pendingCrisis: null, crisisMessage: null,
+    preDecision: null, turnResult: null, finalScore: null,
+};
+
+function beginYear(input: GameState): Partial<GameStore> {
+    const { state, event, warnings } = executeTurnStart(input, EVENT_POOL);
+    syncMetrics(state);
+    const currentEvent = campaignEvent(state) ?? event;
+    return {
+        ...emptyTurn, gameState: state, currentEvent, warnings,
+        phase: currentEvent ? 'event' : 'playing',
+    };
+}
+
+function endGame(
+    state: GameState, ending: EndingType, message?: string, result?: TurnResult,
+): Partial<GameStore> {
+    const game = state.meta.gameOver ? state : finishGame(state, ending);
+    game.meta.endingType = ending;
+    game.meta.endingReason = message || getEndingReason(ending);
+    syncMetrics(game);
+    const score = calcFinalScore(game, ending);
+    playSfx([EndingType.TheReformer, EndingType.EternalPresident].includes(ending)
+        ? 'game_over_good' : 'game_over_bad');
+    hapticDanger();
+    return {
+        ...emptyTurn, gameState: game, finalScore: score, phase: 'gameOver',
+        currentEvent: null, warnings: result?.warnings ?? [], turnResult: result ?? null,
+        crisisMessage: message ?? null,
+    };
+}
+
+function completeYear(
+    state: GameState, previousState: GameState, message: string | null = null,
+    extra: Partial<TurnResult> = {},
+): Partial<GameStore> {
+    const result = { ...finalizeTurnEnd(state), ...extra, previousState };
+    if (result.gameOver && result.ending) return endGame(result.state, result.ending, undefined, result);
+    return {
+        ...emptyTurn, gameState: syncMetrics(result.state), phase: 'result',
+        currentEvent: null, turnResult: result, warnings: result.warnings, crisisMessage: message,
+    };
+}
+
+// Resolve exactly one interaction. The old auto-simulation ran the year's
+// election/crises, discarded its state and then rolled a second outcome.
+function afterDecision(next: GameState, previous: GameState): Partial<GameStore> {
+    const state = syncMetrics(processHiddenEffectQueue(next));
+    const pendingElection = checkPendingElection(state);
+    const base = { ...emptyTurn, gameState: state, preDecision: previous, currentEvent: null, warnings: [] };
+    if (pendingElection) return { ...base, pendingElection, phase: 'election' };
+    const crisis = rollCoupAttempt(state).attempted ? 'coup'
+        : rollRevolutionAttempt(state).attempted ? 'revolution'
+        : rollAssassinationAttempt(state).attempted ? 'assassination' : null;
+    if (crisis) return { ...base, pendingCrisis: buildCrisisData(crisis, state), phase: 'crisis' };
+    return completeYear(state, previous);
+}
+
+export const useGameStore = create<GameStore>((set, get) => ({
+    ...emptyTurn,
+    gameState: null, phase: 'menu', currentEvent: null, warnings: [],
+    saveError: null,
+    retrySave: () => { void persist(get()); },
+
     canDoAction: (actionId: string) => {
         const { gameState } = get();
-        if (!gameState) return { ok: false, reason: 'Oyun yüklenmedi' };
+        if (!gameState || !canAct(get())) return { ok: false, reason: 'Bu aşamada işlem yapılamaz.' };
         return canDoActionCheck(gameState, actionId);
     },
-
     clearActionResult: () => set({ lastActionResult: null }),
 
-    advanceTutorial: () => {
-        const step = get().tutorialStep;
-        if (step >= 3) {
-            set({ tutorialStep: 0 });
-        } else {
-            set({ tutorialStep: step + 1 });
-        }
-    },
-
-    skipTutorial: () => set({ tutorialStep: 0 }),
-
-    // ── Start New Game ───────────────────
     startNewGame: (
-        difficulty: Difficulty,
-        playerName = 'Lider',
-        partyId = 'pragmatist',
-        advisorIds: string[] = [],
+        difficulty: Difficulty, playerName = 'Lider', partyId = 'pragmatist',
+        advisorIds: string[] = [], campaignId: CampaignId = 'mandate',
     ) => {
-        const initialState = createInitialState(difficulty, playerName, partyId, advisorIds);
-        const { state, event, warnings } = executeTurnStart(initialState, EVENT_POOL);
-
-        set({
-            gameState: state,
-            phase: event ? 'event' : 'playing',
-            currentEvent: event,
-            warnings,
-            turnResult: null,
-            finalScore: null,
-            eventHistory: [],
-            lastActionResult: null,
-            tutorialStep: 1, // Start tutorial for new games
-        });
+        if (campaignId !== 'mandate' && !usePremiumStore.getState().hasArchive) return;
+        const state = createInitialState(difficulty, playerName, partyId, advisorIds);
+        set({ ...beginYear(initializeCampaign(state, campaignId)), saveError: null });
     },
 
-    // ── Start Turn (Phases 1-3) ──────────
-    startTurn: () => {
-        const { gameState } = get();
-        if (!gameState || gameState.meta.gameOver) return;
-
-        // AP sıfırla ve cooldown'ları azalt
-        const prepped = mutateState(gameState, (s) => {
-            s.actionPoints.current = s.actionPoints.max;
-            const cds = s.actionPoints.cooldowns;
-            for (const key of Object.keys(cds)) {
-                cds[key]--;
-                if (cds[key] <= 0) delete cds[key];
-            }
-        });
-
-        const { state, event, warnings } = executeTurnStart(prepped, EVENT_POOL);
-
-        set({
-            gameState: state,
-            currentEvent: event,
-            warnings,
-            phase: event ? 'event' : 'playing',
-            lastActionResult: null,
-        });
-
-        // Auto-save
-        saveGame(state).catch(() => { });
-
-        // SFX + haptic
-        playSfx('year_advance');
-        if (warnings.length > 0) hapticWarning();
-    },
-
-    // ── Advance Turn (alias for Dashboard) ──
+    // A quiet year can end without a choice. A pending event cannot be rerolled.
     advanceTurn: () => {
-        get().startTurn();
+        const { gameState, phase, currentEvent } = get();
+        if (!gameState || phase !== 'playing' || currentEvent || gameState.meta.gameOver) return;
+        set(afterDecision(gameState, gameState));
     },
 
-    // ── Make Decision (Phase 5) ──────────
     makeDecision: (choiceIndex: number) => {
-        const { gameState, currentEvent, eventHistory } = get();
-        if (!gameState || !currentEvent) return;
-
+        const { gameState, currentEvent, phase } = get();
+        if (!gameState || !currentEvent || phase !== 'event' || gameState.meta.gameOver) return;
         const choice = currentEvent.choices[choiceIndex];
         if (!choice) return;
-
-        const previousState = JSON.parse(JSON.stringify(gameState));
-        const newState = executeDecision(gameState, currentEvent, choice.id);
-
-        // Haptic + SFX for decision
+        const applied = executeDecision(gameState, currentEvent, choice.id);
+        const next = recordDecision(applied, currentEvent, choice);
         hapticDecision();
         playSfx('decision_tap');
+        set(afterDecision(next, gameState));
+    },
 
-        // ── Check for interactive election ─────────
-        const pendingElection = checkPendingElection(newState);
-        if (pendingElection) {
+    runPlayerElection: (useFraud: boolean) => {
+        const { pendingElection, phase, crisisMessage, preDecision } = get();
+        if (!pendingElection || phase !== 'election' || crisisMessage) return;
+        if (useFraud && !pendingElection.canUseFraud) return;
+        const outcome = runElection(pendingElection.state, useFraud);
+        const state = mutateState(pendingElection.state, s => {
+            s.elections.push(outcome.result);
+            if (outcome.result.won) {
+                s.political.publicSupport += BALANCE.election.winSupportBoost;
+                s.meta.termNumber++;
+                s.meta.nextElectionYear += BALANCE.constants.electionInterval;
+            }
+            if (outcome.fraudDiscovered) {
+                s.political.publicSupport -= 15;
+                s.political.foreignRelations -= 15;
+                s.political.corruption += 10;
+            }
+        });
+        hapticDecision();
+        if (outcome.result.won) {
+            set(completeYear(state, preDecision ?? pendingElection.state,
+                outcome.fraudDiscovered ? 'Seçimi kazandınız ancak hile ortaya çıktı.' : 'Seçimi kazandınız. Yeni dönem başlıyor.',
+                { electionThisYear: true, electionResult: outcome.result }));
+        } else if (outcome.canContest) {
             set({
-                gameState: newState,
-                currentEvent: null,
-                eventHistory: [...eventHistory, currentEvent],
-                pendingElection,
-                phase: 'election',
-                warnings: [],
+                gameState: state, pendingElection: { ...pendingElection, state, electionScore: outcome.result.score },
+                crisisMessage: `Seçimi ${Math.abs(outcome.result.margin).toFixed(1)} puanla kaybettiniz. İtiraz edebilirsiniz.`,
             });
-            return;
-        }
-
-        // ── Check for interactive crises ──────────
-        const result = executeTurnEnd(newState);
-
-        // Detect crises that need interactive resolution
-        if (result.coupAttempted && !result.coupSucceeded) {
-            // Coup attempted but not auto-resolved yet — let player decide
-            const crisis = buildCrisisData('coup', newState);
-            set({
-                gameState: newState,
-                currentEvent: null,
-                eventHistory: [...eventHistory, currentEvent],
-                pendingCrisis: crisis,
-                phase: 'crisis',
-                warnings: [],
-            });
-            return;
-        }
-        if (result.revolutionAttempted && !result.revolutionSucceeded) {
-            const crisis = buildCrisisData('revolution', newState);
-            set({
-                gameState: newState,
-                currentEvent: null,
-                eventHistory: [...eventHistory, currentEvent],
-                pendingCrisis: crisis,
-                phase: 'crisis',
-                warnings: [],
-            });
-            return;
-        }
-        if (result.assassinationAttempted) {
-            const crisis = buildCrisisData('assassination', newState);
-            set({
-                gameState: newState,
-                currentEvent: null,
-                eventHistory: [...eventHistory, currentEvent],
-                pendingCrisis: crisis,
-                phase: 'crisis',
-                warnings: [],
-            });
-            return;
-        }
-
-        // ── Normal flow (no election/crisis) ────
-        if (result.gameOver && result.ending) {
-            const score = calcFinalScore(result.state, result.ending);
-            result.state.meta.endingType = result.ending;
-            result.state.meta.endingReason = getEndingReason(result.ending);
-            set({
-                gameState: result.state,
-                turnResult: { ...result, previousState },
-                finalScore: score,
-                phase: 'gameOver',
-                warnings: result.warnings,
-                currentEvent: null,
-                eventHistory: [...eventHistory, currentEvent],
-            });
-
-            deleteSave().catch(() => { });
-            const isGoodEnding = score >= 60;
-            playSfx(isGoodEnding ? 'game_over_good' : 'game_over_bad');
-            hapticDanger();
-
-            const endingForSave = result.ending!;
-            import('../screens/MainMenuScreen').then(({ saveGameToHistory, addToLeaderboard }) => {
-                const s = result.state;
-                const gameId = `game_${Date.now()}`;
-                saveGameToHistory({
-                    id: gameId,
-                    playerName: s.meta.playerName,
-                    partyId: s.meta.partyId,
-                    difficulty: s.meta.difficulty,
-                    year: s.meta.currentYear,
-                    yearsInPower: s.meta.yearsInPower,
-                    termNumber: s.meta.termNumber,
-                    economyScore: s.economy.score,
-                    publicSupport: s.political.publicSupport,
-                    endingType: endingForSave as string,
-                    endingReason: getEndingReason(endingForSave),
-                    finalScore: score,
-                    timestamp: Date.now(),
-                    isGameOver: true,
-                });
-                addToLeaderboard({
-                    id: gameId,
-                    playerName: s.meta.playerName,
-                    score,
-                    grade: score >= 90 ? 'S' : score >= 75 ? 'A' : score >= 60 ? 'B' : score >= 45 ? 'C' : score >= 30 ? 'D' : 'F',
-                    endingType: endingForSave as string,
-                    yearsInPower: s.meta.yearsInPower,
-                    difficulty: s.meta.difficulty,
-                    timestamp: Date.now(),
-                });
-            }).catch(() => { });
         } else {
-            set({
-                gameState: result.state,
-                turnResult: { ...result, previousState },
-                phase: 'result',
-                warnings: result.warnings,
-                currentEvent: null,
-                eventHistory: [...eventHistory, currentEvent],
-            });
+            set(endGame(state, outcome.ending ?? EndingType.PeacefulTransfer));
         }
     },
 
-    // ── Interactive Election Actions ────────
-    runPlayerElection: (useFraud: boolean) => {
-        const { pendingElection, eventHistory } = get();
-        if (!pendingElection) return;
-
-        const outcome = runElection(pendingElection.state, useFraud);
-
-        if (outcome.result.won) {
-            // Won! Apply victory bonuses and finalize turn
-            let state = structuredClone(pendingElection.state);
-            state.elections.push(outcome.result);
-            state.political.publicSupport = Math.min(100, state.political.publicSupport + 5);
-            state.meta.termNumber += 1;
-            state.meta.nextElectionYear += 5;
-
-            if (outcome.fraudDiscovered) {
-                state.political.publicSupport = Math.max(0, state.political.publicSupport - 15);
-                state.political.foreignRelations = Math.max(0, state.political.foreignRelations - 15);
-                state.political.corruption = Math.min(100, state.political.corruption + 10);
-            }
-
-            const result = finalizeTurnEnd(state);
-            if (result.gameOver && result.ending) {
-                const score = calcFinalScore(result.state, result.ending);
-                result.state.meta.endingType = result.ending;
-                result.state.meta.endingReason = getEndingReason(result.ending);
-                set({
-                    gameState: result.state,
-                    turnResult: result,
-                    finalScore: score,
-                    phase: 'gameOver',
-                    pendingElection: null,
-                    warnings: result.warnings,
-                });
-            } else {
-                set({
-                    gameState: result.state,
-                    turnResult: result,
-                    phase: 'result',
-                    pendingElection: null,
-                    warnings: result.warnings,
-                    crisisMessage: outcome.fraudDiscovered
-                        ? '🗳️ Seçimi kazandınız ama hile ifsa oldu! Ciddi sonuçlar olacak.'
-                        : '🎉 Seçimi kazandınız! Yeni döneminiz başlıyor.',
-                });
-            }
-        } else if (outcome.canContest) {
-            // Narrow loss — can contest
-            let state = structuredClone(pendingElection.state);
-            state.elections.push(outcome.result);
-            set({
-                gameState: state,
-                pendingElection: { ...pendingElection, state },
-                crisisMessage: `Seçimi %${Math.abs(outcome.result.margin).toFixed(1)} farkla kaybettiniz. İtiraz edebilirsiniz.`,
-            });
-        } else {
-            // Decisive loss — game over
-            let state = structuredClone(pendingElection.state);
-            state.elections.push(outcome.result);
-            const ending = outcome.ending || EndingType.Exile;
-            const score = calcFinalScore(state, ending);
-            state.meta.gameOver = true;
-            state.meta.endingType = ending;
-            state.meta.endingReason = getEndingReason(ending);
-            set({
-                gameState: state,
-                finalScore: score,
-                phase: 'gameOver',
-                pendingElection: null,
-            });
-            deleteSave().catch(() => { });
-            playSfx('game_over_bad');
-            hapticDanger();
-        }
+    acceptElectionLoss: () => {
+        const { phase, pendingElection, crisisMessage } = get();
+        if (phase !== 'election' || !pendingElection || !crisisMessage) return;
+        const lastVote = pendingElection.state.elections[pendingElection.state.elections.length - 1];
+        set(endGame(pendingElection.state, lastVote?.fraudUsed ? EndingType.Exile : EndingType.PeacefulTransfer));
     },
 
     contestElection: () => {
-        const { pendingElection } = get();
-        if (!pendingElection) return;
-
-        const contestResult = resolveElectionContest(pendingElection.state);
-
-        if (contestResult.succeeded) {
-            const result = finalizeTurnEnd(contestResult.state);
-            set({
-                gameState: result.state,
-                turnResult: result,
-                phase: 'result',
-                pendingElection: null,
-                warnings: result.warnings,
-                crisisMessage: contestResult.message,
-            });
-        } else {
-            const ending = contestResult.ending || EndingType.MilitaryCoup;
-            const score = calcFinalScore(contestResult.state, ending);
-            contestResult.state.meta.gameOver = true;
-            contestResult.state.meta.endingType = ending;
-            contestResult.state.meta.endingReason = getEndingReason(ending);
-            set({
-                gameState: contestResult.state,
-                finalScore: score,
-                phase: 'gameOver',
-                pendingElection: null,
-                crisisMessage: contestResult.message,
-            });
-            deleteSave().catch(() => { });
-            playSfx('game_over_bad');
-            hapticDanger();
+        const { phase, pendingElection, crisisMessage, preDecision } = get();
+        if (phase !== 'election' || !pendingElection || !crisisMessage) return;
+        const result = resolveElectionContest(pendingElection.state);
+        if (!result.succeeded) {
+            set(endGame(result.state, result.ending ?? EndingType.MilitaryCoup, result.message));
+            return;
         }
+        const electionResult = result.state.elections[result.state.elections.length - 1];
+        set(completeYear(result.state, preDecision ?? pendingElection.state, result.message,
+            { electionThisYear: true, electionResult }));
     },
 
     handleCrisis: (choiceId: string) => {
-        const { pendingCrisis } = get();
-        if (!pendingCrisis) return;
-
-        const crisisResult = resolveCrisis(pendingCrisis, choiceId);
-        hapticDanger();
-
-        if (crisisResult.ending) {
-            // Crisis led to game over
-            const score = calcFinalScore(crisisResult.state, crisisResult.ending);
-            crisisResult.state.meta.gameOver = true;
-            crisisResult.state.meta.endingType = crisisResult.ending;
-            crisisResult.state.meta.endingReason = getEndingReason(crisisResult.ending);
-            set({
-                gameState: crisisResult.state,
-                finalScore: score,
-                phase: 'gameOver',
-                pendingCrisis: null,
-                crisisMessage: crisisResult.message,
-            });
-            deleteSave().catch(() => { });
-            playSfx('game_over_bad');
-        } else {
-            // Survived crisis — finalize turn
-            const result = finalizeTurnEnd(crisisResult.state);
-            if (result.gameOver && result.ending) {
-                const score = calcFinalScore(result.state, result.ending);
-                result.state.meta.endingType = result.ending;
-                result.state.meta.endingReason = getEndingReason(result.ending);
-                set({
-                    gameState: result.state,
-                    turnResult: result,
-                    finalScore: score,
-                    phase: 'gameOver',
-                    pendingCrisis: null,
-                    crisisMessage: crisisResult.message,
-                });
-            } else {
-                set({
-                    gameState: result.state,
-                    turnResult: result,
-                    phase: 'result',
-                    pendingCrisis: null,
-                    warnings: result.warnings,
-                    crisisMessage: crisisResult.message,
-                });
-            }
-            playSfx('decision_tap');
-        }
-    },
-
-    // ── Continue to Next Turn ────────────
-    continueTurn: () => {
-        const { gameState } = get();
-        if (!gameState || gameState.meta.gameOver) {
-            set({ phase: 'gameOver' });
+        const { pendingCrisis, phase, preDecision } = get();
+        if (phase !== 'crisis' || !pendingCrisis || !pendingCrisis.options.some(o => o.id === choiceId)) return;
+        const result = resolveCrisis(pendingCrisis, choiceId);
+        if (result.ending) {
+            set(endGame(result.state, result.ending, result.message));
             return;
         }
-
-        const { state, event, warnings } = executeTurnStart(gameState, EVENT_POOL);
-
-        set({
-            gameState: state,
-            currentEvent: event,
-            warnings,
-            turnResult: null,
-            phase: event ? 'event' : 'playing',
-        });
-
-        // Auto-save
-        saveGame(state).catch(() => { });
+        hapticDanger();
+        set(completeYear(result.state, preDecision ?? pendingCrisis.state, result.message, {
+            coupAttempted: pendingCrisis.type === 'coup',
+            revolutionAttempted: pendingCrisis.type === 'revolution',
+            assassinationAttempted: pendingCrisis.type === 'assassination',
+        }));
     },
 
-    // ── Reset Game ───────────────────────
+    continueTurn: () => {
+        const { gameState, phase } = get();
+        if (!gameState || gameState.meta.gameOver || phase !== 'result') return;
+        const next = mutateState(gameState, s => {
+            s.actionPoints.current = s.actionPoints.max;
+            const cooldowns = s.actionPoints.cooldowns;
+            for (const key of Object.keys(cooldowns)) {
+                if (--cooldowns[key] <= 0) delete cooldowns[key];
+            }
+        });
+        const start = beginYear(next);
+        set(start);
+        playSfx('year_advance');
+        if (start.warnings?.length) hapticWarning();
+    },
+
     resetGame: () => {
-        deleteSave().catch(() => { });
+        // Going to the menu must never erase the live checkpoint.
         set({
-            gameState: null,
-            phase: 'menu',
-            currentEvent: null,
-            warnings: [],
-            turnResult: null,
-            finalScore: null,
-            eventHistory: [],
-            lastActionResult: null,
+            ...emptyTurn, gameState: null, phase: 'menu', currentEvent: null,
+            warnings: [], saveError: null,
         });
     },
 
-    // ── Load Saved Game ──────────────────
-    loadSavedGame: (savedState: GameState) => {
+    loadSavedGame: (saved: SavedGame) => {
+        if (!isPlayable(saved)) return;
+        const { resume, ...state } = saved;
+        // A bare v2 checkpoint already ran this year's economy. Select one
+        // pending decision without applying growth, inflation or AP a second time.
+        const currentEvent = resume ? resume.currentEvent : campaignEvent(state) ?? selectEvent(state, EVENT_POOL);
+        const phase = resume?.phase ?? (currentEvent ? 'event' : 'playing');
+        const pendingElection = phase === 'election' ? checkPendingElection(state) : null;
+        if (pendingElection && resume?.message) {
+            pendingElection.electionScore = state.elections[state.elections.length - 1].score;
+        }
+        const pendingCrisis = phase === 'crisis' && resume?.crisis ? buildCrisisData(resume.crisis, state) : null;
+        const turnResult = resume?.result
+            ? { ...resume.result, state, previousState: resume.previousState ?? undefined } : null;
         set({
-            gameState: savedState,
-            phase: 'playing',
-            currentEvent: null,
-            warnings: [],
-            turnResult: null,
-            finalScore: null,
-            eventHistory: [],
-            lastActionResult: null,
+            ...emptyTurn, gameState: state, phase, currentEvent, pendingElection, pendingCrisis,
+            preDecision: resume?.previousState ?? null, warnings: resume?.warnings ?? [],
+            crisisMessage: resume?.message ?? null, turnResult, saveError: null,
         });
     },
 
-    // ═══════════════════════════════════════
     // ═── MERKEZ BANKASI ─────────────────
     // ═══════════════════════════════════════
 
     changeInterestRate: (delta: number) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        const current = gameState.centralBank.interestRate;
+        delta = clamp(current + delta, 1, 50) - current;
+        if (!Number.isFinite(delta) || delta === 0) return;
         const check = canDoActionCheck(gameState, 'changeInterestRate');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Faiz Değiştirilemedi', effects: [], warning: check.reason } }); return; }
 
@@ -665,7 +436,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     printMoney: (amount: number) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!Number.isFinite(amount) || amount <= 0) return;
         const check = canDoActionCheck(gameState, 'printMoney');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Para Basılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -691,7 +463,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     appointGovernor: (type: CentralBankType) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
         const check = canDoActionCheck(gameState, 'appointGovernor');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Atama Yapılamadı', effects: [], warning: check.reason } }); return; }
         if (gameState.centralBank.governorType === type) return; // zaten aynı tip
@@ -702,6 +474,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
             s.centralBank.governorType = type;
             if (isPuppet) {
                 s.centralBank.governorName = 'Atanmış Başkan';
+                s.political.publicSupport += 5;
                 s.political.foreignRelations -= 5;
                 s.political.stability -= 3;
             } else {
@@ -716,7 +489,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
                 success: true,
                 title: isPuppet ? '🎭 Kukla Başkan Atandı' : '🏛️ Bağımsız Başkan Atandı',
                 effects: isPuppet
-                    ? [{ label: 'Dış İlişkiler', value: '-5', positive: false }, { label: 'Stabilite', value: '-3', positive: false }]
+                    ? [{ label: 'Destek', value: '+5', positive: true }, { label: 'Dış İlişkiler', value: '-5', positive: false }, { label: 'Stabilite', value: '-3', positive: false }]
                     : [{ label: 'Dış İlişkiler', value: '+3', positive: true }, { label: 'Stabilite', value: '+2', positive: true }],
             }
         });
@@ -728,7 +501,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     transferOffshore: (accountId: string, amount: number) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!Number.isFinite(amount) || amount <= 0 || !gameState.offshore.accounts.some(a => a.id === accountId)) return;
         const check = canDoActionCheck(gameState, 'transferOffshore');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Transfer Yapılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -772,7 +546,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     meetMafiaBoss: (bossId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
 
         const newState = mutateState(gameState, (s) => {
             const boss = s.mafia.bosses.find(b => b.id === bossId);
@@ -785,7 +559,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     makeMafiaDeal: (bossId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.mafia.bosses.some(b => b.id === bossId && b.alive && !b.imprisoned)) return;
         const check = canDoActionCheck(gameState, 'makeMafiaDeal');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Anlaşma Yapılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -822,7 +597,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     rejectMafiaBoss: (bossId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.mafia.bosses.some(b => b.id === bossId && b.alive && !b.imprisoned)) return;
         const check = canDoActionCheck(gameState, 'rejectMafiaBoss');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Ret Yapılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -831,8 +607,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
             consumeAP(s, 'rejectMafiaBoss');
             const b = s.mafia.bosses.find(b => b.id === bossId);
             if (!b || !b.alive || b.imprisoned) return;
-            b.relationship -= 20;
+            b.relationship = clamp(b.relationship - 20, -100, 100);
             b.threatsCount++;
+            s.political.corruption -= 3;
+            s.mafia.exposureRisk = clamp(s.mafia.exposureRisk - 5, 0, 100);
             s.hidden.assassinationRisk += 5;  // BALANCE: 10→5
             s.political.stability -= 1;       // BALANCE: 2→1
         });
@@ -843,6 +621,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
                 title: `✋ ${boss?.name || 'Mafya'} Reddedildi`,
                 effects: [
                     { label: 'İlişki', value: '-20', positive: false },
+                    { label: 'Yolsuzluk', value: '-3', positive: true },
+                    { label: 'İfşa riski', value: '-5', positive: true },
                     { label: 'Suikast Riski', value: '+5', positive: false },
                     { label: 'Stabilite', value: '-1', positive: false },
                 ],
@@ -853,7 +633,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     exposeMafiaBoss: (bossId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.mafia.bosses.some(b => b.id === bossId && b.alive && !b.imprisoned)) return;
         const check = canDoActionCheck(gameState, 'exposeMafiaBoss');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'İfşa Edilemedi', effects: [], warning: check.reason } }); return; }
 
@@ -864,11 +645,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
             if (!b || !b.alive) return;
             b.imprisoned = true;
             b.relationship = -100;
-            b.power -= 30;
+            b.power = clamp(b.power - 30, 0, 100);
             s.political.publicSupport += 10;
             s.political.corruption -= 5;
             s.hidden.assassinationRisk += 12; // BALANCE: 20→12
-            s.mafia.globalMafiaPower -= 10;
+            s.mafia.globalMafiaPower = clamp(s.mafia.globalMafiaPower - 10, 0, 100);
             s.mafia.exposureRisk += 8;        // BALANCE: 15→8
         });
 
@@ -893,7 +674,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     improveRelation: (countryId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.diplomacy.countries.some(c => c.countryId === countryId)) return;
         const check = canDoActionCheck(gameState, 'improveRelation');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Diplomasi Yapılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -926,34 +708,33 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     imposeSanctions: (countryId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.diplomacy.countries.some(c => c.countryId === countryId)) return;
         const check = canDoActionCheck(gameState, 'imposeSanctions');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Yaptırım Uygulanamadı', effects: [], warning: check.reason } }); return; }
 
         const country = gameState.diplomacy.countries.find(c => c.countryId === countryId);
-        // Guard: zaten yaptırım varsa
-        if (country?.hasSanctions) {
-            set({ lastActionResult: { success: false, title: 'Zaten Yaptırım Var', effects: [], warning: `${country.name}'ye zaten yaptırım uygulandı` } });
-            return;
-        }
-
+        if (!country) return;
+        const lifting = country.hasSanctions;
         const newState = mutateState(gameState, (s) => {
             consumeAP(s, 'imposeSanctions');
             const c = s.diplomacy.countries.find(c => c.countryId === countryId);
             if (!c) return;
-            c.hasSanctions = true;
-            c.relation -= 20;
-            c.tradeVolume *= 0.5;
-            s.diplomacy.activeSanctions++;
+            c.hasSanctions = !lifting;
+            c.relation = clamp(c.relation + (lifting ? 10 : -20), -100, 100);
+            c.tradeVolume *= lifting ? 2 : 0.5;
+            s.political.publicSupport += lifting ? -4 : 4;
+            s.diplomacy.activeSanctions = s.diplomacy.countries.filter(item => item.hasSanctions).length;
         });
 
         set({
             gameState: newState, lastActionResult: {
                 success: true,
-                title: `⚠️ ${country?.name || 'Ülke'}'ye Yaptırım`,
+                title: `${country.name} · ${lifting ? 'Yaptırım kaldırıldı' : 'Yaptırım uygulandı'}`,
                 effects: [
-                    { label: 'İlişki', value: '-20', positive: false },
-                    { label: 'Ticaret', value: '↓ %50 düştü', positive: false },
+                    { label: 'İlişki', value: lifting ? '+10' : '-20', positive: lifting },
+                    { label: 'Ticaret', value: lifting ? '×2' : '−%50', positive: lifting },
+                    { label: 'Destek', value: lifting ? '−4' : '+4', positive: !lifting },
                 ],
             }
         });
@@ -961,12 +742,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     signTradeAgreement: (countryId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.diplomacy.countries.some(c => c.countryId === countryId)) return;
         const check = canDoActionCheck(gameState, 'signTradeAgreement');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Anlaşma Yapılamadı', effects: [], warning: check.reason } }); return; }
 
         const country = gameState.diplomacy.countries.find(c => c.countryId === countryId);
         // Guard: zaten ticaret anlaşması varsa
+        if (country?.hasSanctions) {
+            set({ lastActionResult: { success: false, title: 'Yaptırım yürürlükte', effects: [], warning: 'Yaptırım altındaki ülkeyle ticaret anlaşması yapılamaz.' } });
+            return;
+        }
         if (country?.hasTradeAgreement) {
             set({ lastActionResult: { success: false, title: 'Zaten Anlaşma Var', effects: [], warning: `${country.name} ile zaten ticaret anlaşması mevcut` } });
             return;
@@ -1001,7 +787,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     changeMilitarySpending: (delta: number) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        const current = gameState.economy.militarySpending;
+        delta = clamp(current + delta, 0, 30) - current;
+        if (!Number.isFinite(delta) || delta === 0) return;
         const check = canDoActionCheck(gameState, 'changeMilitarySpending');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Harcama Değiştirilemedi', effects: [], warning: check.reason } }); return; }
 
@@ -1009,10 +798,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
             consumeAP(s, 'changeMilitarySpending');
             s.economy.militarySpending = clamp(s.economy.militarySpending + delta, 0, 30);
             s.military.armyStrength += delta * 2;
-            s.military.armyLoyalty += delta * 1.5;
+            s.political.militaryLoyalty += delta * 1.5;
             s.economy.budgetBalance -= delta * 0.5;
             s.military.armyStrength = clamp(s.military.armyStrength, 0, 100);
-            s.military.armyLoyalty = clamp(s.military.armyLoyalty, 0, 100);
+            s.political.militaryLoyalty = clamp(s.political.militaryLoyalty, 0, 100);
         });
 
         set({
@@ -1030,7 +819,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     launchOperation: (type: 'border' | 'internal') => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
         const check = canDoActionCheck(gameState, 'launchOperation');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Operasyon Başlatılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -1040,7 +829,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
             s.military.completedOperations++;
             if (type === 'border') {
                 s.political.publicSupport += 5;
-                s.military.armyLoyalty += 5;
+                s.political.militaryLoyalty += 5;
                 s.political.foreignRelations -= 5;  // BALANCE: 10→5
                 s.military.totalCasualties += casualties;
             } else {
@@ -1077,7 +866,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     suppressProtest: (protestId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.public.activeProtests.some(p => p.id === protestId && p.isActive)) return;
         const check = canDoActionCheck(gameState, 'suppressProtest');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Bastırma Yapılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -1111,7 +901,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     negotiateProtest: (protestId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        if (!gameState.public.activeProtests.some(p => p.id === protestId && p.isActive)) return;
         const check = canDoActionCheck(gameState, 'negotiateProtest');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Müzakere Yapılamadı', effects: [], warning: check.reason } }); return; }
 
@@ -1142,7 +933,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     togglePressFreedom: () => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
         const check = canDoActionCheck(gameState, 'togglePressFreedom');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Basın Değiştirilemedi', effects: [], warning: check.reason } }); return; }
 
@@ -1187,53 +978,31 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     replyToLetter: (letterId: string, optionId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
-
-        const newState = mutateState(gameState, (s) => {
-            const letter = s.letters.inbox.find(l => l.id === letterId);
-            if (!letter) return;
-
-            const option = letter.options.find(o => o.id === optionId);
-            if (!option) return;
-
-            // Efektleri uygula
-            Object.entries(option.effects).forEach(([key, value]) => {
-                switch (key) {
-                    case 'economy':
-                        s.economy.score = clamp(s.economy.score + value, 0, 100);
-                        break;
-                    case 'foreignRelations':
-                        s.political.foreignRelations = clamp(s.political.foreignRelations + value, 0, 100);
-                        break;
-                    case 'publicSupport':
-                        s.political.publicSupport = clamp(s.political.publicSupport + value, 0, 100);
-                        break;
-                    case 'stability':
-                        s.political.stability = clamp(s.political.stability + value, 0, 100);
-                        break;
-                    case 'militaryLoyalty':
-                        s.political.militaryLoyalty = clamp(s.political.militaryLoyalty + value, 0, 100);
-                        break;
-                }
-            });
-
-            // İlgili ülke ilişkisini güncelle
-            const country = s.diplomacy.countries.find(c => c.countryId === letter.fromCountryId);
-            if (country && option.effects.foreignRelations) {
-                country.relation = clamp(country.relation + option.effects.foreignRelations, -100, 100);
-            }
-
-            letter.isReplied = true;
-            letter.isRead = true;
-            s.letters.unreadCount = s.letters.inbox.filter(l => !l.isRead).length;
+        if (!gameState || !canAct(get())) return;
+        const letter = gameState.letters.inbox.find(l => l.id === letterId);
+        if (!letter || letter.isReplied) return;
+        const option = letter.options.find(o => o.id === optionId);
+        if (!option) return;
+        const state = syncMetrics(applyLetterReplyEffects(gameState, letterId, optionId));
+        const labels: Record<string, string> = {
+            publicSupport: 'Destek', militaryLoyalty: 'Ordu sadakati', economy: 'Ekonomi',
+            corruption: 'Yolsuzluk', stability: 'İstikrar', foreignRelations: 'Dış ilişkiler',
+        };
+        const effects = Object.entries(labels).flatMap(([key, label]) => {
+            const metric = (s: GameState) => key === 'economy'
+                ? s.economy.score : s.political[key as keyof GameState['political']];
+            const delta = Math.round((metric(state) - metric(gameState)) * 10) / 10;
+            return !delta ? [] : [{
+                label, value: `${delta > 0 ? '+' : ''}${delta}`,
+                positive: key === 'corruption' ? delta < 0 : delta > 0,
+            }];
         });
-
-        set({ gameState: newState });
+        set({ gameState: state, lastActionResult: { success: true, title: 'Yanıt gönderildi', effects } });
     },
 
     markLetterRead: (letterId: string) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
 
         const newState = mutateState(gameState, (s) => {
             const letter = s.letters.inbox.find(l => l.id === letterId);
@@ -1252,9 +1021,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     prepareEscape: () => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
 
+        if (gameState.escapePlan.preparationLevel >= 100 || !canDoActionCheck(gameState, 'prepareEscape').ok) return;
         const newState = mutateState(gameState, (s) => {
+            consumeAP(s, 'prepareEscape');
             s.escapePlan.isPreparado = true;
             s.escapePlan.preparationLevel = clamp(s.escapePlan.preparationLevel + 25, 0, 100);
             const totalOffshore = s.offshore.accounts.reduce((sum, a) => sum + a.balance, 0);
@@ -1266,46 +1037,28 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     executeEscape: () => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
 
-        // BUG FIX: escapeEngine entegrasyonu — düzgün sonuç hesaplama
         const result = attemptEscape(gameState);
-
-        const newState = mutateState(gameState, (s) => {
-            s.meta.gameOver = true;
+        const next = mutateState(gameState, s => {
             s.escapePlan.lastAttemptResult = result;
-
-            if (result.succeeded) {
-                s.meta.endingType = EndingType.Exile;
-                s.meta.endingReason = `${result.destination}'a kaçış başarılı!`;
-            } else {
-                if (result.interpolCaught) {
-                    s.meta.endingType = EndingType.Prison;
-                    s.meta.endingReason = 'Interpol tarafından yakalandınız!';
-                } else {
-                    s.meta.endingType = EndingType.Prison;
-                    s.meta.endingReason = 'Kaçış başarısız — gözaltına alındınız!';
-                }
-            }
-
-            if (result.offshoreSeized) {
-                s.offshore.accounts.forEach(a => { a.balance = 0; });
-            }
+            if (result.offshoreSeized) s.offshore.accounts.forEach(account => { account.balance = 0; });
         });
-
-        set({
-            gameState: newState,
-            phase: 'gameOver',
-        });
+        set(result.succeeded
+            ? endGame(next, EndingType.Escaped, `Kaçış başarılı. Yeni adresiniz ${result.destination}.`)
+            : endGame(next, EndingType.Prison, result.interpolCaught
+                ? 'Interpol sizi yakaladı.' : 'Kaçış başarısız oldu. Gözaltına alındınız.'));
     },
 
-    // ═══════════════════════════════════════
     // ═── SOSYAL HARCAMA ─────────────────
     // ═══════════════════════════════════════
 
     changeSocialSpending: (delta: number) => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
+        const current = gameState.economy.socialSpending;
+        delta = clamp(current + delta, 0, 25) - current;
+        if (!Number.isFinite(delta) || delta === 0) return;
         const check = canDoActionCheck(gameState, 'changeSocialSpending');
         if (!check.ok) { set({ lastActionResult: { success: false, title: 'Harcama Değiştirilemedi', effects: [], warning: check.reason } }); return; }
 
@@ -1335,33 +1088,51 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     changeIntelligenceFunding: (level: 'low' | 'medium' | 'high') => {
         const { gameState } = get();
-        if (!gameState) return;
+        if (!gameState || !canAct(get())) return;
 
-        const newState = mutateState(gameState, (s) => {
+        if (gameState.settings.intelligenceFunding === level || !canDoActionCheck(gameState, 'changeIntelligenceFunding').ok) return;
+        const newState = mutateState(gameState, s => {
+            consumeAP(s, 'changeIntelligenceFunding');
+            const costs = { low: 0, medium: 1, high: 3 };
+            s.economy.budgetBalance += costs[s.settings.intelligenceFunding] - costs[level];
             s.settings.intelligenceFunding = level;
-            // Bütçe etkisi
-            const costMap = { low: 0, medium: -1, high: -3 };
-            s.economy.budgetBalance += costMap[level] - costMap[s.settings.intelligenceFunding] || 0;
         });
 
         set({ gameState: newState });
     },
 
-    // ── Derived Getters ──────────────────
-    isGameOver: () => {
-        const { gameState } = get();
-        return gameState?.meta.gameOver ?? false;
-    },
-
-    getCurrentYear: () => {
-        const { gameState } = get();
-        return gameState?.meta.currentYear ?? 2024;
-    },
-
-    getYearsInPower: () => {
-        const { gameState } = get();
-        return gameState?.meta.yearsInPower ?? 0;
-    },
 }));
+
+// Persist only gameplay transitions. UI feedback and save status changes must
+// not trigger a recursive write or replace the checkpoint on menu navigation.
+async function persist(store: GameStore) {
+    const { gameState, phase, turnResult } = store;
+    if (!gameState || phase === 'menu') return;
+    let saved: boolean;
+    if (phase === 'gameOver') {
+        saved = await archiveGame(gameState, store.finalScore ?? 0);
+    } else {
+        let result: ResumeContext['result'] = null;
+        if (turnResult) {
+            const { state: _state, previousState: _previous, ...summary } = turnResult;
+            result = summary;
+        }
+        const context: ResumeContext = {
+            phase, currentEvent: store.currentEvent, warnings: store.warnings,
+            result,
+            previousState: turnResult?.previousState ?? store.preDecision,
+            crisis: store.pendingCrisis?.type ?? null, message: store.crisisMessage,
+        };
+        saved = await saveGame(gameState, context);
+    }
+    if (useGameStore.getState().gameState === gameState) {
+        const saveError = saved ? null : 'Kayıt başarısız oldu. Yeniden deneyin.';
+        if (useGameStore.getState().saveError !== saveError) useGameStore.setState({ saveError });
+    }
+}
+
+useGameStore.subscribe((state, previous) => {
+    if (state.gameState !== previous.gameState || state.phase !== previous.phase) void persist(state);
+});
 
 export default useGameStore;

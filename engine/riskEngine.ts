@@ -109,13 +109,13 @@ export function getCoupWarning(coupRisk: number): string | null {
         case ThreatLevel.None:
             return null;
         case ThreatLevel.Low:
-            return 'Whispers of discontent in the barracks.';
+            return 'Kışlalarda hoşnutsuzluk konuşuluyor.';
         case ThreatLevel.Moderate:
-            return 'Intelligence reports unusual military movements.';
+            return 'İstihbarat, olağan dışı birlik hareketleri bildirdi.';
         case ThreatLevel.High:
-            return 'Generals are meeting in secret.';
+            return 'Generaller gizlice toplanıyor.';
         case ThreatLevel.Critical:
-            return 'Tanks are moving toward the capital.';
+            return 'Tanklar başkente doğru ilerliyor.';
     }
 }
 
