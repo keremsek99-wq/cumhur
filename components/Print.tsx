@@ -1,11 +1,12 @@
 import React from 'react';
 import { Pressable, Text, StyleSheet, Platform, View, ScrollView, type ViewStyle } from 'react-native';
 import type { GameState } from '../engine/types';
+import { mandateGuide } from '../engine/mandateGuide';
 import { CAMPAIGNS } from '../engine/campaign';
 
 export const c = {
-  ink: '#101923', panel: '#1B2937', edge: '#344757', muted: '#B4C2CE',
-  paper: '#F8F3E7', line: '#D4CBB9', gold: '#E7AF55', green: '#73D5BA',
+  ink: '#101923', panel: '#1A2A39', edge: '#364C5C', muted: '#C0CFDA',
+  paper: '#F8F3E7', line: '#D4CBB9', gold: '#F0B558', green: '#73D5BA',
   red: '#FF9381', stamp: '#9C3324', charcoal: '#38434B',
 };
 export const serif = Platform.select({ ios: 'Georgia', default: 'serif' });
@@ -66,17 +67,22 @@ export function PromiseBar({state}: {state: GameState}) {
   if (!p) return null;
   const spec = CAMPAIGNS[p.id];
   const done = p.outcome !== 'active';
-  const color = p.outcome === 'broken' ? c.red : c.green;
+  const guide = done ? null : mandateGuide(state);
+  const color = p.outcome === 'broken' || guide?.status === 'lost' ? c.red : c.green;
+  const title = done ? (p.outcome === 'kept' ? 'SÖZ TUTULDU' : 'SÖZ TUTULAMADI') :
+    guide?.status === 'lost' ? 'HEDEF KAÇTI' : guide?.status === 'kept' ? 'SÖZ GÜVENDE' : 'SEÇİM SÖZÜ';
   return <View accessible style={{gap: 7}}>
     <View style={[s.row, {flexWrap: 'wrap'}]}>
-      <Text style={[s.label, {color}]}>{done ? (p.outcome === 'kept' ? 'SÖZ TUTULDU' : 'SÖZ TUTULAMADI') : 'SEÇİM SÖZÜ'}</Text>
+      <Text style={[s.label, {color}]}>{title}</Text>
       <Text style={[s.small, s.tabular, {color: c.paper}]}>{p.progress.toLocaleString('tr-TR')} / {spec.target.toLocaleString('tr-TR')} {spec.unit}</Text>
     </View>
     <View style={{height: 5, backgroundColor: c.edge, borderRadius: 3}}>
       <View style={{height: 5, borderRadius: 3, backgroundColor: color,
         width: `${Math.max(0, Math.min(100, p.progress * 100 / spec.target))}%`}} />
     </View>
-    {!done && <Text style={s.small}>{spec.goal}</Text>}
+    {!done && <Text style={s.small}>{guide?.status === 'lost'
+      ? 'En fazla ' + guide.maxReachable.toLocaleString('tr-TR') + ' ' + spec.unit + '. Hâlâ seçimi kazanabilirsin.'
+      : guide?.advice ?? spec.goal}</Text>}
   </View>;
 }
 

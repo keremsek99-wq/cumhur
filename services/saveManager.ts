@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { awards } from '../engine/legacy';
 import { createInitialState } from '../engine/initialState';
 import { Difficulty, type CrisisType, type GameEvent, type GameState, type TurnResult } from '../engine/types';
+import { calcElectionScore } from '../engine/electionEngine';
+import { privateHistory, privateMoment, privateSummary } from '../engine/privateLife';
 import { secondTerm } from '../engine/secondTerm';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 
@@ -23,6 +25,8 @@ export interface SaveMeta {
     slotLabel: string;
     campaignId?: CampaignId;
     recovered?: boolean;
+    resumeTitle?: string;
+    resumeDetail?: string;
 }
 
 export interface ResumeContext {
@@ -83,6 +87,16 @@ function matches(value: unknown, example: unknown): boolean {
     });
 }
 
+function validPrivateAnswers(s: GameState): boolean {
+    const answers = s.privateAnswers;
+    if (answers === undefined) return true;
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return false;
+    // The transcript resolves only reached years and choices actually offered
+    // on this branch. Reject unknown or impossible replies without replaying them.
+    return Object.values(answers).every(value => typeof value === 'string')
+        && Object.keys(answers).length === privateHistory(s).length;
+}
+
 export function isPlayable(value: unknown): value is GameState {
     if (!matches(value, sample)) return false;
     const s = value as GameState;
@@ -92,6 +106,7 @@ export function isPlayable(value: unknown): value is GameState {
         && s.actionPoints.max > 0 && s.actionPoints.current >= 0
         && ['low', 'medium', 'high'].includes(s.settings.intelligenceFunding)
         && s.meta.advisorIds.every(id => typeof id === 'string')
+        && validPrivateAnswers(s)
         && s.eventHistory.every(entry => typeof entry.eventId === 'string' && typeof entry.title === 'string')
         && s.elections.every(e => Number.isFinite(e.score) && Number.isFinite(e.margin))
         && s.hiddenEffectQueue.every(e => Number.isFinite(e.activateAtYear) && Number.isFinite(e.delta))
@@ -138,11 +153,76 @@ function decode(raw: string | null): Checkpoint | null {
     return entry;
 }
 
+const crisisCopy: Record<CrisisType, [string, string]> = {
+    coup: ['Darbe girişimi', 'Tanklar sarayın önünde. Birlikler emrini bekliyor.'],
+    revolution: ['Meydanlar doldu', 'Göstericiler meclis önünde. Heyetle görüşecek misin?'],
+    assassination: ['Suikast ihbarı', 'Konvoy hâlâ bekliyor. Koruma müdürüne ne diyeceksin?'],
+};
+
+const percent = (value: number) => '%' + value.toFixed(1).replace('.', ',');
+
+// Read the checkpoint as it is. A menu preview must never advance the calendar,
+// choose a new event, draw a ballot or mark a personal message as answered.
+function resumeInfo({ state, resume }: Checkpoint): Pick<SaveMeta, 'year' | 'resumeTitle' | 'resumeDetail'> {
+    const { currentYear: year, nextElectionYear, termNumber } = state.meta;
+    const electionToday = year === nextElectionYear;
+    switch (resume?.phase) {
+        case 'event': {
+            const card = resume.currentEvent!;
+            const p = state.campaign;
+            const arc = card.id.startsWith('voice_') && secondTerm(p);
+            let detail = `${card.choices.length} seçenek · Seçime ${nextElectionYear - year} yıl kaldı.`;
+            if (electionToday) detail = 'Bu karardan sonra sandık kurulacak.';
+            else if (p?.outcome === 'active') {
+                const spec = CAMPAIGNS[p.id];
+                const goal = { mandate: 'Kira güvencesi', blackout: 'Yedek hat', press: 'Yayımlanan belge' }[p.id];
+                detail = `${goal} · ${p.progress.toLocaleString('tr-TR')} / ${spec.target.toLocaleString('tr-TR')} ${spec.unit}`;
+            } else if (arc && !arc.debate) detail = `${arc.name} · Güven ${arc.trust}/3`;
+            return { year, resumeTitle: card.title, resumeDetail: detail };
+        }
+        case 'election': {
+            const vote = resume.message && state.elections.find(e => e.year === year && !e.won);
+            return vote
+                ? { year, resumeTitle: 'Sonuca itiraz edecek misin?', resumeDetail: `Oy oranın ${percent(vote.score)}. Görevi devredebilirsin.` }
+                : { year, resumeTitle: 'Seçim gecesi', resumeDetail: `Son ankette oy oranın ${percent(calcElectionScore(state))}. Sandıklar açılacak.` };
+        }
+        case 'crisis': {
+            const [resumeTitle, resumeDetail] = crisisCopy[resume.crisis!];
+            return { year, resumeTitle, resumeDetail };
+        }
+        case 'result': {
+            // The engine has already advanced. The player still sees last year's paper.
+            const closed = resume.previousState!.meta.currentYear;
+            const paper = `${closed} yıl sonu`;
+            const message = privateMoment(state);
+            if (message && !message.reply) {
+                return { year: closed, resumeTitle: `${message.who} yanıtını bekliyor`, resumeDetail: `${paper} · Özel mesajın var.` };
+            }
+            const vote = state.elections.find(e => e.year === closed);
+            if (vote) return {
+                year: closed, resumeTitle: vote.won ? 'Seçimi kazandın' : 'İtirazın kabul edildi',
+                resumeDetail: `${paper} · Sandıktan ${percent(vote.score)} oy çıktı.`,
+            };
+            const item = state.eventHistory.find(e => e.year === closed);
+            return {
+                year: closed, resumeTitle: item?.title || 'Yılın bilançosu',
+                resumeDetail: item?.chosenLabel ? `${paper} · Kararın “${item.chosenLabel}”` : `${paper} · Yılın sonuçlarını incele.`,
+            };
+        }
+        case 'playing':
+            return { year, resumeTitle: 'Sakin bir yıl', resumeDetail: electionToday
+                ? 'Yılı kapattığında seçim başlayacak.' : 'Kabineyi topla veya yılı kapat.' };
+        default:
+            // Legacy saves have no pending card. Do not invent a headline.
+            return { year, resumeTitle: `${termNumber}. dönem`, resumeDetail: `Bir sonraki seçim ${nextElectionYear} yılında.` };
+    }
+}
+
 function metadata(entry: Checkpoint, slotId: number, recovered: boolean): SaveMeta {
     const { state, timestamp, label } = entry;
     return {
         playerName: state.meta.playerName,
-        year: state.meta.currentYear,
+        ...resumeInfo(entry),
         yearsInPower: state.meta.yearsInPower,
         support: state.political.publicSupport,
         campaignId: state.campaign?.id,
@@ -238,6 +318,7 @@ export interface GameHistoryEntry {
     distinctions?: string[];
     promiseKept?: boolean;
     storyLegacy?: string;
+    privateLegacy?: string;
     electionWins?: number;
     id: string;
     playerName: string;
@@ -287,6 +368,7 @@ const gradeFor = (score: number) => score >= 90 ? 'S' : score >= 75 ? 'A' :
 export const getGameHistory = () => ordered(async () =>
     (await readList<GameHistoryEntry>(HISTORY)).map(game => ({
         ...game, finalScore: score100(game.id, game.finalScore),
+        privateLegacy: typeof game.privateLegacy === 'string' ? game.privateLegacy : undefined,
     })), []);
 export const getLeaderboard = () => ordered(async () =>
     (await readList<LeaderboardEntry>(BOARD)).map(row => {
@@ -315,6 +397,7 @@ export function archiveGame(s: GameState, score: number): Promise<boolean> {
         const collection = Array.from(new Set([...(await readHonors()), ...medals]));
         const game: GameHistoryEntry = {
             storyLegacy: secondTerm(s.campaign)?.legacy ?? undefined,
+            privateLegacy: privateSummary(s) ?? undefined,
             distinctions: medals, electionWins: s.elections.filter(e => e.won).length,
             promiseKept: s.campaign?.outcome === 'active' || !s.campaign ? undefined : s.campaign.outcome === 'kept',
             ...common, partyId, year, termNumber, campaignId: s.campaign?.id,

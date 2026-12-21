@@ -30,3 +30,21 @@ name: Decision, persistence and second year
     id: "tab-journal"
 - assertVisible: ".*Kiraya kefil ol.*"
 - takeScreenshot: journal
+- tapOn:
+    id: "tab-desk"
+- tapOn:
+    id: "choice-0"
+- assertVisible:
+    id: "private-choice-0"
+- takeScreenshot: ece
+- tapOn:
+    id: "private-choice-0"
+- assertVisible:
+    id: "private-reply"
+- stopApp
+- launchApp
+- tapOn:
+    id: "resume"
+- assertVisible:
+    id: "private-reply"
+- takeScreenshot: message-resumed

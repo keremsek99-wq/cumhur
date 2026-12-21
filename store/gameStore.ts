@@ -19,6 +19,7 @@ import { rollCoupAttempt, rollRevolutionAttempt, calcCoupRisk, calcRevolutionRis
 import { processHiddenEffectQueue, rollAssassinationAttempt } from '../engine/hiddenEngine';
 import { BALANCE } from '../engine/balanceConfig';
 import { campaignEvent, initializeCampaign, recordDecision, type CampaignId } from '../engine/campaign';
+import { applyPrivateAnswer } from '../engine/privateLife';
 import { EVENT_POOL } from '../events';
 import { usePremiumStore } from './premiumStore';
 
@@ -56,6 +57,7 @@ interface GameStore {
     ) => void;
     advanceTurn: () => void;
     makeDecision: (choiceIndex: number) => void;
+    answerPrivate: (momentId: string, choiceId: string) => void;
     retire: () => void;
     continueTurn: () => void;
     resetGame: () => void;
@@ -287,6 +289,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
         hapticDecision();
         playSfx('decision_tap');
         set(afterDecision(next, gameState));
+    },
+
+    answerPrivate: (momentId, choiceId) => {
+        const { phase, gameState, turnResult } = get();
+        if (phase !== 'result' || !gameState || !turnResult) return;
+        const next = applyPrivateAnswer(gameState, momentId, choiceId);
+        if (next === gameState) return;
+        syncMetrics(next);
+        set({ gameState: next, turnResult: { ...turnResult, state: next } });
+        hapticDecision();
     },
 
     runPlayerElection: (useFraud: boolean) => {

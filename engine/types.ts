@@ -415,6 +415,7 @@ export interface GameMeta {
 
 export interface GameState {
   campaign?: import('./campaign').CampaignProgress;
+  privateAnswers?: import('./privateLife').PrivateAnswers;
   meta: GameMeta;
   economy: EconomyState;
   centralBank: CentralBankState;

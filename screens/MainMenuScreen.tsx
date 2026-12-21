@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions,
 } from 'react-native';
+import { Portrait, witnesses } from '../components/StoryArt';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 import { Difficulty } from '../engine/types';
 import { distinctions } from '../engine/legacy';
@@ -37,7 +38,8 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
   const [party, setParty] = useState('pragmatist');
   const {hasArchive, extraSaveSlotsUnlocked} = usePremiumStore();
   const {startNewGame, loadSavedGame} = useGameStore();
-  const {height} = useWindowDimensions();
+  const {height, width} = useWindowDimensions();
+  const compact = height < 730;
   const home = () => open('home');
 
   useEffect(() => {
@@ -53,6 +55,7 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
       if (id !== 'mandate' && !usePremiumStore.getState().hasArchive) return open('archive');
       startNewGame(difficulty, name.trim() || 'Cumhurbaşkanı', party, [], id);
     };
+    if (saved === undefined) return;
     if (saved) {
       const warning = saved.year + ' yılına ait otomatik kaydın değişecek.';
       if (Platform.OS === 'web') {
@@ -92,6 +95,7 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
         <Text style={[s.label, {color: c.stamp}]}>{item.year}  ·  {item.campaignId ? CAMPAIGNS[item.campaignId]?.title : 'Serbest oyun'}</Text>
         <Text style={s.headline}>{item.playerName} · {item.finalScore ?? 0} puan</Text>
         <Text style={s.lead}>{item.endingReason || 'Dönem bitti.'}</Text>
+        {!!item.privateLegacy && <Text style={[s.small,{color:c.charcoal}]}>{item.privateLegacy}</Text>}
         {!!item.storyLegacy && <Text style={[s.link,{color:c.stamp}]}>{item.storyLegacy}</Text>}
         {item.promiseKept !== undefined && <Text style={[s.small, {color: c.stamp}]}>
           {item.promiseKept ? 'Söz tutuldu' : 'Söz tutulamadı'}  ·  {item.electionWins} seçim zaferi
@@ -101,10 +105,10 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
     </Page>
   </>;
 
-  if (section === 'files') return <>
+  if (section === 'files' && saved !== undefined) return <>
     <Top title="Yeni oyun" back={home}/>
     <Page>
-      <Text style={s.title}>Bir söz ver.</Text>
+      <Text style={s.title}>Hangi sözü vereceksin?</Text>
       {(Object.keys(CAMPAIGNS) as CampaignId[]).map(id => {
         const spec = CAMPAIGNS[id];
         const locked = id !== 'mandate' && !hasArchive;
@@ -115,8 +119,10 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
             else select(id);
           }} style={({pressed}) => [s.panel, selected && m.focus, pressed && s.pressed]}>
           <View style={[s.row, {flexWrap:'wrap'}]}>
-            <Text style={s.heading}>{spec.title}</Text>
-            <Text style={[s.label, {color: selected ? c.green : c.gold}]}>{locked ? 'EK PAKET  ›' : selected ? 'SEÇİLDİ' : 'SEÇ'}</Text>
+            <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
+              <Portrait who={witnesses[id]} size={36}/><Text style={s.heading}>{spec.title}</Text>
+            </View>
+            <Text style={[s.label, {color: selected ? c.green : c.gold}]}>{locked ? 'ÖNİZLE  ›' : selected ? 'SEÇİLDİ' : 'SEÇ'}</Text>
           </View>
           <Text style={s.copy}>{spec.goal}</Text>
         </Pressable>;
@@ -147,30 +153,38 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
     <Text style={s.title}>Cumhur</Text>
   </View>;
   const spec = CAMPAIGNS[saved?.campaignId ?? 'mandate'];
-  return <Page style={{justifyContent: 'center', gap: 14}}>
-    <View style={s.row}>
+  const newTerm = !saved;
+  const box = Math.min(512,width - 32);
+  return <Page style={{justifyContent:'center',padding:16,paddingVertical:compact ? 6 : 14,gap:compact ? 9 : 16}}>
+    <View style={[s.row,{borderBottomWidth:1,borderColor:c.edge}]}>
       <Text style={s.label}>ANKARA  /  {saved?.year ?? 2024}</Text>
-      <Link label="Ayarlar" onPress={() => open('settings')} />
+      <Link label="Ayarlar" testID="settings" onPress={() => open('settings')} />
     </View>
-    <View style={{alignItems:'center', gap: 9, marginBottom: 6}}>
-      <Image source={require('../assets/icon.png')} style={{height:height < 720 ? 112 : 171, aspectRatio: 1,
-        borderRadius: 20, width:height < 720 ? 112 : 171}} accessible={false} />
-      <Text accessibilityRole="header" style={m.masthead}>Cumhur</Text>
-      <Text style={s.label}>İKTİDARIN BEDELİ</Text>
+    <View style={{alignItems:'center',gap:3, paddingBottom:compact ? 3 : 7}}>
+      <Text accessibilityRole="header" style={[m.masthead,{fontSize:compact ? 51 : 64}]}>Cumhur</Text>
+      <Text style={[s.label,{letterSpacing:3.3}]}>İKTİDARIN BEDELİ</Text>
     </View>
-    <View style={s.sheet}>
-      <Text style={[s.label, {color:c.stamp}]}>{saved ? (saved.recovered ? 'YEDEKTEN KURTARILDI' : 'DEVAM EDEN DÖNEM') : 'CUMHURBAŞKANI SEÇİLDİN'}</Text>
-      <Text style={s.headline}>{saved ? saved.playerName : spec.description}</Text>
-      <Text style={s.lead}>{saved ? (saved.campaignId ? spec.title : 'Serbest oyun') + '  ·  %' + Math.round(saved.support) + ' destek'
-        : 'Beş karar sonra sandık kurulacak. Bin aileye kira güvencesi sözü verdin.'}</Text>
+    <View style={{borderRadius:10,overflow:'hidden',backgroundColor:c.paper}}>
+      <Image source={require('../assets/ankara.jpg')} accessible={false} fadeDuration={0}
+        style={{width:'100%',height:Math.min(box*9/16,height*(compact ? .25 : .3))}}/>
+      <View style={{padding:compact ? 12 : 18,gap:8}}>
+        <Text style={[s.label, {color:c.stamp}]}>{saved ? (saved.recovered ? 'YEDEKTEN KURTARILDI' :
+          (saved.campaignId ? spec.title.toLocaleUpperCase('tr-TR') : 'SERBEST OYUN') + '  /  ' + saved.year)
+          : 'İLK GÜNÜN  /  CUMHURBAŞKANI'}</Text>
+        <Text style={[s.headline,{fontSize:compact ? 21 : 26}]}>{saved ? saved.resumeTitle || saved.playerName
+          : 'Yarın bir aile evini kaybedecek.'}</Text>
+        <Text style={[s.lead, {fontSize:compact ? 15 : 17, lineHeight:compact ? 20 : 23}]}>{saved ?
+          saved.resumeDetail || saved.playerName + '  ·  %' + Math.round(saved.support) + ' destek'
+          : 'Bin aileye kira güvencesi sözü verdin. Önünde beş karar var. Sandıkta en az %50 oy almalısın.'}</Text>
+      </View>
     </View>
-    <Button testID={saved ? 'resume' : 'quick-start'} onPress={() => saved ? void resume(0) : start('mandate')}
-      label={saved ? 'Devam et  ·  ' + saved.year : 'İlk kararını ver  →'} />
+    <Button testID={newTerm ? 'quick-start' : 'resume'} onPress={() => saved ? void resume(0) : start('mandate')}
+      label={saved ? 'Devam et  ·  ' + saved.year + '  →' : 'İlk kararını ver  →'} />
     <View style={[s.row,{flexWrap:'wrap'}]}>
       <Link label={saved ? 'Yeni oyun' : 'Senaryolar'} testID="scenarios" onPress={() => open('files')} />
       {!!past.length && <Link label="Geçmiş" onPress={() => open('previous')} />}
       {extraSaveSlotsUnlocked && <Link label="Kayıtlar" onPress={() => open('slots')} />}
-      {!saved && !past.length && <Text style={s.small}>Ücretsiz ana oyun</Text>}
+      {!saved && !past.length && <Text style={s.small}>İlk İmza ücretsiz</Text>}
     </View>
   </Page>;
 }

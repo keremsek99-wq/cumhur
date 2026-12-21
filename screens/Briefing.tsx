@@ -2,12 +2,15 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { usePremiumStore } from '../store/premiumStore';
 import { useGameStore } from '../store/gameStore';
-import { CAMPAIGNS, campaignDelta } from '../engine/campaign';
+import { campaignEvent, CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
-import { consistencyCredit, rivalPressure } from '../engine/electionEngine';
+import { calcElectionScore, consistencyCredit, rivalPressure } from '../engine/electionEngine';
 import { rival, secondTerm } from '../engine/secondTerm';
 import { previewDecision } from '../engine/eventEngine';
 import { canRetireAsReformer, generateWarnings } from '../engine/gameLoop';
+import { choiceGuide, mandateGuide } from '../engine/mandateGuide';
+import { privateHistory, privateMoment } from '../engine/privateLife';
+import { Portrait, witnesses, type Person } from '../components/StoryArt';
 import { CATEGORY_TR, METRIC_TR } from '../components/theme';
 import { Button, Page, c, s, metrics, signed, PromiseBar } from '../components/Print';
 
@@ -22,10 +25,13 @@ function Relationship({state, journal = false}: {state: GameState; journal?: boo
     ? (arc.legacy ? 'İkinci dönemde başlayan dosyanın sonucu'
       : arc.debate === 'mic' ? 'Canlı yayında iki adaya da soru sordu.' : 'Canlı yayının ardından')
     : arc.second ? (unlocked ? 'Canlı yayında sözü ona bırakabilirsin.' : 'Bu kez canlı yayına çıkmayı reddetti.')
-    : 'Güven 2’ye ulaşırsa canlı yayına katılabilir.';
-  return <View testID="relationship" style={{gap: 5}} accessible>
+    : unlocked ? 'Güven yeterli. Canlı yayında mikrofonu ona verebilirsin.' : 'Güven 2’ye ulaşırsa canlı yayına katılabilir.';
+  return <View testID="relationship" style={{gap: 4}} accessible>
     <View style={[s.row, {flexWrap: 'wrap'}]}>
-      <Text style={[s.link,{color:c.paper}]}>{arc.name}  ·  {heading}</Text>
+      <View style={{flexDirection:'row',gap:8,alignItems:'center'}}>
+        {journal && state.campaign && <Portrait who={witnesses[state.campaign.id]} size={34}/>}
+        <Text style={s.link}>{arc.name}  ·  {heading}</Text>
+      </View>
       {(!finished || journal) && <Text style={[s.small, s.tabular, {color:unlocked ? c.green : c.gold}]}>Güven  {arc.trust}/3</Text>}
     </View>
     {!finished && <View style={{flexDirection:'row',gap:4}} accessible={false}>
@@ -39,20 +45,23 @@ function Relationship({state, journal = false}: {state: GameState; journal?: boo
   </View>;
 }
 
-function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
+function Outlook({choice, state, stakes}: {choice: EventChoice; state: GameState; stakes: boolean}) {
   // The old advisor pack adds an exact preview, never bonus votes.
   const advisors = usePremiumStore(store => store.allAdvisorsUnlocked);
   const delta = campaignDelta(choice);
+  const branch = stakes ? choiceGuide(state, choice) : null;
   const credit = consistencyCredit(state, choice.id);
   const p = state.campaign;
   const event = useGameStore(g => g.currentEvent);
   const visible = Object.entries(event ? previewDecision(state, event, choice.id) : choice.immediateEffects)
     .filter(([key,v]) => METRIC_TR[key] && Math.round(v))
     .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, advisors ? 7 : 3);
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 3 }}>
     {credit > 0 && <Text style={[b.signal,{color:c.gold}]}>Tutarlılık +{credit} oy puanı</Text>}
     {event?.id.startsWith('voice_') && choice.id === 'voice' && <Text style={[b.signal,{color:c.gold}]}>Güven +1</Text>}
     {!!p && delta !== 0 && <Text style={[b.signal, {color: c.gold}]}>{signed(delta)} {CAMPAIGNS[p.id].unit}</Text>}
+    {branch?.closes && <Text testID="pledge-risk" style={[b.signal, {color:c.red}]}>Hedef kaçacak</Text>}
+    {branch?.secures && <Text testID="pledge-secure" style={[b.signal, {color:c.green}]}>Söz güvende</Text>}
     {visible.map(([key, v]) => <Text key={key} style={[b.signal,
       {color: (key === 'corruption' ? v < 0 : v > 0) ? c.green : c.red}]}>
       {METRIC_TR[key]} {advisors ? signed(v) : v > 0 ? '↑' : '↓'}
@@ -60,35 +69,61 @@ function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
   </View>;
 }
 
-export function Briefing() {
-  const {height} = useWindowDimensions();
+function face(state: GameState, id?: string): Person | undefined {
+  const p = state.campaign;
+  if (!p || !id) return;
+  if (id.startsWith('voice_') && id.endsWith('_10')) return 'Nehir';
+  if (id.startsWith('voice_') && id.endsWith('_15')) return p.id === 'mandate' ? 'Voter' : 'Nehir';
+  if (id.startsWith('campaign_') || id.startsWith('voice_') || id.startsWith('return_')) {
+    if (p.id === 'mandate' && (id.endsWith('_0') || id.endsWith('_4'))) return 'Duru';
+    return witnesses[p.id];
+  }
+}
+
+const percent = (v:number) => '%' + v.toLocaleString('tr-TR',{maximumFractionDigits:1});
+
+export function Briefing({openCabinet}:{openCabinet:()=>void}) {
+  const {height,width} = useWindowDimensions();
   const { gameState: state, currentEvent: event, makeDecision, advanceTurn } = useGameStore();
-  const compact = height < 740 || (height < 880 && event?.choices.length === 3);
+  const compact = height < 760 || width < 372 || event?.choices.length === 3;
   if (!state) return null;
   const warnings = generateWarnings(state);
+  const guess = calcElectionScore(state);
+  const who = face(state,event?.id);
+  const first = state.campaign?.journal[0];
+  const stakes = mandateGuide(state)?.status === 'possible';
   const { currentYear: year, nextElectionYear: vote, yearsInPower } = state.meta;
   const step = year === vote ? 'BUGÜN SEÇİM VAR' : 'SANDIĞA ' + (vote - year) + ' YIL';
   const story = event?.id.startsWith('voice_');
   const active = state.campaign?.outcome === 'active';
   const pastDecision = story && yearsInPower === 14
     ? state.campaign?.journal.find(row => row.year === year - 4 && row.eventId.endsWith('_11')) : null;
-  return <Page style={compact ? {gap: 8, paddingTop: 8, paddingHorizontal: 12} : {gap: 13, paddingTop: 12}}>
-    <View style={s.row}>
-      {metrics(state).slice(0, 3).map(([name, value]) => (
-        <View key={name} style={[{flex: 1, gap: 3},compact && {flexDirection:'row', alignItems:'center', flexWrap:'wrap'}]} accessible>
-          <Text style={s.small}>{name}</Text>
-          <Text style={[s.tabular, {fontSize: compact ? 15 : 21, color: value < 35 ? c.red : c.paper}]}>{Math.round(value)}</Text>
-          {!compact && <View style={b.track}><View style={[b.track, {backgroundColor: value < 35 ? c.red : c.gold, width: `${value}%`}]} /></View>}
-        </View>
-      ))}
-    </View>
-    <View style={[s.sheet,compact && {padding:12,gap:5}]}>
+  return <Page style={compact ? {gap: 8, paddingTop: 3, paddingHorizontal: 12} : {gap: 13, paddingTop: 7}}>
+    <Pressable testID="poll-shortcut" accessibilityRole="button" accessibilityHint="Oy tahminini ve kabine hamlelerini açar."
+      style={({pressed})=>[s.row,{minHeight:44,gap:6},pressed && s.pressed]} onPress={openCabinet}>
+      <View style={{minWidth:76,gap:2}}>
+        <Text style={[s.small, {fontSize:12}]}>Anket  ›</Text>
+        <Text style={[s.tabular, {fontSize:18, color:guess>=50?c.green:c.red}]}>{percent(guess)}</Text>
+      </View>
+      {metrics(state).slice(0,3).map(([name,value])=>
+        <View key={name} style={{flex:1,gap:2,borderLeftWidth:1,borderColor:c.edge,paddingLeft:6}}>
+          <Text style={[s.small,{fontSize:12}]}>{name}</Text>
+          <Text style={[s.tabular,{fontSize:17,color:value<35?c.red:c.paper}]}>{Math.round(value)}</Text>
+        </View>)}
+    </Pressable>
+    <View style={[s.sheet,{padding:16,gap:8}, compact && {padding:12,gap:6}]}>
       <View style={[s.row, {flexWrap: 'wrap'}]}>
         <Text style={[s.label, {color: c.stamp}]}>{year}  /  {step}</Text>
         <Text style={[s.small, {color: c.charcoal, fontWeight: '600'}]}>{active ? '0' + (yearsInPower + 1) + ' / 05' : 'Dönem ' + state.meta.termNumber}</Text>
       </View>
       <View style={[s.rule, {backgroundColor: c.line}]} />
-      <Text accessibilityRole="header" style={[s.headline, compact && {fontSize:22}]}>{event?.title ?? 'Sakin bir yıl'}</Text>
+      <View style={s.row}>
+        <View style={{flex:1, gap:3}}>
+          <Text accessibilityRole="header" style={[s.headline, compact && {fontSize:21}]}>{event?.title ?? 'Sakin bir yıl'}</Text>
+          {first && yearsInPower === 1 && active && <Text style={[s.small,{color:c.stamp,fontWeight:'600'}]}>Geçen yıl  ·  {first.choice}</Text>}
+        </View>
+        {who && <Portrait who={who} size={compact ? 46 : 63}/>}
+      </View>
       <Text style={[s.lead, compact && {fontSize:16, lineHeight:20}]}>{event?.description ?? 'Bu yıl acil karar bekleyen bir konu yok. Kabineye uğrayabilir veya yılı kapatabilirsin.'}</Text>
     </View>
     {active && <PromiseBar state={state} />}
@@ -98,7 +133,7 @@ export function Briefing() {
     </Text>}
     {!!warnings.length && <Text style={[s.small, {color: c.red}]}>{warnings[0]}</Text>}
     {event ? <>
-      <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  ·  BİRİNİ SEÇ' : story ? (year === vote ? 'CANLI YAYIN' : 'KARAR ANI') : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>
+      <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  /  BİRİNİ SEÇ' : story ? (year === vote ? 'CANLI YAYIN' : 'KARAR ANI') : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>
       {event.choices.map((choice, i) => <Pressable key={choice.id} testID={'choice-' + i}
         accessibilityRole="button" accessibilityHint="Bu kararı uygular ve yılı sonuçlandırır."
         onPress={() => { if (useGameStore.getState().currentEvent === event) makeDecision(i); }}
@@ -108,17 +143,24 @@ export function Briefing() {
           <Text style={{color: c.gold, fontSize: 20}}>→</Text>
         </View>
         {!!choice.description && <Text style={[s.copy,compact && {fontSize:14,lineHeight:18}]}>{choice.description}</Text>}
-        <Outlook state={state} choice={choice} />
+        <Outlook state={state} choice={choice} stakes={stakes} />
       </Pressable>)}
     </> : <Button label="Yılı kapat" onPress={advanceTurn} />}
-    {yearsInPower < 2 && <Text style={s.small}>Her karar bir yılı tamamlar. Önce kabineden ek hamle yapabilirsin.</Text>}
+    {yearsInPower === 0 && <Text style={s.small}>Her karar bir yılı bitirir. Sandıkta en az %50 oy al.</Text>}
   </Page>;
 }
 
+const changeColor = (name:string, delta:number) =>
+  (name === 'Yolsuzluk' ? delta < 0 : delta > 0) ? '#126449' : c.stamp;
+
 export function Edition() {
-  const { gameState: state, turnResult: result, continueTurn, retire, crisisMessage } = useGameStore();
+  const { gameState: state, turnResult: result, continueTurn, retire, crisisMessage, answerPrivate } = useGameStore();
   const [confirmRetire, setConfirmRetire] = React.useState(false);
+  const [expanded, setExpanded] = React.useState(false);
   if (!state || !result) return null;
+  const call = privateMoment(state);
+  const written = call?.reply && privateHistory(state).find(row=>row.year === state.meta.currentYear - 1);
+  const tomorrow = campaignEvent(state);
   const mayRetire = canRetireAsReformer(state);
   const before = result.previousState;
   const p = state.campaign;
@@ -132,23 +174,56 @@ export function Edition() {
   })).filter(m => m.delta).sort((a,b) => Math.abs(b.delta) - Math.abs(a.delta)) : [];
   const win = state.elections.find(e => e.year === year);
   return <View style={s.page}>
-    <Page>
-      <View style={[s.row,{paddingTop: 8}]}>
-        <Text style={s.label}>CUMHUR  /  YIL SONU</Text>
-        <Text style={[s.label, {color: c.paper}]}>{year}</Text>
-      </View>
-      <View style={[s.sheet,{gap: 14}]}>
-        <Text style={[s.label, {color: c.stamp}]}>{entry?.choice || decision?.chosenLabel || 'YILIN BİLANÇOSU'}</Text>
-        <Text style={s.headline} accessibilityRole="header">{entry?.consequence || decision?.title || 'Bir yıl daha geride kaldı.'}</Text>
-        {win && <Text style={s.lead}>Sandık sonucu  ·  %{win.score.toLocaleString('tr-TR')}  ·  {win.won ? 'Yeni dönem' : 'İtiraz sonrası'}</Text>}
+    <Page style={{gap:14, paddingTop:12, paddingBottom:18}}>
+      <View style={[s.sheet,{gap:9,padding:16}]}>
+        <View style={[s.row,{borderBottomColor:c.ink,borderBottomWidth:2,paddingBottom:5}]}>
+          <Text style={[s.headline,{fontSize:27,letterSpacing:-1.1}]}>Cumhur</Text>
+          <Text style={[s.label,{color:c.stamp}]}>YIL SONU  /  {year}</Text>
+        </View>
+        <Text style={{fontSize:14,fontWeight:'700',color:c.stamp}}>{entry?.choice || decision?.chosenLabel || 'Yılın bilançosu'}</Text>
+        <Text style={[s.headline,{fontSize:23}]} accessibilityRole="header">{entry?.consequence || decision?.title || 'Bir yıl daha geride kaldı.'}</Text>
+        {win && <Text style={s.lead}>Sandık sonucu  ·  {percent(win.score)}  ·  {win.won ? 'Yeni dönem' : 'İtiraz sonrası'}</Text>}
         {!!crisisMessage && <Text style={s.lead}>{crisisMessage}</Text>}
-        {changes.map(({name, value, delta}) => <View key={name} style={[s.row,b.line]} accessible>
-          <Text style={[s.copy, {color: c.charcoal, flex: 1}]}>{name}</Text>
-          <Text style={[s.tabular, {color: c.ink, fontSize: 16}]}>{Math.round(value) - delta} → {Math.round(value)}</Text>
-          <Text style={[s.tabular, {textAlign: 'right', minWidth: 38,
-            color: (name === 'Yolsuzluk' ? delta < 0 : delta > 0) ? '#126449' : c.stamp}]}>{signed(delta)}</Text>
-        </View>)}
+        {changes.length > 0 && <Pressable testID="effects-toggle" accessibilityRole="button"
+          accessibilityState={{expanded}} onPress={()=>setExpanded(!expanded)}
+          style={({pressed})=>[b.line,s.touch,{gap:6}, pressed && s.pressed]}>
+          <View style={s.row}>
+            <Text style={[s.label,{color:c.charcoal}]}>NET DEĞİŞİM</Text>
+            <Text style={{fontWeight:'700',color:c.ink}}>{expanded ? 'Kapat  −' : 'Tüm etkiler  +'}</Text>
+          </View>
+          {!expanded && <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>
+            {changes.slice(0,3).map(({name,delta})=><Text key={name} style={[s.tabular,{color:changeColor(name,delta)}]}>{name} {signed(delta)}</Text>)}
+          </View>}
+        </Pressable>}
+        {expanded && <View testID="effects-detail" style={{gap:6}}>
+          {changes.map(({name, value, delta}) => <View key={name} style={[s.row,b.line]} accessible>
+            <Text style={[s.copy,{color:c.charcoal,flex:1}]}>{name}</Text>
+            <Text style={[s.tabular,{color:c.ink,fontSize:16}]}>{Math.round(value) - delta} → {Math.round(value)}</Text>
+            <Text style={[s.tabular,{textAlign:'right',minWidth:38,color:changeColor(name,delta)}]}>{signed(delta)}</Text>
+          </View>)}
+          <Text style={[s.small,{color:c.charcoal}]}>Kararın, yıl içindeki gelişmelerin ve varsa özel yanıtının toplam etkisi.</Text>
+        </View>}
       </View>
+      {call && <View style={[s.panel,{gap:10}]} testID="private-message">
+        <View style={[s.row,{justifyContent:'flex-start'}]}>
+          <Portrait who={call.who} size={46}/>
+          <View style={{flex:1,gap:2}}>
+            <Text style={s.heading}>{call.who}</Text>
+            <Text style={s.small}>{call.role}  ·  Özel mesaj</Text>
+          </View>
+        </View>
+        <Text style={[s.copy,{color:c.paper}]}>{call.text}</Text>
+        {call.reply ? <View style={{gap:9}} testID="private-reply">
+          {!!written && <Text style={[s.link,{alignSelf:'flex-end',color:c.gold}]}>Sen  ·  {written.choice}</Text>}
+          <Text style={[s.copy,{color:c.green}]} accessibilityLiveRegion="polite">{call.reply}</Text>
+        </View> : call.choices.map((option,i)=>
+          <Pressable key={option.id} testID={'private-choice-'+i} accessibilityRole="button"
+            onPress={()=>answerPrivate(call.id,option.id)}
+            style={({pressed})=>[b.answer,pressed && s.pressed]}>
+            <Text style={s.link}>{option.label}</Text>
+            <Text style={[s.small,{color:c.gold}]}>{option.hint}</Text>
+          </Pressable>)}
+      </View>}
       {p && year <= 2028 && <PromiseBar state={state} />}
       {entry?.eventId.startsWith('return_') && <Relationship state={state} />}
       {arc && entry?.eventId.startsWith('voice_') && !arc.debate && <Relationship state={state} />}
@@ -180,6 +255,8 @@ export function Edition() {
           <Text style={[s.small,{color:c.green}]}>Reformlar tuttu. Görevi şimdi devredebilirsin. Devam edersen bu fırsatı kaybedebilirsin.</Text>
           <Button secondary testID="offer-retire" label="Görevi devret" onPress={() => setConfirmRetire(true)}/>
         </>}
+        {call && !call.reply ? <Text style={[s.small,{textAlign:'center'}]}>Devam edersen mesaj yanıtsız kalır.</Text> :
+          tomorrow && <Text style={[s.small,{textAlign:'center'}]}>Sırada  ·  {tomorrow.title}</Text>}
         <Button testID="next-year" label={state.meta.currentYear + ' gündemine geç  →'} onPress={continueTurn}/>
       </>}
     </View>
@@ -188,6 +265,7 @@ export function Edition() {
 
 export function Journal({state}: {state: GameState}) {
   const p = state.campaign;
+  const messages = privateHistory(state);
   return <Page>
     <Text style={s.title}>Karar defteri</Text>
     {p && <PromiseBar state={state} />}
@@ -195,17 +273,28 @@ export function Journal({state}: {state: GameState}) {
     {state.eventHistory.length === 0 && <Text style={s.copy}>İlk kararını verdiğinde sonucu buraya yazılacak.</Text>}
     {[...state.eventHistory].reverse().map((item,i) => {
       const note = p?.journal.find(row => row.year === item.year);
+      const message = messages.find(row=>row.year === item.year);
       return <View key={item.year + '-' + i} style={s.panel}>
         <Text style={s.label}>{item.year}  /  {item.title}</Text>
         <Text style={s.heading}>{item.chosenLabel}</Text>
         {!!note && <Text style={s.copy}>{note.consequence}</Text>}
         {note && note.delta !== 0 && p && <Text style={{color: c.green}}>{signed(note.delta)} {CAMPAIGNS[p.id].unit}</Text>}
+        {message && <View testID={'journal-private-'+item.year} style={{gap:7,borderTopColor:c.edge,borderTopWidth:1,paddingTop:9}}>
+          <View style={[s.row,{justifyContent:'flex-start'}]}>
+            <Portrait who={message.who} size={34}/>
+            <Text style={s.link}>{message.who}  ·  Özel mesaj</Text>
+          </View>
+          <Text style={[s.copy,{color:c.gold}]}>Sen  ·  {message.choice}</Text>
+          <Text style={s.copy}>{message.reply}</Text>
+        </View>}
       </View>;
     })}
   </Page>;
 }
 
 const b = StyleSheet.create({
+  answer: { gap:3, borderWidth:1, borderColor:c.edge, backgroundColor:c.ink, borderRadius:10,
+    paddingHorizontal:12, paddingVertical:9, minHeight:52 },
   track: { height: 3, borderRadius: 2, backgroundColor: c.edge },
   signal: { fontSize: 13, fontWeight: '700' },
   option: { borderWidth: 1, borderColor: c.edge, gap: 6, paddingVertical: 12 },

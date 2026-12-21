@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Portrait } from '../components/StoryArt';
 import { BALANCE } from '../engine/balanceConfig';
 import { rival, secondTerm } from '../engine/secondTerm';
 import { CAMPAIGNS } from '../engine/campaign';
@@ -50,10 +51,15 @@ export default function ElectionScreen() {
                 <Text style={s.year}>{meta.currentYear}</Text>
             </View>
             <View style={s.paper}>
-                <Text style={s.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
-                    {afterVote ? 'Sandıktan değişim çıktı' : 'Seçim gecesi'}
-                </Text>
-                <Text style={s.deck}>{afterVote ? 'Kesin sonuç' : 'Son anket'}  /  {meta.termNumber}. dönem</Text>
+                <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+                    <View style={{flex:1,gap:5}}>
+                        <Text style={s.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
+                            {afterVote ? 'Sandıktan değişim çıktı' : 'Seçim gecesi'}
+                        </Text>
+                        <Text style={s.deck}>{afterVote ? 'Kesin sonuç' : 'Son anket'}  /  {meta.termNumber}. dönem</Text>
+                    </View>
+                    {!!appearance && <Portrait who="Nehir" size={64}/>}
+                </View>
                 <View style={s.poll}>
                     <View style={s.candidate}>
                         <Text style={s.who}>{meta.playerName || 'Sen'}</Text>
@@ -68,6 +74,9 @@ export default function ElectionScreen() {
                     <View style={[s.fill, { width: `${share}%` }]} />
                     <View style={[s.threshold, { left: `${threshold}%` }]} />
                 </View>
+                <Text style={s.who}>{Math.abs(share-threshold) < 0.0001 ? 'Tam seçim eşiğindesin.' :
+                    'Seçim eşiğinin ' + Math.abs(share-threshold).toLocaleString('tr-TR',{maximumFractionDigits:2}) +
+                    ' puan ' + (share >= threshold ? 'üzerindesin.' : 'altındasın.')}</Text>
                 <Text style={s.story}>
                     {afterVote
                         ? 'Muhalefet sonucu kabul etmeni bekliyor. Genelkurmay ise hâlâ telefonun başında.'
