@@ -8,6 +8,7 @@ import { usePremiumStore } from './store/premiumStore';
 import { initIAP, disconnectIAP } from './services/iapService';
 import { requestAfterTerm } from './services/review';
 import { CabinetDesk } from './components/CabinetDesk';
+import { Hall, hasHall } from './screens/Hall';
 import { TabGlyph } from './components/StoryArt';
 import { CAMPAIGNS } from './engine/campaign';
 import MainMenuScreen from './screens/MainMenuScreen';
@@ -35,7 +36,7 @@ const departments = {
   profile: ['Başkanlık', ProfileScreen],
 } as const;
 type Office = keyof typeof departments;
-const tabs = {desk: 'Gündem', cabinet: 'Kabine', journal: 'Defter'};
+const tabs = {desk: 'Gündem', cabinet: 'Kabine', hall: 'Kulis', journal: 'Defter'};
 type Tab = keyof typeof tabs;
 type Route = Tab | Office | 'settings' | 'slots';
 
@@ -60,11 +61,12 @@ function Desk() {
       </Text>
       <Link label="Menü" testID="menu" onPress={() => { if (!saveError) resetGame(); else useGameStore.getState().retrySave(); }}/>
     </View>
-    {route === 'desk' && <Briefing openCabinet={() => go('cabinet')} />}
+    {route === 'desk' && <Briefing openCabinet={() => go('cabinet')} openHall={()=>go('hall')} />}
+    {route === 'hall' && <Hall state={state} back={()=>go('desk')} />}
     {route === 'journal' && <Journal state={state} />}
     {route === 'cabinet' && <CabinetDesk state={state} go={go} />}
     <View style={styles.nav}>
-      {(Object.keys(tabs) as Tab[]).map(id => <Pressable key={id} testID={'tab-' + id}
+      {(Object.keys(tabs) as Tab[]).filter(id=>id!=='hall'||hasHall(state)).map(id => <Pressable key={id} testID={'tab-' + id}
         accessibilityRole="tab" accessibilityState={{selected: route === id}}
         style={({pressed}) => [styles.tab, route === id && styles.on, pressed && s.pressed]} onPress={() => go(id)}>
         <TabGlyph name={id} color={route === id ? c.gold : c.muted} />

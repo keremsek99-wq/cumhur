@@ -11,6 +11,7 @@ import { canRetireAsReformer, generateWarnings } from '../engine/gameLoop';
 import { choiceGuide, mandateGuide } from '../engine/mandateGuide';
 import { privateHistory, privateMoment } from '../engine/privateLife';
 import { NewsPhoto, Portrait, witnesses, type Person } from '../components/StoryArt';
+import { Invitation, SarpQuote } from './Hall';
 import { CATEGORY_TR, METRIC_TR } from '../components/theme';
 import { Button, Page, c, s, metrics, signed, PromiseBar } from '../components/Print';
 
@@ -82,11 +83,11 @@ function face(state: GameState, id?: string): Person | undefined {
 
 const percent = (v:number) => '%' + v.toLocaleString('tr-TR',{maximumFractionDigits:1});
 
-export function Briefing({openCabinet}:{openCabinet:()=>void}) {
+export function Briefing({openCabinet,openHall}:{openCabinet:()=>void;openHall:()=>void}) {
   const {height,width} = useWindowDimensions();
   const { gameState: state, currentEvent: event, makeDecision, advanceTurn } = useGameStore();
   const tiny = height <= 610;
-  const compact = height < 760 || width < 372 || event?.choices.length === 3;
+  const compact = height < 760 || width < 372 || (event?.choices.length ?? 0) >= 3;
   if (!state) return null;
   const warnings = generateWarnings(state);
   const guess = calcElectionScore(state);
@@ -97,6 +98,13 @@ export function Briefing({openCabinet}:{openCabinet:()=>void}) {
   const step = year === vote ? 'BUGÜN SEÇİM VAR' : 'SANDIĞA ' + (vote - year) + ' YIL';
   const story = event?.id.startsWith('voice_');
   const active = state.campaign?.outcome === 'active';
+  // Let a new debate option appear above the fold. Retain the event indices
+  // when dispatching so a restored choice cannot silently switch identity.
+  const options = (event?.choices ?? []).map((choice,i)=>({choice,i}));
+  if (story && vote === year) {
+    const order = (id:string) => id.startsWith('backstage_') ? 0 : id === 'mic' ? 1 : 2;
+    options.sort((a,b)=>order(a.choice.id)-order(b.choice.id));
+  }
   const pastDecision = story && yearsInPower === 14
     ? state.campaign?.journal.find(row => row.year === year - 4 && row.eventId.endsWith('_11')) : null;
   return <Page style={tiny ? {gap:6,paddingTop:0,paddingHorizontal:10} : compact ? {gap: 8, paddingTop: 3, paddingHorizontal: 12} : {gap: 13, paddingTop: 7}}>
@@ -127,6 +135,7 @@ export function Briefing({openCabinet}:{openCabinet:()=>void}) {
       </View>
       <Text style={[s.lead, compact && {fontSize:16, lineHeight:20},tiny && {fontSize:15,lineHeight:18}]}>{event?.description ?? 'Bu yıl acil karar bekleyen bir konu yok. Kabineye uğrayabilir veya yılı kapatabilirsin.'}</Text>
     </View>
+    {!active && <Invitation state={state} open={openHall}/>}
     {active && <PromiseBar state={state} compact={tiny}/>}
     {story && yearsInPower <= 9 && <Relationship state={state} />}
     {pastDecision && <Text testID="previous-policy" style={[s.copy, {color:c.gold}]}>
@@ -135,10 +144,11 @@ export function Briefing({openCabinet}:{openCabinet:()=>void}) {
     {!!warnings.length && <Text style={[s.small, {color: c.red}]}>{warnings[0]}</Text>}
     {event ? <>
       {!tiny && <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  /  BİRİNİ SEÇ' : story ? (year === vote ? 'CANLI YAYIN' : 'KARAR ANI') : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>}
-      {event.choices.map((choice, i) => <Pressable key={choice.id} testID={'choice-' + i}
+      {options.map(({choice,i}) => <Pressable key={choice.id} testID={'choice-' + i}
         accessibilityRole="button" accessibilityHint="Bu kararı uygular ve yılı sonuçlandırır."
         onPress={() => { if (useGameStore.getState().currentEvent === event) makeDecision(i); }}
-        style={({pressed}) => [s.panel, b.option, choice.id === 'mic' && {borderColor:c.green}, compact && {padding:10,paddingVertical:8,gap:3}, tiny && {paddingVertical:6,gap:2}, pressed && s.pressed]}>
+        style={({pressed}) => [s.panel, b.option, choice.id.startsWith('backstage_') && {borderColor:c.gold,backgroundColor:'#302B25'},choice.id === 'mic' && {borderColor:c.green}, compact && {padding:10,paddingVertical:8,gap:3}, tiny && {paddingVertical:6,gap:2}, pressed && s.pressed]}>
+        {choice.id.startsWith('backstage_') && <Text testID="debate-extra" style={s.label}>KULİS  /  {choice.id.slice(10).toLocaleUpperCase('tr-TR')}</Text>}
         <View style={s.row}>
           <Text style={[s.heading, {flex: 1}]}>{choice.label}</Text>
           <Text style={{color: c.gold, fontSize: 20}}>→</Text>
@@ -294,6 +304,7 @@ export function Edition() {
       {p && state.meta.yearsInPower <= 5 && <PromiseBar state={state} />}
       {win && state.meta.yearsInPower === 5 && <TermReview state={state}/>}
       {before && !win && <PollShift before={before} state={state}/>}
+      {!win && entry?.eventId.startsWith('voice_') && <SarpQuote state={state} year={year}/>}
       {entry?.eventId.startsWith('return_') && <Relationship state={state} />}
       {arc && entry?.eventId.startsWith('voice_') && !arc.debate && <Relationship state={state} />}
       {arc?.legacy && year === arc.start + 5 && <View style={s.panel} testID="story-legacy">
@@ -309,6 +320,7 @@ export function Edition() {
           return <Text key={i} style={s.copy}>{source && source.year + ' · ' + source.chosenLabel + ' — '}{effect.reason}</Text>;
         })}
       </View>}
+      {!!win && p && [5,10].includes(state.meta.yearsInPower) && <Text style={[s.small,{color:c.gold}]}>Yeni dönem  ·  Kulis’te üç görüşme teklifi var.</Text>}
       {win && <Text style={s.copy}>Bir sonraki seçim {state.meta.nextElectionYear} yılında. {arc && year === arc.start + 3 ? arc.name + ' yayından sonra seni görmek istiyor.' : ''}</Text>}
       {result.warnings.map((warning, i) => <Text key={i} style={[s.copy, {color: c.red}]}>{warning}</Text>)}
     </Page>
@@ -341,11 +353,15 @@ export function Journal({state}: {state: GameState}) {
     {[...state.eventHistory].reverse().map((item,i) => {
       const note = p?.journal.find(row => row.year === item.year);
       const message = messages.find(row=>row.year === item.year);
+      const visit = state.backstage?.find(row=>row.year===item.year);
       return <View key={item.year + '-' + i} style={s.panel}>
         <Text style={s.label}>{item.year}  /  {item.title}</Text>
         <Text style={s.heading}>{item.chosenLabel}</Text>
         {!!note && <Text style={s.copy}>{note.consequence}</Text>}
         {note && note.delta !== 0 && p && <Text style={{color: c.green}}>{signed(note.delta)} {CAMPAIGNS[p.id].unit}</Text>}
+        {visit && <View style={[s.row,{justifyContent:'flex-start'}]} testID={'journal-visit-'+item.year}>
+          <Portrait who={visit.person} size={32}/><Text style={[s.link,{flex:1,color:c.gold}]}>Kulis  ·  {visit.person === 'Nehir' ? 'Nehir Sarp' : visit.person}</Text>
+        </View>}
         {message && <View testID={'journal-private-'+item.year} style={{gap:7,borderTopColor:c.edge,borderTopWidth:1,paddingTop:9}}>
           <View style={[s.row,{justifyContent:'flex-start'}]}>
             <Portrait who={message.who} size={34}/>

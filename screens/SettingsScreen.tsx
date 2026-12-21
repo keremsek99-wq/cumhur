@@ -37,6 +37,7 @@ export default function SettingsScreen() {
       <Text style={s.copy}>Her yıl bir karar ver. Öncesinde kabinede en fazla üç hamle puanı harcayabilirsin. Kullanılmayan puanlar devretmez.</Text>
       <Text style={s.copy}>“Hedef kaçacak” uyarısı, o imzadan sonra kalan yıllarda sözünü tutamayacağın anlamına gelir. Yine de %50 oyla kazanabilirsin.</Text>
       <Text style={s.copy}>Yıl sonundaki özel mesajları yanıtlamak isteğe bağlı. Yanıtların sonraki konuşmaları ve dengeleri değiştirir. Karar defterinden tekrar okuyabilirsin.</Text>
+      <Text style={s.copy}>İlk seçimi geçince Kulis açılır. İkinci ve üçüncü dönemlerde seçim yılından önce bir kişiyle görüşebilirsin. Görüşme bir hamle puanı tutar ve canlı yayında ek bir yanıt açar.</Text>
       <Text style={s.copy}>Oklar beklenen yönü gösterir. Ekonominin durumu, zorluk ve diğer kararların sonucu değiştirebilir. Yolsuzluk düştükçe işin kolaylaşır.</Text>
       <Text style={s.copy}>Sandıkta en az %50 oy al. Seçim sözünü tutmak desteğini artırır. Bir hedefi tutturup diğerini kaçırabilirsin.</Text>
       <Text style={s.copy}>İlk sözünü tutarsan 1 güven kazanırsın. 8. ve 9. yıllarda iki fırsat daha var. 2 güvenle canlı yayındaki üçüncü seçeneği açarsın. Rakibinin oy oranına etkisini Kabine’de gör.</Text>

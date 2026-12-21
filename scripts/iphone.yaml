@@ -1,5 +1,5 @@
 appId: com.cumhur.game
-name: Decision, persistence and second year
+name: First mandate, private reply, election and a protected meeting
 ---
 - launchApp
 - extendedWaitUntil:
@@ -48,3 +48,45 @@ name: Decision, persistence and second year
 - assertVisible:
     id: "private-reply"
 - takeScreenshot: message-resumed
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "choice-1"
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "choice-0"
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "choice-0"
+- tapOn:
+    id: "fair-vote"
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "tab-hall"
+- assertVisible:
+    id: "meet-Nehir"
+- takeScreenshot: offers
+- tapOn:
+    id: "meet-Ece"
+- scrollUntilVisible:
+    element:
+      id: "confirm-meeting"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "confirm-meeting"
+- assertVisible:
+    id: "booked-Ece"
+- takeScreenshot: meeting
+- stopApp
+- launchApp
+- tapOn:
+    id: "resume"
+- tapOn:
+    id: "tab-hall"
+- assertVisible:
+    id: "booked-Ece"
+- takeScreenshot: meeting-restored

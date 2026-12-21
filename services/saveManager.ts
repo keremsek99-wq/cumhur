@@ -4,6 +4,7 @@ import { createInitialState } from '../engine/initialState';
 import { Difficulty, type CrisisType, type GameEvent, type GameState, type TurnResult } from '../engine/types';
 import { calcElectionScore } from '../engine/electionEngine';
 import { privateHistory, privateMoment, privateSummary } from '../engine/privateLife';
+import { validBackstage } from '../engine/backstage';
 import { secondTerm } from '../engine/secondTerm';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 
@@ -114,10 +115,11 @@ export function isPlayable(value: unknown): value is GameState {
             && Number.isFinite(s.campaign.progress) && ['active', 'kept', 'broken'].includes(s.campaign.outcome)
             && Array.isArray(s.campaign.journal) && s.campaign.journal.every(entry =>
                 !!entry && Number.isInteger(entry.year) && typeof entry.choiceId === 'string'
-                && typeof entry.title === 'string' && typeof entry.consequence === 'string')));
+                && typeof entry.title === 'string' && typeof entry.consequence === 'string')))
+        && validBackstage(s);
 }
 
-function validResume(r: ResumeContext, s: GameState): boolean {
+export function validResume(r: ResumeContext, s: GameState): boolean {
     if (!Array.isArray(r.warnings) || !r.warnings.every(w => typeof w === 'string')) return false;
     if (r.message !== null && typeof r.message !== 'string') return false;
     if (r.previousState && !isPlayable(r.previousState)) return false;
@@ -284,7 +286,11 @@ export function saveToSlot(slotId: number, state: SavedGame, label?: string): Pr
 }
 
 export function saveGame(state: GameState, resume?: ResumeContext) {
-    if (resume) contexts.set(state, resume);
+    if (resume) {
+        // A rejected autosave must not poison a later manual save of this state.
+        if (!validResume(resume, state)) return Promise.resolve(false);
+        contexts.set(state, resume);
+    }
     return saveToSlot(0, state);
 }
 
@@ -386,7 +392,7 @@ export const getHonors = () => ordered(readHonors, []);
 // A storage failure leaves the active checkpoint intact. Retrying is idempotent.
 export function archiveGame(s: GameState, score: number): Promise<boolean> {
     return ordered(async () => {
-        if (!s.meta.gameOver || !s.meta.endingType) return false;
+        if (!s.meta.gameOver || !s.meta.endingType || !validBackstage(s)) return false;
         const { saveId, playerName, partyId, difficulty, currentYear: year,
             yearsInPower, termNumber, endingType, endingReason } = s.meta;
         // A replay from a manual slot may reach a different ending.

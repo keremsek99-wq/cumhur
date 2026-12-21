@@ -232,6 +232,75 @@ const assert = require('node:assert/strict');
     await tap('choice-0');
     await words('Nehir Sarp').waitFor();
     console.log('PASS: fifteen decisions, trust, live debate, rival ballot, two relaunches, legacy');
+    // Play both optional meetings with the real year progression and a cold restart.
+    const hall = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    hall.on('pageerror',e=>issues.push(e.message));
+    hall.setDefaultTimeout(7500);
+    await hall.addInitScript(()=>{ Math.random=()=>0.999; });
+    await hall.goto('http://127.0.0.1:8765');
+    const field = id=>hall.getByTestId(id);
+    const play = id=>field(id).click();
+    const capture = async name=>{
+      await loadArt(hall);
+      assert(await hall.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' horizontal overflow');
+      await hall.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:88});
+    };
+    await play('scenarios');
+    for(const label of ['Rahat','Halkın Sesi']) await hall.getByText(label,{exact:true}).click();
+    await play('start-custom');
+    assert.equal(await field('tab-hall').count(),0);
+    for(let year=1;year<=15;year++){
+      if(year===6 || year===11){
+        const face=year===6?'Ece':'Nehir';
+        if(year===6) await capture('invite');
+        await play('hall-invite');
+        await field('meet-Nehir').waitFor();
+        if(year===6) await capture('hall');
+        await play('meet-Orhan');
+        await play('offers');
+        await field('hall-points').filter({hasText:/3.3 hamle/}).waitFor();
+        await play('meet-'+face);
+        await field('confirm-meeting').waitFor();
+        await capture('offer-'+face);
+        await play('confirm-meeting');
+        await field('booked-'+face).getByText(/2.3 hamle/).waitFor();
+        assert.equal(await field('confirm-meeting').count(),0);
+        await hall.reload();
+        await play('resume');
+        await play('tab-hall');
+        await field('booked-'+face).getByText(/2.3 hamle/).waitFor();
+        if(year===6) await capture('booked');
+        await play('hall-desk');
+      }
+      if(year===7){
+        await play('tab-journal');
+        await field('journal-visit-2029').waitFor();
+        await play('tab-desk');
+      }
+      if(year===10||year===15){
+        const face=year===10?'ECE':'NEHİR';
+        await field('debate-extra').filter({hasText:face}).waitFor();
+        await capture(year===10?'special':'special-rematch');
+        await hall.reload();
+        await play('resume');
+        await field('debate-extra').filter({hasText:face}).waitFor();
+        await play('debate-extra');
+        await field('rival-air').waitFor();
+        if(year===10) await capture('answer');
+      } else {
+        await play('choice-'+([2,4,8].includes(year)?1:0));
+      }
+      if(year%5===0) await play('fair-vote');
+      if(year===2) await play('private-choice-0');
+      if(year===4) await play('private-choice-1');
+      if(year===8){
+        await field('rival-note').waitFor();
+        await capture('rival');
+      }
+      if(year<15) await play('next-year');
+    }
+    await hall.getByText(/gündemine geç|Sonucu kabul et|Ana menü/i).first().waitFor();
+    console.log('PASS: two meetings, cancel, AP, relaunches, journal entry, both debate options and Sarp responses');
     // A well-run government can finish voluntarily, even after a reload.
     const reform = await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true});
     reform.setDefaultTimeout(6500);

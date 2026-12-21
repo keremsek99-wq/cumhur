@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { archiveGame, isPlayable, saveGame, type ResumeContext, type SavedGame } from '../services/saveManager';
+import { archiveGame, isPlayable, saveGame, validResume, type ResumeContext, type SavedGame } from '../services/saveManager';
 import { playSfx } from '../services/soundManager';
 import { hapticDecision, hapticDanger, hapticWarning } from '../services/hapticManager';
 import {
@@ -20,6 +20,7 @@ import { processHiddenEffectQueue, rollAssassinationAttempt } from '../engine/hi
 import { BALANCE } from '../engine/balanceConfig';
 import { campaignEvent, initializeCampaign, recordDecision, type CampaignId } from '../engine/campaign';
 import { applyPrivateAnswer } from '../engine/privateLife';
+import { applyMeeting, type BackstagePerson } from '../engine/backstage';
 import { EVENT_POOL } from '../events';
 import { usePremiumStore } from './premiumStore';
 
@@ -58,6 +59,7 @@ interface GameStore {
     advanceTurn: () => void;
     makeDecision: (choiceIndex: number) => void;
     answerPrivate: (momentId: string, choiceId: string) => void;
+    meetBackstage: (person: BackstagePerson) => void;
     retire: () => void;
     continueTurn: () => void;
     resetGame: () => void;
@@ -301,6 +303,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
         hapticDecision();
     },
 
+    meetBackstage: person => {
+        // Read live state, even if two different buttons were tapped in one frame.
+        // The engine owns both eligibility and the single AP debit.
+        const store = get();
+        if (!store.gameState || !canAct(store)) return;
+        const next = applyMeeting(store.gameState, person);
+        if (next === store.gameState) return;
+        set({ gameState: next });
+        hapticDecision();
+    },
+
     runPlayerElection: (useFraud: boolean) => {
         const { pendingElection, phase, crisisMessage, preDecision } = get();
         if (!pendingElection || phase !== 'election' || crisisMessage) return;
@@ -402,7 +415,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     },
 
     loadSavedGame: (saved: SavedGame) => {
-        if (!isPlayable(saved)) return;
+        if (!isPlayable(saved) || (saved.resume && !validResume(saved.resume, saved))) return;
         const { resume, ...state } = saved;
         // A bare v2 checkpoint already ran this year's economy. Select one
         // pending decision without applying growth, inflation or AP a second time.

@@ -1,3 +1,4 @@
+import { backstageChoice } from './backstage';
 import { EventCategory, type EventChoice, type GameEvent, type GameState } from './types';
 import type { CampaignId, CampaignProgress } from './campaign';
 
@@ -299,6 +300,11 @@ export function continuationEvent(state: GameState): GameEvent | null {
         : step === 12 ? closing(p.id, arc)
         : reunion(p.id, arc);
     const [title, description, ...choices] = chapter;
+    // Existing indices (including the trust-gated microphone) must never move.
+    if (election) {
+        const extra = backstageChoice(state, step === 10 ? 2 : 3);
+        if (extra) choices.push(extra);
+    }
     return {
         id: key(p.id, step), title, description, choices, severity: 2, maxOccurrences: 1,
         category: election ? EventCategory.ElectionSeason : EventCategory.Opportunity,

@@ -18,11 +18,16 @@ export function Portrait({who, size = 52}: {who: Person; size?: number}) {
   </View>;
 }
 
-export function TabGlyph({name,color}:{name:'desk'|'cabinet'|'journal';color:string}) {
+export function TabGlyph({name,color}:{name:'desk'|'cabinet'|'journal'|'hall';color:string}) {
   const rule = {height:1.6,backgroundColor:color};
   const border = {borderColor:color,borderWidth:1.6,borderRadius:2};
   return <View style={{height:17,width:21,justifyContent:'center'}} accessible={false}>
-    {name==='desk' ? <View style={[border,{height:16,padding:2.5,gap:2}]}>
+    {name==='hall' ? <View style={{flexDirection:'row',gap:1,alignItems:'flex-end'}}>
+      {[0,1].map(i=><View key={i} style={{alignItems:'center',gap:1.5}}>
+        <View style={[border,{width:7,height:7,borderRadius:4}]}/>
+        <View style={[border,{width:10,height:7,borderTopLeftRadius:5,borderTopRightRadius:5}]}/>
+      </View>)}
+    </View> : name==='desk' ? <View style={[border,{height:16,padding:2.5,gap:2}]}>
       <View style={rule}/>
       <View style={{flex:1,flexDirection:'row',gap:2}}>
         <View style={{width:5,backgroundColor:color}}/>
@@ -51,11 +56,25 @@ const yearPhotos: Record<string, number> = {
 
 export function NewsPhoto({event,choice}:{event:string;choice:string}) {
   const index = yearPhotos[event + '/' + choice];
-  if (index === undefined) return null;
+  if (index !== undefined) return <StoryPanel index={index} testID={'news-photo-'+choice}/>;
+  if (!event.startsWith('voice_')) return null;
+  const [, file, year] = event.split('_');
+  if (year === '10' || year === '15') return <HallArt scene={year === '10' ? 'studio' : 'ballot'}/>;
+  if (year !== '8' || (file !== 'mandate' && file !== 'blackout' && file !== 'press')) return null;
+  return <HallArt scene={file}/>;
+}
+
+const hallScenes = {Ece:0,Orhan:1,Nehir:2,mandate:3,blackout:4,press:5,studio:6,ballot:7,phone:8};
+export function HallArt({scene}:{scene:keyof typeof hallScenes}) {
+  return <StoryPanel index={hallScenes[scene]} hall testID={'scene-'+scene}/>;
+}
+
+function StoryPanel({index,hall=false,testID}:{index:number;hall?:boolean;testID:string}) {
   const x = index % 3, y = Math.floor(index/3);
-  return <View accessible={false} testID={'news-photo-'+choice}
-    style={{width:'100%',aspectRatio:2,overflow:'hidden',borderRadius:3}}>
-    <Image source={require('../assets/editions.jpg')} accessible={false} fadeDuration={0} resizeMode="stretch"
+  return <View accessible={false} testID={testID}
+    style={{width:'100%',aspectRatio:2,overflow:'hidden',borderRadius:4}}>
+    <Image source={hall ? require('../assets/hall.jpg') : require('../assets/editions.jpg')}
+      accessible={false} fadeDuration={0} resizeMode="stretch"
       style={{position:'absolute',width:'306%',height:'306%',left:`${-1-x*102}%`,top:`${-1-y*102}%`}}/>
   </View>;
 }

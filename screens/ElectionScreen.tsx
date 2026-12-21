@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Portrait } from '../components/StoryArt';
+import { rivalReply } from '../engine/rivalReply';
 import { BALANCE } from '../engine/balanceConfig';
 import { rival, secondTerm } from '../engine/secondTerm';
 import { CAMPAIGNS } from '../engine/campaign';
@@ -26,6 +27,7 @@ export default function ElectionScreen() {
     const arc = secondTerm(campaign);
     const appearance = arc && ((arc.debate && meta.currentYear === arc.start + 3) || (arc.later && meta.currentYear === arc.start + 8));
     const exchange = appearance && campaign?.journal.find(e => e.year === meta.currentYear);
+    const reaction = exchange && rivalReply(state, meta.currentYear);
     const afterVote = crisisMessage !== null;
     const recent = elections[elections.length - 1];
     const share = afterVote ? recent?.score ?? electionScore : electionScore;
@@ -87,6 +89,7 @@ export default function ElectionScreen() {
                         <Text style={s.who}>{exchange.choice}</Text>
                         <Text style={s.deck}>Rakibin etkisi  −{rivalPressure(state)} puan  ·  Hesaba dahil</Text>
                         <Text style={s.deck}>{exchange.consequence}</Text>
+                        {!!reaction && <Text testID="rival-air" style={[s.story,{fontStyle:'italic'}]}>Sarp  ·  “{reaction.quote}”</Text>}
                     </View>
                 )}
                 {campaign && meta.termNumber === 1 && campaign.outcome !== 'active' && (
@@ -96,7 +99,7 @@ export default function ElectionScreen() {
                     </View>
                 )}
             </View>
-            <Pressable accessibilityRole="button" onPress={ballot}
+            <Pressable testID={afterVote?'accept-loss':'fair-vote'} accessibilityRole="button" onPress={ballot}
                 style={({ pressed }) => [s.primary, pressed && s.pressed]}>
                 <Text style={s.primaryText}>{afterVote ? 'Sonucu kabul et' : 'Adil seçime git'}</Text>
                 <Text style={s.sub}>{afterVote ? 'Görevi devredersin, oyun biter.' : 'Sandıkları müdahale etmeden aç.'}</Text>
