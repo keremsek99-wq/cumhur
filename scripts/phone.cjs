@@ -143,6 +143,33 @@ const assert = require('node:assert/strict');
     await tap('choice-0');
     await words('Nehir Sarp').waitFor();
     console.log('PASS: fifteen decisions, trust, live debate, rival ballot, two relaunches, legacy');
+    // A well-run government can finish voluntarily, even after a reload.
+    const reform = await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true});
+    reform.setDefaultTimeout(6500);
+    reform.on('pageerror',e=>issues.push(e.message));
+    await reform.addInitScript(()=>{ Math.random=()=>0.999; });
+    await reform.goto('http://127.0.0.1:8765');
+    const action = id => reform.getByTestId(id).click();
+    await action('scenarios');
+    for(const label of ['Rahat','Halkın Sesi']) await reform.getByText(label,{exact:true}).click();
+    await action('start-custom');
+    for(let year=1;year<=12;year++) {
+      await action('choice-'+(year===10 ? 2 : year===8 ? 1 : 0));
+      if(year===5 || year===10) await reform.getByText('Adil seçime git',{exact:true}).click();
+      if(year!==12) await action('next-year');
+    }
+    await action('offer-retire');
+    await action('cancel-retire');
+    await reform.getByTestId('next-year').waitFor();
+    await reform.reload();
+    await action('resume');
+    await reform.getByTestId('offer-retire').waitFor();
+    assert(await reform.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth));
+    await reform.screenshot({path:'.qa/reform.jpg',type:'jpeg',quality:82});
+    await action('offer-retire');
+    await action('confirm-retire');
+    await reform.getByText('Reformlar kalıcı oldu',{exact:true}).waitFor();
+    console.log('PASS: optional reform ending, cancel, reload, confirm at 320px');
     // Open the downloadable copy without a server, including its packaged cover.
     const preview = await browser.newPage({viewport:{width:1280,height:800}});
     preview.setDefaultTimeout(8000);

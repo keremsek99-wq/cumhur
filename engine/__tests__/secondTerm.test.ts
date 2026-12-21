@@ -1,7 +1,7 @@
 import { type CampaignId, campaignEvent, initializeCampaign, recordDecision } from '../campaign';
 import { createInitialState } from '../initialState';
 import { applyDecision, selectEvent } from '../eventEngine';
-import { executeTurnEnd, executeTurnStart, finalizeTurnEnd } from '../gameLoop';
+import { canRetireAsReformer, retireAsReformer, executeTurnEnd, executeTurnStart, finalizeTurnEnd } from '../gameLoop';
 import { runElection, rivalPressure, calcElectionScore } from '../electionEngine';
 import { continuationEvent, secondTerm } from '../secondTerm';
 import { EndingType, type GameEvent, type GameState } from '../types';
@@ -110,20 +110,35 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
         expect(selectEvent(old, EVENT_POOL)).toBeNull();
     });
 
-    test('only optional victory waits for the end of an ongoing story', () => {
+    test('retirement is voluntary until the rematch and never blocks a loss', () => {
         let state = step(step(step(setup(id, true))));
-        for (let year = 10; year <= 12; year++) {
+        for (let year = 10; year <= 15; year++) {
             const candidate = decide(state, continuationEvent(state)!, 0);
             candidate.economy.score = 85;
             candidate.political.stability = 85;
             candidate.political.corruption = 5;
-            if (year === 10) {
+            if (year === 10 || year === 15) {
                 expect(finalizeTurnEnd(candidate, EndingType.PeacefulTransfer).ending).toBe(EndingType.PeacefulTransfer);
                 candidate.meta.termNumber++;
                 candidate.meta.nextElectionYear += 5;
             }
             const result = finalizeTurnEnd(candidate);
-            expect(result.ending).toBe(year === 12 ? EndingType.TheReformer : null);
+            expect(result.ending).toBe(year === 15 ? EndingType.TheReformer : null);
+            const canStop = year >= 12 && year <= 14;
+            expect(canRetireAsReformer(result.state)).toBe(canStop);
+            const retired = retireAsReformer(result.state);
+            if (canStop) {
+                expect(retired?.meta.endingType).toBe(EndingType.TheReformer);
+                expect(retired?.meta.yearsInPower).toBe(year);
+                expect(retired?.meta.currentYear).toBe(candidate.meta.currentYear);
+                expect(retired?.history).toEqual(result.state.history);
+                expect(retireAsReformer(retired!)).toBeNull();
+                expect(result.state.meta.gameOver).toBe(false);
+                expect(finalizeTurnEnd(candidate, EndingType.MilitaryCoup).ending).toBe(EndingType.MilitaryCoup);
+                const ineligible = structuredClone(result.state);
+                ineligible.history.corruptionHistory.push(70);
+                expect(retireAsReformer(ineligible)).toBeNull();
+            } else expect(retired).toBeNull();
             state = result.state;
         }
     });
@@ -181,11 +196,12 @@ test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full 
         return seed / 4294967296;
     };
     jest.spyOn(Math, 'random').mockImplementation(random);
-    const counts = { starts: 0, firstWon: 0, debated: 0, secondWon: 0, legacy: 0, rematch: 0, thirdWon: 0, crisis: 0 };
+    const counts = { starts: 0, firstWon: 0, debated: 0, secondWon: 0, legacy: 0, retirementAvailable: 0, rematch: 0, thirdWon: 0, crisis: 0 };
     const endings = new Set<string>();
     const news = new Set<string>();
     const openingSizes = [2,2,3,2,3];
     for (let run = 0; run < 144; run++) {
+        let offered = false;
         let cursor = run % 72;
         let input = initializeCampaign(createInitialState(), id);
         counts.starts++;
@@ -209,6 +225,10 @@ test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full 
                 endings.add(label);
             }
             const outcome = executeTurnEnd(decided);
+            if (!offered && canRetireAsReformer(outcome.state)) {
+                counts.retirementAvailable++;
+                offered = true;
+            }
             if (outcome.coupAttempted || outcome.revolutionAttempted || outcome.assassinationAttempted) counts.crisis++;
             if (outcome.electionResult?.won) {
                 if (n === 5) counts.firstWon++;
@@ -223,6 +243,7 @@ test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full 
     expect(news.size).toBeGreaterThan(1);
     expect(counts.secondWon).toBeGreaterThan(0);
     expect(counts.secondWon).toBeLessThan(counts.debated);
-    expect(counts.rematch).toBeGreaterThan(0);
+    expect(counts.rematch).toBeGreaterThan(counts.legacy / 2);
+    expect(counts.retirementAvailable).toBeGreaterThan(0);
     expect(endings.size).toBe(4);
 }, 30000);

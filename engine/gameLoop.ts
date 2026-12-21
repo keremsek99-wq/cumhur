@@ -331,6 +331,38 @@ function applyMetricInteractionDrift(state: GameState): GameState {
 
 // ── Check Positive Endings ───────────────
 
+function reformStats(economy: number, stability: number, corruption: number): boolean {
+    return economy > CONSTS.reformerMinEconomy && stability > CONSTS.reformerMinStability &&
+        corruption < CONSTS.reformerMaxCorruption;
+}
+
+function awaitingRematch(state: GameState, completed: number, year: number): boolean {
+    if (completed < 12 || completed > 14) return false;
+    const arc = secondTerm(state.campaign);
+    return !!arc?.legacy && year === arc.start + completed - 7 &&
+        state.meta.nextElectionYear === arc.start + 8 && state.meta.termNumber >= 3;
+}
+
+// Offer the choice on the newspaper only. Read the same recorded end-of-year
+// figures as the automatic ending, before between-year drift. No new save flag.
+export function canRetireAsReformer(state: GameState): boolean {
+    const { yearsInPower, currentYear, gameOver } = state.meta;
+    if (gameOver || !awaitingRematch(state, yearsInPower, currentYear - 1)) return false;
+    const h = state.history;
+    const last = (values: number[]) => values[values.length - 1];
+    return reformStats(last(h.economyHistory), last(h.stabilityHistory), last(h.corruptionHistory));
+}
+
+// The newspaper already recorded this year. finishGame would count it twice.
+export function retireAsReformer(state: GameState): GameState | null {
+    if (!canRetireAsReformer(state)) return null;
+    const result = structuredClone(state);
+    result.meta.currentYear -= 1;
+    result.meta.gameOver = true;
+    result.meta.endingType = EndingType.TheReformer;
+    return result;
+}
+
 function checkPositiveEndings(state: GameState): EndingType | null {
     // Keep the debate's two promised follow-ups playable. Defeat and collapse
     // are resolved before this optional victory check and are never deferred.
@@ -342,9 +374,8 @@ function checkPositiveEndings(state: GameState): EndingType | null {
     if (
         state.meta.yearsInPower + 1 >= CONSTS.reformerMinTerms * CONSTS.electionInterval &&
         state.meta.termNumber >= CONSTS.reformerMinTerms &&
-        state.political.corruption < CONSTS.reformerMaxCorruption &&
-        state.economy.score > CONSTS.reformerMinEconomy &&
-        state.political.stability > CONSTS.reformerMinStability
+        !awaitingRematch(state, state.meta.yearsInPower + 1, state.meta.currentYear) &&
+        reformStats(state.economy.score, state.political.stability, state.political.corruption)
     ) {
         return EndingType.TheReformer;
     }

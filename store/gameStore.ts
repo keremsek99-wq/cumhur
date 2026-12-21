@@ -9,7 +9,7 @@ import {
 import { createInitialState } from '../engine/initialState';
 import {
     executeTurnStart, executeDecision, calcFinalScore, checkPendingElection, buildCrisisData,
-    resolveCrisis, resolveElectionContest, finalizeTurnEnd, finishGame,
+    resolveCrisis, resolveElectionContest, finalizeTurnEnd, finishGame, retireAsReformer,
 } from '../engine/gameLoop';
 import { runElection } from '../engine/electionEngine';
 import { applyLetterReplyEffects } from '../engine/letterEngine';
@@ -56,6 +56,7 @@ interface GameStore {
     ) => void;
     advanceTurn: () => void;
     makeDecision: (choiceIndex: number) => void;
+    retire: () => void;
     continueTurn: () => void;
     resetGame: () => void;
     loadSavedGame: (state: SavedGame) => void;
@@ -355,6 +356,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
             revolutionAttempted: pendingCrisis.type === 'revolution',
             assassinationAttempted: pendingCrisis.type === 'assassination',
         }));
+    },
+
+    retire: () => {
+        const { gameState, phase } = get();
+        if (phase !== 'result' || !gameState) return;
+        const ending = retireAsReformer(gameState);
+        if (ending) set(endGame(ending, EndingType.TheReformer));
     },
 
     continueTurn: () => {

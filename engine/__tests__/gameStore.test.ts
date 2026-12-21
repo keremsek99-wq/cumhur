@@ -215,7 +215,8 @@ it('keeps playable data when saving or archiving fails, and lets the player retr
     expect((await getGameHistory())[0].finalScore).toBe(get().finalScore);
 });
 
-it.each([true, false])('restores the debate and archives the legacy (early reform ending %s)', async (reform) => {
+it.each(['retire', 'rematch', 'not-eligible'])('restores the debate and archives the legacy (%s)', async (route) => {
+    const reform = route !== 'not-eligible';
     get().startNewGame(Difficulty.Easy, 'Ada', 'populist', [], 'mandate');
     for (let year = 1; year <= 12; year++) {
         expect(get().phase).toBe('event');
@@ -241,16 +242,33 @@ it.each([true, false])('restores the debate and archives the legacy (early refor
             get().runPlayerElection(false);
         }
         expect(get().gameState?.campaign?.journal).toHaveLength(year);
-        if (year === 12 && reform) {
-            expect(get().phase).toBe('gameOver');
-            expect(get().gameState?.meta.endingType).toBe(EndingType.TheReformer);
-            break;
+        if (year === 12) {
+            const saved = (await loadGame())!;
+            expect(get().phase).toBe('result');
+            const count = saved.history.supportHistory.length;
+            get().resetGame();
+            get().loadSavedGame(saved);
+            if (route !== 'rematch') get().retire();
+            if (route === 'retire') {
+                get().retire();
+                get().continueTurn();
+                expect(get().gameState?.meta.currentYear).toBe(2035);
+                expect(get().gameState?.meta.yearsInPower).toBe(12);
+                expect(get().gameState?.history.supportHistory).toHaveLength(count);
+                expect(await getGameHistory()).toHaveLength(1);
+                expect(await getHonors()).toContain('reform');
+                expect(get().phase).toBe('gameOver');
+                expect(get().gameState?.meta.endingType).toBe(EndingType.TheReformer);
+                break;
+            }
         }
         expect([year, get().phase]).toEqual([year, 'result']);
         get().continueTurn();
     }
     expect(get().gameState?.elections).toHaveLength(2);
-    if (!reform) {
+    if (route !== 'retire') {
+        get().retire();
+        expect(get().phase).toBe('event');
         expect(get().currentEvent?.id.startsWith('voice_')).toBe(false);
         for (let year = 13; year <= 14; year++) {
             get().makeDecision(0);

@@ -7,7 +7,7 @@ import { type EventChoice, type GameState } from '../engine/types';
 import { rivalPressure } from '../engine/electionEngine';
 import { rival, secondTerm } from '../engine/secondTerm';
 import { previewDecision } from '../engine/eventEngine';
-import { generateWarnings } from '../engine/gameLoop';
+import { canRetireAsReformer, generateWarnings } from '../engine/gameLoop';
 import { CATEGORY_TR, METRIC_TR } from '../components/theme';
 import { Button, Page, c, s, metrics, signed, PromiseBar } from '../components/Print';
 
@@ -109,8 +109,10 @@ export function Briefing() {
 }
 
 export function Edition() {
-  const { gameState: state, turnResult: result, continueTurn, crisisMessage } = useGameStore();
+  const { gameState: state, turnResult: result, continueTurn, retire, crisisMessage } = useGameStore();
+  const [confirmRetire, setConfirmRetire] = React.useState(false);
   if (!state || !result) return null;
+  const mayRetire = canRetireAsReformer(state);
   const before = result.previousState;
   const p = state.campaign;
   const year = state.meta.currentYear - 1;
@@ -161,8 +163,18 @@ export function Edition() {
         : arc && year === arc.start + 3 ? arc.name + ' yayından sonra seni görmek istiyor.' : ''}</Text>}
       {result.warnings.map((warning, i) => <Text key={i} style={[s.copy, {color: c.red}]}>{warning}</Text>)}
     </Page>
-    <View style={{padding: 16}}>
-      <Button testID="next-year" label={state.meta.currentYear + ' gündemine geç  →'} onPress={continueTurn}/>
+    <View style={{padding: 16, gap: 8}}>
+      {mayRetire && confirmRetire ? <>
+        <Text style={s.copy}>Bu oyun arşive girecek. Sarp’la bir daha seçime çıkmayacaksın.</Text>
+        <Button testID="confirm-retire" label="Reformcu olarak bitir" onPress={retire}/>
+        <Button secondary testID="cancel-retire" label="Vazgeç" onPress={() => setConfirmRetire(false)}/>
+      </> : <>
+        {mayRetire && <>
+          <Text style={[s.small,{color:c.green}]}>Reformlar tuttu. Görevi şimdi devredebilirsin. Devam edersen bu fırsatı kaybedebilirsin.</Text>
+          <Button secondary testID="offer-retire" label="Görevi devret" onPress={() => setConfirmRetire(true)}/>
+        </>}
+        <Button testID="next-year" label={state.meta.currentYear + ' gündemine geç  →'} onPress={continueTurn}/>
+      </>}
     </View>
   </View>;
 }
