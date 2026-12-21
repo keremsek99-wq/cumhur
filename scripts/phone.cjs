@@ -59,8 +59,31 @@ const assert = require('node:assert/strict');
     await shot('election');
     await page.getByText('Adil seçime git',{exact:true}).click();
     await page.getByText(/gündemine geç|Sonucu kabul et|Ana menü/i).first().waitFor();
+    // A new installation taking the other branch should reach a fair loss.
+    const alt = await browser.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true});
+    alt.setDefaultTimeout(6000);
+    alt.on('pageerror',e => issues.push(e.message));
+    await alt.goto('http://127.0.0.1:8765');
+    await alt.getByTestId('quick-start').click();
+    for (const [step,id] of Array.from('11212').entries()) {
+      if (step === 1) await alt.getByText('Saat 05.40',{exact:true}).waitFor();
+      await alt.getByTestId('choice-'+id).click();
+      if (step < 4) await alt.getByTestId('next-year').click();
+    }
+    await alt.getByText('Adil seçime git',{exact:true}).click();
+    if (await alt.getByText('Sonucu kabul et',{exact:true}).isVisible()) {
+      await alt.getByText('Sonucu kabul et',{exact:true}).click();
+    }
+    await alt.getByText('İktidar el değiştirdi',{exact:true}).waitFor();
+    await alt.getByTestId('other-files').click();
+    await alt.getByTestId('back').click();
+    await alt.getByText('Geçmiş',{exact:true}).click();
+    await alt.getByText(/✓.*Devir teslim/).waitFor();
+    await alt.getByTestId('back').click();
+    await alt.getByTestId('quick-start').click();
+    await alt.getByTestId('choice-0').waitFor();
     assert.deepEqual(issues,[]);
-    console.log('PASS: phone, store, cabinet, five choices, restore and ballot');
+    console.log('PASS: phone, store, cabinet, five choices, restore, both ballot outcomes, archive and replay');
   } finally {
     await browser?.close();
     server.kill();

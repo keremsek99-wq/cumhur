@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { usePremiumStore } from '../store/premiumStore';
 import { useGameStore } from '../store/gameStore';
 import { CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
@@ -8,46 +9,49 @@ import { CATEGORY_TR, METRIC_TR } from '../components/theme';
 import { Button, Page, c, s, metrics, signed, PromiseBar } from '../components/Print';
 
 function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
-  // Show directions only. Difficulty, spillovers and the player's cabinet can change the magnitudes.
+  // The old advisor pack adds an exact preview, never bonus votes.
+  const advisors = usePremiumStore(store => store.allAdvisorsUnlocked);
   const delta = campaignDelta(choice);
   const p = state.campaign;
   const event = useGameStore(g => g.currentEvent);
   const visible = Object.entries(event ? previewDecision(state, event, choice.id) : choice.immediateEffects)
     .filter(([key,v]) => METRIC_TR[key] && Math.round(v))
-    .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3);
+    .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, advisors ? 7 : 3);
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
     {!!p && delta !== 0 && <Text style={[b.signal, {color: c.gold}]}>{signed(delta)} {CAMPAIGNS[p.id].unit}</Text>}
     {visible.map(([key, v]) => <Text key={key} style={[b.signal,
       {color: (key === 'corruption' ? v < 0 : v > 0) ? c.green : c.red}]}>
-      {METRIC_TR[key]} {v > 0 ? '↑' : '↓'}
+      {METRIC_TR[key]} {advisors ? signed(v) : v > 0 ? '↑' : '↓'}
     </Text>)}
   </View>;
 }
 
 export function Briefing() {
+  const {height} = useWindowDimensions();
+  const compact = height < 740;
   const { gameState: state, currentEvent: event, makeDecision, advanceTurn, warnings } = useGameStore();
   if (!state) return null;
   const { currentYear: year, nextElectionYear: vote, yearsInPower } = state.meta;
   const step = year === vote ? 'BUGÜN SEÇİM VAR' : 'SANDIĞA ' + (vote - year) + ' YIL';
   const active = state.campaign?.outcome === 'active';
-  return <Page style={{gap: 13, paddingTop: 12}}>
+  return <Page style={compact ? {gap: 8, paddingTop: 8, paddingHorizontal: 12} : {gap: 13, paddingTop: 12}}>
     <View style={s.row}>
       {metrics(state).slice(0, 3).map(([name, value]) => (
-        <View key={name} style={{flex: 1, gap: 3}} accessible>
+        <View key={name} style={[{flex: 1, gap: 3},compact && {flexDirection:'row', alignItems:'center', flexWrap:'wrap'}]} accessible>
           <Text style={s.small}>{name}</Text>
-          <Text style={[s.tabular, {fontSize: 21, color: value < 35 ? c.red : c.paper}]}>{Math.round(value)}</Text>
-          <View style={b.track}><View style={[b.track, {backgroundColor: value < 35 ? c.red : c.gold, width: `${value}%`}]} /></View>
+          <Text style={[s.tabular, {fontSize: compact ? 15 : 21, color: value < 35 ? c.red : c.paper}]}>{Math.round(value)}</Text>
+          {!compact && <View style={b.track}><View style={[b.track, {backgroundColor: value < 35 ? c.red : c.gold, width: `${value}%`}]} /></View>}
         </View>
       ))}
     </View>
-    <View style={s.sheet}>
+    <View style={[s.sheet,compact && {padding:12,gap:5}]}>
       <View style={[s.row, {flexWrap: 'wrap'}]}>
         <Text style={[s.label, {color: c.stamp}]}>{year}  /  {step}</Text>
         <Text style={[s.small, {color: c.charcoal, fontWeight: '600'}]}>{active ? '0' + (yearsInPower + 1) + ' / 05' : 'Dönem ' + state.meta.termNumber}</Text>
       </View>
       <View style={[s.rule, {backgroundColor: c.line}]} />
-      <Text accessibilityRole="header" style={s.headline}>{event?.title ?? 'Sakin bir yıl'}</Text>
-      <Text style={s.lead}>{event?.description ?? 'Bu yıl acil karar bekleyen bir konu yok. Kabineye uğrayabilir veya yılı kapatabilirsin.'}</Text>
+      <Text accessibilityRole="header" style={[s.headline, compact && {fontSize:22}]}>{event?.title ?? 'Sakin bir yıl'}</Text>
+      <Text style={[s.lead, compact && {fontSize:16, lineHeight:20}]}>{event?.description ?? 'Bu yıl acil karar bekleyen bir konu yok. Kabineye uğrayabilir veya yılı kapatabilirsin.'}</Text>
     </View>
     {active && <PromiseBar state={state} />}
     {!!warnings.length && <Text style={[s.small, {color: c.red}]}>{warnings[0]}</Text>}
@@ -56,12 +60,12 @@ export function Briefing() {
       {event.choices.map((choice, i) => <Pressable key={choice.id} testID={'choice-' + i}
         accessibilityRole="button" accessibilityHint="Bu kararı uygular ve yılı sonuçlandırır."
         onPress={() => { if (useGameStore.getState().currentEvent === event) makeDecision(i); }}
-        style={({pressed}) => [s.panel, b.option, pressed && s.pressed]}>
+        style={({pressed}) => [s.panel, b.option, compact && {padding:10,paddingVertical:8,gap:3}, pressed && s.pressed]}>
         <View style={s.row}>
           <Text style={[s.heading, {flex: 1}]}>{choice.label}</Text>
           <Text style={{color: c.gold, fontSize: 20}}>→</Text>
         </View>
-        {!!choice.description && <Text style={s.copy}>{choice.description}</Text>}
+        {!!choice.description && <Text style={[s.copy,compact && {fontSize:14,lineHeight:18}]}>{choice.description}</Text>}
         <Outlook state={state} choice={choice} />
       </Pressable>)}
     </> : <Button label="Yılı kapat" onPress={advanceTurn} />}
@@ -77,6 +81,7 @@ export function Edition() {
   const year = state.meta.currentYear - 1;
   const entry = p?.journal.find(item => item.year === year);
   const decision = state.eventHistory.find(item => item.year === year);
+  const delayed = before?.hiddenEffectQueue.filter(effect => effect.activateAtYear <= year) ?? [];
   const changes = before ? metrics(state).map(([name, value], i) => ({
     name, value, delta: Math.round(value) - Math.round(metrics(before)[i][1]),
   })).filter(m => m.delta).sort((a,b) => Math.abs(b.delta) - Math.abs(a.delta)) : [];
@@ -100,8 +105,15 @@ export function Edition() {
         </View>)}
       </View>
       {p && year <= 2028 && <PromiseBar state={state} />}
-      {state.meta.yearsInPower === 1 && <Text style={s.copy}>Karar defterine ilk imzanı attın. Kabinede her yıl yenilenen üç hamlen var.</Text>}
-      {win && <Text style={s.copy}>İkinci hedefin iktidarı korumak. Yeni dosyalar ülkenin durumuna göre önüne gelecek.</Text>}
+      {state.meta.yearsInPower === 1 && <Text style={s.copy}>İlk imzan defterde. Kabinedeki üç hamle puanın her yıl yenilenir.</Text>}
+      {delayed.length > 0 && <View style={s.panel}>
+        <Text style={s.label}>GEÇMİŞTEN GELENLER</Text>
+        {delayed.map((effect,i) => {
+          const source = before?.eventHistory.find(row => row.eventId === effect.sourceEventId);
+          return <Text key={i} style={s.copy}>{source && source.year + ' · ' + source.chosenLabel + ' — '}{effect.reason}</Text>;
+        })}
+      </View>}
+      {win && <Text style={s.copy}>Bir sonraki seçim {state.meta.nextElectionYear} yılında. Yeni dosyaları ülkenin durumu belirleyecek.</Text>}
       {result.warnings.map((warning, i) => <Text key={i} style={[s.copy, {color: c.red}]}>{warning}</Text>)}
     </Page>
     <View style={{padding: 16}}>

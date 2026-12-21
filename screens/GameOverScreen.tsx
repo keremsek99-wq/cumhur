@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { awards } from '../engine/legacy';
 import { CAMPAIGNS, openingChoices } from '../engine/campaign';
 import { calcFinalScore } from '../engine/gameLoop';
 import { EndingType, GameState } from '../engine/types';
@@ -45,15 +46,7 @@ function Report({ state }: { state: GameState }) {
         { title: 'İstikrar', from: history.stabilityHistory[0], to: political.stability },
         { title: 'Yolsuzluk', from: history.corruptionHistory[0], to: political.corruption, inverse: true },
     ];
-    const wins = state.elections.filter(e => e.won && !e.fraudUsed).length;
-    const badges = [
-        wins >= 3 && 'Üç temiz seçim',
-        state.crisisLog.failedCoups > 0 && 'Darbeyi atlattın',
-        state.economy.score >= 80 && 'Güçlü ekonomi',
-        political.publicSupport >= 75 && 'Halkın desteği',
-        political.corruption < 25 && 'Temiz yönetim',
-        state.meta.yearsInPower >= 15 && 'On beş yıl görevde',
-    ].filter(Boolean);
+    const badges = awards(state).map(a => a.title);
 
     return (
         <View style={s.report}>
@@ -92,7 +85,7 @@ function Report({ state }: { state: GameState }) {
     );
 }
 
-export default function GameOverScreen() {
+export default function GameOverScreen({onScenarios}: {onScenarios: () => void}) {
     const { gameState, turnResult, finalScore, startNewGame, resetGame } = useGameStore();
     const archive = usePremiumStore(store => store.hasArchive);
     const [expanded, setExpanded] = useState(false);
@@ -167,6 +160,10 @@ export default function GameOverScreen() {
             <Pressable accessibilityRole="button" onPress={replay} style={({ pressed }) => [s.play, pressed && s.pressed]}>
                 <Text style={s.playText}>{campaign?.id === replayId ? 'Aynı dosyayı yeniden oyna' : 'İlk İmza’yı oyna'}</Text>
                 {alternative && <Text style={s.hook}>İlk gün “{alternative.label}” deseydin?</Text>}
+            </Pressable>
+            <Pressable testID="other-files" accessibilityRole="button" onPress={onScenarios}
+                style={({pressed}) => [s.control, pressed && s.pressed]}>
+                <Text style={s.choice}>Diğer senaryolara bak  →</Text>
             </Pressable>
             <View style={s.controls}>
                 <Pressable accessibilityRole="button" disabled={sharing} onPress={share}

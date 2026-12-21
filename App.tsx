@@ -50,7 +50,7 @@ function Desk() {
     const [title, Detail] = departments[route as Office];
     return <><Top title={title} back={back} label="Kabine" /><Detail /></>;
   }
-  const {political, economy, military, letters, actionPoints: ap, campaign} = state;
+  const {political, economy, letters, actionPoints: ap, campaign} = state;
   const details: Record<Office,string> = {
     letters: letters.unreadCount ? letters.unreadCount + ' okunmamış' : 'Yazışmalar',
     economy: 'Enflasyon %' + Math.round(economy.inflation),
@@ -105,8 +105,10 @@ function Desk() {
 }
 
 function Flow() {
+  const [choose, setChoose] = useState(false);
   const {phase, gameState, turnResult} = useGameStore();
   const previous = useRef(phase);
+  useEffect(() => { if (phase !== 'menu') setChoose(false); }, [phase]);
   useEffect(() => {
     const justVoted = previous.current === 'election' && phase === 'result';
     previous.current = phase;
@@ -119,8 +121,11 @@ function Flow() {
   },[phase, gameState, turnResult]);
 
   switch (phase) {
-    case 'menu': return <MainMenuScreen />;
-    case 'gameOver': return <GameOverScreen />;
+    case 'menu': return <MainMenuScreen choose={choose} />;
+    case 'gameOver': return <GameOverScreen onScenarios={() => {
+      setChoose(true);
+      useGameStore.getState().resetGame();
+    }} />;
     case 'election': return <ElectionScreen />;
     case 'crisis': return <CrisisScreen />;
     case 'result': return <Edition />;

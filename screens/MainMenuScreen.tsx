@@ -4,11 +4,12 @@ import {
 } from 'react-native';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 import { Difficulty } from '../engine/types';
+import { distinctions } from '../engine/legacy';
 import { Button, Link, Page, Top, c, s, serif } from '../components/Print';
 import { usePremiumStore } from '../store/premiumStore';
 import { useGameStore } from '../store/gameStore';
 import {
-  getGameHistory, getSaveMeta, loadFromSlot, type GameHistoryEntry, type SaveMeta,
+  getGameHistory, getHonors, getSaveMeta, loadFromSlot, type GameHistoryEntry, type SaveMeta,
 } from '../services/saveManager';
 import StoreScreen from './StoreScreen';
 import SettingsScreen from './SettingsScreen';
@@ -25,10 +26,11 @@ const choices: [Difficulty, string][] = [
   [Difficulty.Hard, 'Zor'], [Difficulty.Realist, 'Gerçekçi'],
 ];
 type Section = 'home' | 'settings' | 'files' | 'archive' | 'previous' | 'slots';
-export default function MainMenuScreen() {
-  const [section, open] = useState<Section>('home');
+export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
+  const [section, open] = useState<Section>(choose ? 'files' : 'home');
   const [saved, setSaved] = useState<SaveMeta | null | undefined>();
   const [past, setPast] = useState<GameHistoryEntry[]>([]);
+  const [honors, setHonors] = useState<string[]>([]);
   const [scenario, select] = useState<CampaignId>('mandate');
   const [difficulty, setDifficulty] = useState(Difficulty.Normal);
   const [name, setName] = useState('');
@@ -40,8 +42,8 @@ export default function MainMenuScreen() {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([getSaveMeta(), getGameHistory()]).then(([meta, games]) => {
-      if (mounted) {setPast(games); setSaved(meta);}
+    Promise.all([getSaveMeta(), getGameHistory(), getHonors()]).then(([meta, games, medals]) => {
+      if (mounted) {setPast(games); setSaved(meta); setHonors(medals);}
     });
     return () => { mounted = false; };
   }, [section]);
@@ -71,11 +73,23 @@ export default function MainMenuScreen() {
     <Top title="Geçmiş dönemler" back={home} />
     <Page>
       <Text style={s.title}>Siyasi hayatın</Text>
-      <Text style={s.copy}>{past.length} oyun   /   En yüksek puan {Math.max(0, ...past.map(p => p.finalScore ?? 0))}</Text>
+      <Text style={s.copy}>Son {past.length} oyun   /   En yüksek puan {Math.max(0, ...past.map(p => p.finalScore ?? 0))}</Text>
+      <View style={s.panel}>
+        <Text style={s.label}>BAŞARILAR  /  {honors.length} · {distinctions.length}</Text>
+        {distinctions.map(a => <View key={a.id} style={{gap:2}}>
+          <Text style={[s.link,{color:honors.includes(a.id) ? c.green : c.muted}]}>
+            {honors.includes(a.id) ? '✓  ' : '○  '}{a.title}
+          </Text>
+          {!honors.includes(a.id) && <Text style={s.small}>{a.goal}</Text>}
+        </View>)}
+      </View>
       {past.map(item => <View key={item.id} style={s.sheet}>
         <Text style={[s.label, {color: c.stamp}]}>{item.year}  ·  {item.campaignId ? CAMPAIGNS[item.campaignId]?.title : 'Serbest oyun'}</Text>
         <Text style={s.headline}>{item.playerName} · {item.finalScore ?? 0} puan</Text>
         <Text style={s.lead}>{item.endingReason || 'Dönem bitti.'}</Text>
+        {item.promiseKept !== undefined && <Text style={[s.small, {color: c.stamp}]}>
+          {item.promiseKept ? 'Söz tutuldu' : 'Söz tutulamadı'}  ·  {item.electionWins} seçim zaferi
+        </Text>}
         <Text style={[s.small,{color: c.charcoal}]}>{item.yearsInPower} yıl  ·  %{Math.round(item.publicSupport)} destek</Text>
       </View>)}
     </Page>
@@ -142,7 +156,7 @@ export default function MainMenuScreen() {
       <Text style={[s.label, {color:c.stamp}]}>{saved ? (saved.recovered ? 'YEDEKTEN KURTARILDI' : 'DEVAM EDEN DÖNEM') : 'CUMHURBAŞKANI SEÇİLDİN'}</Text>
       <Text style={s.headline}>{saved ? saved.playerName : spec.description}</Text>
       <Text style={s.lead}>{saved ? (saved.campaignId ? spec.title : 'Serbest oyun') + '  ·  %' + Math.round(saved.support) + ' destek'
-        : 'Beş karar sonra sandık kurulacak. Sözün, bin aileye kira güvencesi.'}</Text>
+        : 'Beş karar sonra sandık kurulacak. Bin aileye kira güvencesi sözü verdin.'}</Text>
     </View>
     <Button testID={saved ? 'resume' : 'quick-start'} onPress={() => saved ? void resume(0) : start('mandate')}
       label={saved ? 'Devam et  ·  ' + saved.year : 'İlk kararını ver  →'} />

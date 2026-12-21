@@ -20,7 +20,7 @@ jest.mock('../../services/hapticManager', () => ({ hapticDecision() {}, hapticWa
 jest.mock('../../store/premiumStore', () => ({ usePremiumStore: { getState: () => ({ hasArchive: mockArchive }) } }));
 
 import {
-    deleteSave, getAllSlotMetas, getGameHistory, getLeaderboard, getSaveMeta, hasSaveGame,
+    deleteSave, getAllSlotMetas, getGameHistory, getHonors, getLeaderboard, getSaveMeta, hasSaveGame,
     loadFromSlot, loadGame, saveGame, saveToSlot, type ResumeContext,
 } from '../../services/saveManager';
 import { useGameStore } from '../../store/gameStore';
@@ -172,6 +172,7 @@ it('a narrow loss survives restart without a second ballot and is recorded once 
     get().acceptElectionLoss();
     expect(get().phase).toBe('gameOver');
     expect(get().gameState?.meta.endingType).toBe(EndingType.PeacefulTransfer);
+    expect(await getHonors()).toContain('handover');
     expect(get().gameState?.meta.yearsInPower).toBe(1);
     expect(await loadGame()).toBe(null);
     get().retrySave();

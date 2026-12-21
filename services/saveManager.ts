@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { awards } from '../engine/legacy';
 import { createInitialState } from '../engine/initialState';
 import { Difficulty, type CrisisType, type GameEvent, type GameState, type TurnResult } from '../engine/types';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
@@ -6,6 +7,7 @@ import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 const AUTO = '@cumhur_autosave';
 const HISTORY = '@cumhur_saved_games';
 const BOARD = '@cumhur_leaderboard';
+const HONORS = '@cumhur_honors_1';
 const SLOT_COUNT = 6;
 const slotKey = (id: number) => id === 0 ? AUTO : `@cumhur_save_slot_${id}`;
 const validSlot = (id: number) => Number.isInteger(id) && id >= 0 && id < SLOT_COUNT;
@@ -232,6 +234,9 @@ export const deleteSlot = (id: number) => ordered(() => removeSlot(id), false);
 export const deleteSave = () => deleteSlot(0);
 
 export interface GameHistoryEntry {
+    distinctions?: string[];
+    promiseKept?: boolean;
+    electionWins?: number;
     id: string;
     playerName: string;
     partyId: string;
@@ -287,6 +292,12 @@ export const getLeaderboard = () => ordered(async () =>
         return { ...row, score, grade: gradeFor(score) };
     }).sort((a, b) => b.score - a.score), []);
 
+async function readHonors(): Promise<string[]> {
+    const list = parse(await AsyncStorage.getItem(HONORS));
+    return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : [];
+}
+export const getHonors = () => ordered(readHonors, []);
+
 // Archive every ending, including escapes, election losses and crisis failures.
 // A storage failure leaves the active checkpoint intact. Retrying is idempotent.
 export function archiveGame(s: GameState, score: number): Promise<boolean> {
@@ -298,7 +309,11 @@ export function archiveGame(s: GameState, score: number): Promise<boolean> {
         const id = [saveId, year, endingType, score].join('_');
         const timestamp = Date.now();
         const common = { id, playerName, difficulty, yearsInPower, endingType, timestamp };
+        const medals = awards(s).map(a => a.id);
+        const collection = Array.from(new Set([...(await readHonors()), ...medals]));
         const game: GameHistoryEntry = {
+            distinctions: medals, electionWins: s.elections.filter(e => e.won).length,
+            promiseKept: s.campaign?.outcome === 'active' || !s.campaign ? undefined : s.campaign.outcome === 'kept',
             ...common, partyId, year, termNumber, campaignId: s.campaign?.id,
             economyScore: s.economy.score, publicSupport: s.political.publicSupport,
             endingReason: endingReason ?? '', finalScore: score, isGameOver: true,
@@ -308,6 +323,7 @@ export function archiveGame(s: GameState, score: number): Promise<boolean> {
         board.push({ ...common, score, grade: gradeFor(score) });
         board.sort((a, b) => score100(b.id, b.score) - score100(a.id, a.score));
         await AsyncStorage.multiSet([
+            [HONORS, JSON.stringify(collection)],
             [HISTORY, JSON.stringify([game, ...games].slice(0, 50))],
             [BOARD, JSON.stringify(board.slice(0, 100))],
         ]);

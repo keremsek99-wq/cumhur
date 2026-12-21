@@ -9,8 +9,10 @@ export const CATEGORY_TR: Record<string, string> = {
   corruptionScandal: 'YOLSUZLUK', foreignPressure: 'DİPLOMASİ', mafiaDemand: 'YERALTI',
   deepStateMove: 'DERİN DEVLET', opportunity: 'FIRSAT', naturalDisaster: 'AFET',
   electionSeason: 'SEÇİM',
+  war: 'SAVAŞ', diplomaticCrisis: 'DİPLOMATİK KRİZ',
 };
 export const METRIC_TR: Record<string, string> = {
   economy: 'Ekonomi', publicSupport: 'Destek', stability: 'İstikrar', corruption: 'Yolsuzluk',
   militaryLoyalty: 'Ordu', foreignRelations: 'Dış ilişkiler',
+  mediaControl: 'Medya',
 };
