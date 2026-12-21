@@ -92,7 +92,7 @@ export default function ElectionScreen() {
                 {campaign && meta.termNumber === 1 && campaign.outcome !== 'active' && (
                     <View style={s.pledge}>
                         <Text style={s.who}>{CAMPAIGNS[campaign.id].title}  /  {campaign.outcome === 'kept' ? 'Sözünü tuttun' : 'Hedef tutmadı'}</Text>
-                        <Text style={s.deck}>{campaign.progress} / {CAMPAIGNS[campaign.id].target} {CAMPAIGNS[campaign.id].unit}</Text>
+                        <Text style={s.deck}>{campaign.progress.toLocaleString('tr-TR')} / {CAMPAIGNS[campaign.id].target.toLocaleString('tr-TR')} {CAMPAIGNS[campaign.id].unit}</Text>
                     </View>
                 )}
             </View>

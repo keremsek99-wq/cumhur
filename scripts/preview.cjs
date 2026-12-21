@@ -20,3 +20,5 @@ for (const entry of fs.readdirSync('dist-web/_expo', {recursive:true})) {
     .replace(/(["'])\/(assets|_expo)(?=["'/])/g, '$1./$2');
   fs.writeFileSync(dest, code);
 }
+
+require('./standalone.cjs')(output, html);

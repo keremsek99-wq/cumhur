@@ -16,7 +16,12 @@ const assert = require('node:assert/strict');
     page.setDefaultTimeout(6000);
     const click = test => page.getByTestId(test).click();
     const ready = test => page.getByTestId(test).waitFor();
+    const loadArt = async tab => {
+      await tab.waitForFunction(()=>Array.from(document.images).every(i=>i.complete && i.naturalWidth>0));
+      await tab.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    };
     const shot = async name => {
+      await loadArt(page);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' horizontal overflow');
       await page.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:74});
     };
@@ -55,7 +60,11 @@ const assert = require('node:assert/strict');
     await click('tab-desk');
     await click('choice-0');
     await ready('next-year');
+    await ready('news-photo-guarantee');
+    await ready('poll-shift');
     await shot('effect');
+    await click('poll-shift');
+    await ready('poll-factors');
     await click('effects-toggle');
     await ready('effects-detail');
     await page.reload();
@@ -92,6 +101,9 @@ const assert = require('node:assert/strict');
       await alt.getByText('Sonucu kabul et',{exact:true}).click();
     }
     await alt.getByText('İktidar el değiştirdi',{exact:true}).waitFor();
+    await alt.getByTestId('alternate-opening').waitFor();
+    await loadArt(alt);
+    await alt.screenshot({path:'.qa/ending.jpg',type:'jpeg',quality:85});
     await alt.getByTestId('other-files').click();
     await alt.getByTestId('back').click();
     await alt.getByText('Geçmiş',{exact:true}).click();
@@ -107,7 +119,7 @@ const assert = require('node:assert/strict');
     await calls.goto('http://127.0.0.1:8765');
     const press = id=>calls.getByTestId(id).click();
     const snap = async id=>{
-      await calls.waitForTimeout(120);
+      await loadArt(calls);
       await calls.screenshot({path:'.qa/'+id+'.jpg',type:'jpeg',quality:86});
     };
     for(const id of ['quick-start','choice-1','next-year','choice-0']) await press(id);
@@ -116,6 +128,7 @@ const assert = require('node:assert/strict');
     await press('private-choice-0');
     await calls.getByTestId('private-reply').waitFor();
     await calls.reload();
+    await calls.getByTestId('resume').waitFor();
     await snap('continue');
     await press('resume');
     await calls.getByTestId('private-reply').getByText(/Annem fotoğrafı/).waitFor();
@@ -125,6 +138,8 @@ const assert = require('node:assert/strict');
     await snap('pledge');
     await press('choice-2');
     await calls.getByText(/En fazla 950/).waitFor();
+    await calls.getByTestId('news-photo-sell').waitFor();
+    await snap('factory');
     await press('next-year');
     await press('tab-journal');
     await calls.getByTestId('journal-private-2025').getByText(/Annem fotoğrafı/).waitFor();
@@ -143,6 +158,7 @@ const assert = require('node:assert/strict');
     const tap = id=>story.getByTestId(id).click();
     const words = s=>story.getByText(s,{exact:true});
     const photo = async name=>{
+      await loadArt(story);
       assert(await story.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' horizontal overflow');
       await story.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:82});
     };
@@ -245,7 +261,44 @@ const assert = require('node:assert/strict');
     await preview.getByTestId('resume').click();
     await preview.getByTestId('next-year').click();
     await preview.getByText('Saat 05.40',{exact:true}).waitFor();
-    console.log('PASS: offline preview, packaged icon, save protection and resume');
+    console.log('PASS: offline preview, cover, save protection and resume');
+
+    // The single-file handoff runs alone, away from Expo's build directory.
+    fs.copyFileSync('dist-preview/Cumhur-Oyna.html','.qa/Cumhur-Oyna.html');
+    const single = await browser.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true});
+    single.on('pageerror', e=>issues.push(e.message));
+    single.on('requestfailed', r=>issues.push(r.url().slice(0,120)));
+    single.setDefaultTimeout(8000);
+    await single.context().setOffline(true);
+    await single.goto(require('node:url').pathToFileURL('.qa/Cumhur-Oyna.html').href);
+    const fire = id => single.getByTestId(id).click();
+    await single.getByTestId('quick-start').waitFor();
+    await loadArt(single);
+    await fire('quick-start');
+    await single.getByTestId('choice-1').waitFor();
+    await loadArt(single);
+    await single.screenshot({path:'.qa/first-small.jpg',type:'jpeg',quality:84});
+    await fire('choice-1');
+    await single.getByTestId('news-photo-flats').waitFor();
+    await loadArt(single);
+    assert(await single.evaluate(()=>Array.from(document.images).some(i=>i.src.startsWith('data:image/jpeg')&&i.naturalWidth>0)));
+    await single.screenshot({path:'.qa/bus.jpg',type:'jpeg',quality:84});
+    await single.reload();
+    await fire('resume');
+    await single.getByTestId('news-photo-flats').waitFor();
+    await fire('next-year');
+    for(const [index,choice] of Array.from('1212').entries()){
+      await fire('choice-'+choice);
+      if(index < 3) await fire('next-year');
+    }
+    await single.getByText('Adil seçime git',{exact:true}).click();
+    if(await single.getByText('Sonucu kabul et',{exact:true}).isVisible()){
+      await single.getByText('Sonucu kabul et',{exact:true}).click();
+    }
+    await fire('alternate-opening');
+    await single.getByTestId('news-photo-guarantee').waitFor();
+    await loadArt(single);
+    console.log('PASS: standalone offline, illustrated outcomes, reload, loss and opposite opening at 320px');
     assert.deepEqual(issues,[]);
     console.log('PASS: phone, store, cabinet, five choices, restore, both ballot outcomes, archive and replay');
   } finally {

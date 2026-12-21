@@ -62,7 +62,7 @@ export function Top({title, back, label = 'Geri'}: {title: string; back: () => v
 
 export const signed = (n: number) => (n > 0 ? '+' : '') + n.toLocaleString('tr-TR', {maximumFractionDigits: 1});
 
-export function PromiseBar({state}: {state: GameState}) {
+export function PromiseBar({state,compact=false}: {state: GameState;compact?:boolean}) {
   const p = state.campaign;
   if (!p) return null;
   const spec = CAMPAIGNS[p.id];
@@ -80,7 +80,7 @@ export function PromiseBar({state}: {state: GameState}) {
       <View style={{height: 5, borderRadius: 3, backgroundColor: color,
         width: `${Math.max(0, Math.min(100, p.progress * 100 / spec.target))}%`}} />
     </View>
-    {!done && <Text style={s.small}>{guide?.status === 'lost'
+    {!done && (!compact || guide?.status !== 'possible') && <Text style={s.small}>{guide?.status === 'lost'
       ? 'En fazla ' + guide.maxReachable.toLocaleString('tr-TR') + ' ' + spec.unit + '. Hâlâ seçimi kazanabilirsin.'
       : guide?.advice ?? spec.goal}</Text>}
   </View>;

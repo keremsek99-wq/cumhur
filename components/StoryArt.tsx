@@ -40,3 +40,22 @@ export function TabGlyph({name,color}:{name:'desk'|'cabinet'|'journal';color:str
     </View>}
   </View>;
 }
+
+// Choice ids repeat in different chapters. Key each scene by its event as well.
+const yearPhotos: Record<string, number> = {
+  'campaign_mandate_0/guarantee': 0, 'campaign_mandate_0/flats': 1,
+  'campaign_mandate_2/mall': 2, 'campaign_mandate_2/cooperative': 3, 'campaign_mandate_2/sell': 4,
+  'campaign_blackout_0/clinic': 5, 'campaign_blackout_0/mill': 6,
+  'campaign_press_0/redact': 7, 'campaign_press_0/full': 8,
+};
+
+export function NewsPhoto({event,choice}:{event:string;choice:string}) {
+  const index = yearPhotos[event + '/' + choice];
+  if (index === undefined) return null;
+  const x = index % 3, y = Math.floor(index/3);
+  return <View accessible={false} testID={'news-photo-'+choice}
+    style={{width:'100%',aspectRatio:2,overflow:'hidden',borderRadius:3}}>
+    <Image source={require('../assets/editions.jpg')} accessible={false} fadeDuration={0} resizeMode="stretch"
+      style={{position:'absolute',width:'306%',height:'306%',left:`-${1+x*102}%`,top:`-${1+y*102}%`}}/>
+  </View>;
+}

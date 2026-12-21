@@ -118,16 +118,43 @@ export function rivalPressure(state: GameState): number {
     return 0;
 }
 
-export function calcElectionScore(state: GameState): number {
-    const score =
-        state.political.publicSupport * E.supportWeight +
-        calcEconomicPerformance(state) * E.economicPerformanceWeight +
-        calcMediaControl(state) * E.mediaControlWeight -
-        calcCorruptionScandalImpact(state) * E.corruptionScandalWeight +
-        (E.incumbencyBase - calcInstabilityPenalty(state)) * E.instabilityPenaltyWeight -
-        rivalPressure(state);
+// Signed vote points, in ballot calculation order. Round only the final projection.
+function pollContributions(state: GameState): Record<string, number> {
+    return {
+        'Halk desteği': state.political.publicSupport * E.supportWeight,
+        'Ekonomi': calcEconomicPerformance(state) * E.economicPerformanceWeight,
+        'Medya kontrolü': calcMediaControl(state) * E.mediaControlWeight,
+        'Yolsuzluk': -calcCorruptionScandalImpact(state) * E.corruptionScandalWeight,
+        'İstikrar': (E.incumbencyBase - calcInstabilityPenalty(state)) * E.instabilityPenaltyWeight,
+        'Rakip baskısı': -rivalPressure(state),
+    };
+}
 
+function projectedScore(parts: Record<string, number>): number {
+    const score = Object.values(parts).reduce((sum, points) => sum + points, 0);
     return Math.round(clamp(score, 0, 100) * 10) / 10;
+}
+
+export function calcElectionScore(state: GameState): number {
+    return projectedScore(pollContributions(state));
+}
+
+export function pollChange(before: GameState, after: GameState) {
+    const from = pollContributions(before);
+    const to = pollContributions(after);
+    const previous = projectedScore(from);
+    const current = projectedScore(to);
+    const factors = Object.keys(from).map(label => {
+        const change = to[label] - from[label];
+        // Keep half-tenths symmetric even when subtracting two floating point scores.
+        const magnitude = Math.round((Math.abs(change) + Number.EPSILON * 100) * 10) / 10;
+        return { label, delta: Math.sign(change) * magnitude };
+    }).filter(factor => factor.delta !== 0)
+        .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+    // The headline compares the displayed polls. Individually rounded contributions
+    // need not sum to it, particularly when the projection hits its lower bound.
+    return { before: previous, after: current, delta: Math.round((current - previous) * 10) / 10, factors };
 }
 
 // ── Election Outcome ─────────────────────

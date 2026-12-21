@@ -4,13 +4,13 @@ import { usePremiumStore } from '../store/premiumStore';
 import { useGameStore } from '../store/gameStore';
 import { campaignEvent, CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
-import { calcElectionScore, consistencyCredit, rivalPressure } from '../engine/electionEngine';
+import { calcElectionScore, consistencyCredit, pollChange, rivalPressure } from '../engine/electionEngine';
 import { rival, secondTerm } from '../engine/secondTerm';
 import { previewDecision } from '../engine/eventEngine';
 import { canRetireAsReformer, generateWarnings } from '../engine/gameLoop';
 import { choiceGuide, mandateGuide } from '../engine/mandateGuide';
 import { privateHistory, privateMoment } from '../engine/privateLife';
-import { Portrait, witnesses, type Person } from '../components/StoryArt';
+import { NewsPhoto, Portrait, witnesses, type Person } from '../components/StoryArt';
 import { CATEGORY_TR, METRIC_TR } from '../components/theme';
 import { Button, Page, c, s, metrics, signed, PromiseBar } from '../components/Print';
 
@@ -85,6 +85,7 @@ const percent = (v:number) => '%' + v.toLocaleString('tr-TR',{maximumFractionDig
 export function Briefing({openCabinet}:{openCabinet:()=>void}) {
   const {height,width} = useWindowDimensions();
   const { gameState: state, currentEvent: event, makeDecision, advanceTurn } = useGameStore();
+  const tiny = height <= 610;
   const compact = height < 760 || width < 372 || event?.choices.length === 3;
   if (!state) return null;
   const warnings = generateWarnings(state);
@@ -98,7 +99,7 @@ export function Briefing({openCabinet}:{openCabinet:()=>void}) {
   const active = state.campaign?.outcome === 'active';
   const pastDecision = story && yearsInPower === 14
     ? state.campaign?.journal.find(row => row.year === year - 4 && row.eventId.endsWith('_11')) : null;
-  return <Page style={compact ? {gap: 8, paddingTop: 3, paddingHorizontal: 12} : {gap: 13, paddingTop: 7}}>
+  return <Page style={tiny ? {gap:6,paddingTop:0,paddingHorizontal:10} : compact ? {gap: 8, paddingTop: 3, paddingHorizontal: 12} : {gap: 13, paddingTop: 7}}>
     <Pressable testID="poll-shortcut" accessibilityRole="button" accessibilityHint="Oy tahminini ve kabine hamlelerini açar."
       style={({pressed})=>[s.row,{minHeight:44,gap:6},pressed && s.pressed]} onPress={openCabinet}>
       <View style={{minWidth:76,gap:2}}>
@@ -111,7 +112,7 @@ export function Briefing({openCabinet}:{openCabinet:()=>void}) {
           <Text style={[s.tabular,{fontSize:17,color:value<35?c.red:c.paper}]}>{Math.round(value)}</Text>
         </View>)}
     </Pressable>
-    <View style={[s.sheet,{padding:16,gap:8}, compact && {padding:12,gap:6}]}>
+    <View style={[s.sheet,{padding:16,gap:8}, compact && {padding:12,gap:6},tiny && {padding:9,gap:4}]}>
       <View style={[s.row, {flexWrap: 'wrap'}]}>
         <Text style={[s.label, {color: c.stamp}]}>{year}  /  {step}</Text>
         <Text style={[s.small, {color: c.charcoal, fontWeight: '600'}]}>{active ? '0' + (yearsInPower + 1) + ' / 05' : 'Dönem ' + state.meta.termNumber}</Text>
@@ -119,25 +120,25 @@ export function Briefing({openCabinet}:{openCabinet:()=>void}) {
       <View style={[s.rule, {backgroundColor: c.line}]} />
       <View style={s.row}>
         <View style={{flex:1, gap:3}}>
-          <Text accessibilityRole="header" style={[s.headline, compact && {fontSize:21}]}>{event?.title ?? 'Sakin bir yıl'}</Text>
+          <Text accessibilityRole="header" style={[s.headline, compact && {fontSize:21},tiny && {fontSize:19}]}>{event?.title ?? 'Sakin bir yıl'}</Text>
           {first && yearsInPower === 1 && active && <Text style={[s.small,{color:c.stamp,fontWeight:'600'}]}>Geçen yıl  ·  {first.choice}</Text>}
         </View>
         {who && <Portrait who={who} size={compact ? 46 : 63}/>}
       </View>
-      <Text style={[s.lead, compact && {fontSize:16, lineHeight:20}]}>{event?.description ?? 'Bu yıl acil karar bekleyen bir konu yok. Kabineye uğrayabilir veya yılı kapatabilirsin.'}</Text>
+      <Text style={[s.lead, compact && {fontSize:16, lineHeight:20},tiny && {fontSize:15,lineHeight:18}]}>{event?.description ?? 'Bu yıl acil karar bekleyen bir konu yok. Kabineye uğrayabilir veya yılı kapatabilirsin.'}</Text>
     </View>
-    {active && <PromiseBar state={state} />}
+    {active && <PromiseBar state={state} compact={tiny}/>}
     {story && yearsInPower <= 9 && <Relationship state={state} />}
     {pastDecision && <Text testID="previous-policy" style={[s.copy, {color:c.gold}]}>
       {pastDecision.year} kararın  ·  {pastDecision.choice}
     </Text>}
     {!!warnings.length && <Text style={[s.small, {color: c.red}]}>{warnings[0]}</Text>}
     {event ? <>
-      <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  /  BİRİNİ SEÇ' : story ? (year === vote ? 'CANLI YAYIN' : 'KARAR ANI') : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>
+      {!tiny && <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  /  BİRİNİ SEÇ' : story ? (year === vote ? 'CANLI YAYIN' : 'KARAR ANI') : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>}
       {event.choices.map((choice, i) => <Pressable key={choice.id} testID={'choice-' + i}
         accessibilityRole="button" accessibilityHint="Bu kararı uygular ve yılı sonuçlandırır."
         onPress={() => { if (useGameStore.getState().currentEvent === event) makeDecision(i); }}
-        style={({pressed}) => [s.panel, b.option, choice.id === 'mic' && {borderColor:c.green}, compact && {padding:10,paddingVertical:8,gap:3}, pressed && s.pressed]}>
+        style={({pressed}) => [s.panel, b.option, choice.id === 'mic' && {borderColor:c.green}, compact && {padding:10,paddingVertical:8,gap:3}, tiny && {paddingVertical:6,gap:2}, pressed && s.pressed]}>
         <View style={s.row}>
           <Text style={[s.heading, {flex: 1}]}>{choice.label}</Text>
           <Text style={{color: c.gold, fontSize: 20}}>→</Text>
@@ -148,6 +149,33 @@ export function Briefing({openCabinet}:{openCabinet:()=>void}) {
     </> : <Button label="Yılı kapat" onPress={advanceTurn} />}
     {yearsInPower === 0 && <Text style={s.small}>Her karar bir yılı bitirir. Sandıkta en az %50 oy al.</Text>}
   </Page>;
+}
+
+
+function PollShift({before,state}: {before:GameState;state:GameState}) {
+  const [show,setShow] = React.useState(false);
+  const poll = pollChange(before,state);
+  const main = poll.factors[0];
+  const tone = (v:number) => v<0 ? c.red : v>0 ? c.green : c.paper;
+  return <Pressable testID="poll-shift" accessibilityRole="button"
+    accessibilityState={{expanded:show}} onPress={()=>setShow(!show)}
+    style={({pressed})=>[s.panel,{paddingVertical:12,gap:7},pressed&&s.pressed]}>
+    <View style={s.row}>
+      <Text style={s.label}>OY TAHMİNİ</Text>
+      <Text style={s.small}>{show ? 'Kapat  −' : 'Neden?  +'}</Text>
+    </View>
+    <View style={[s.row,{flexWrap:'wrap'}]}>
+      <Text style={[s.heading,s.tabular]}>{percent(poll.before)} → {percent(poll.after)}</Text>
+      <Text style={[s.tabular,{color:tone(poll.delta)}]}>{signed(poll.delta)} puan</Text>
+    </View>
+    {show ? <View style={{gap:5}} testID="poll-factors">
+      {poll.factors.map(f=><View style={s.row} key={f.label}>
+        <Text style={s.copy}>{f.label}</Text>
+        <Text style={[s.tabular,{color:tone(f.delta)}]}>{signed(f.delta)}</Text>
+      </View>)}
+      <Text style={s.small}>Karar öncesinden yıl sonuna kadar değişen oy puanları. Yuvarlama nedeniyle toplam farklı görünebilir.</Text>
+    </View> : <Text style={s.small}>{main ? 'En büyük etki  ·  ' + main.label + '  ' + signed(main.delta) : 'Anketi etkileyen bir değişim olmadı.'}</Text>}
+  </Pressable>;
 }
 
 const changeColor = (name:string, delta:number) =>
@@ -180,6 +208,7 @@ export function Edition() {
           <Text style={[s.headline,{fontSize:27,letterSpacing:-1.1}]}>Cumhur</Text>
           <Text style={[s.label,{color:c.stamp}]}>YIL SONU  /  {year}</Text>
         </View>
+        {entry && <NewsPhoto event={entry.eventId} choice={entry.choiceId}/>}
         <Text style={{fontSize:14,fontWeight:'700',color:c.stamp}}>{entry?.choice || decision?.chosenLabel || 'Yılın bilançosu'}</Text>
         <Text style={[s.headline,{fontSize:23}]} accessibilityRole="header">{entry?.consequence || decision?.title || 'Bir yıl daha geride kaldı.'}</Text>
         {win && <Text style={s.lead}>Sandık sonucu  ·  {percent(win.score)}  ·  {win.won ? 'Yeni dönem' : 'İtiraz sonrası'}</Text>}
@@ -225,6 +254,7 @@ export function Edition() {
           </Pressable>)}
       </View>}
       {p && year <= 2028 && <PromiseBar state={state} />}
+      {before && !win && <PollShift before={before} state={state}/>}
       {entry?.eventId.startsWith('return_') && <Relationship state={state} />}
       {arc && entry?.eventId.startsWith('voice_') && !arc.debate && <Relationship state={state} />}
       {arc?.legacy && year === arc.start + 5 && <View style={s.panel} testID="story-legacy">
@@ -232,7 +262,7 @@ export function Edition() {
         <Text style={[s.title, {fontSize:24}]}>{arc.legacy}</Text>
         <Text style={s.copy}>Sarp üçüncü dönemini hedef aldı. Yeni oy tahminini Kabine’de görebilirsin.</Text>
       </View>}
-      {state.meta.yearsInPower === 1 && <Text style={s.copy}>İlk imzan defterde. Kabinedeki üç hamle puanın her yıl yenilenir.</Text>}
+      {state.meta.yearsInPower === 1 && <Text style={s.copy}>İmzan deftere geçti. Gelecek karardan önce Kabine’de üç hamle puanı kullanabilirsin.</Text>}
       {delayed.length > 0 && <View style={s.panel}>
         <Text style={s.label}>GEÇMİŞTEN GELENLER</Text>
         {delayed.map((effect,i) => {
@@ -245,7 +275,7 @@ export function Edition() {
         : arc && year === arc.start + 3 ? arc.name + ' yayından sonra seni görmek istiyor.' : ''}</Text>}
       {result.warnings.map((warning, i) => <Text key={i} style={[s.copy, {color: c.red}]}>{warning}</Text>)}
     </Page>
-    <View style={{padding: 16, gap: 8}}>
+    <View style={{width:'100%',alignSelf:'center',maxWidth:550,padding:16,paddingTop:9,gap:8,borderTopWidth:1,borderColor:c.edge}}>
       {mayRetire && confirmRetire ? <>
         <Text style={s.copy}>Bu oyun arşive girecek. Sarp’la bir daha seçime çıkmayacaksın.</Text>
         <Button testID="confirm-retire" label="Reformcu olarak bitir" onPress={retire}/>
