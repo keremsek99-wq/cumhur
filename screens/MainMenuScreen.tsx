@@ -33,6 +33,7 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
   const [past, setPast] = useState<GameHistoryEntry[]>([]);
   const [honors, setHonors] = useState<string[]>([]);
   const [scenario, select] = useState<CampaignId>('mandate');
+  const [sample, chooseSample] = useState<'blackout'|'press'>('blackout');
   const [difficulty, setDifficulty] = useState(Difficulty.Normal);
   const [name, setName] = useState('');
   const [party, setParty] = useState('pragmatist');
@@ -52,7 +53,10 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
 
   const start = (id: CampaignId) => {
     const play = () => {
-      if (id !== 'mandate' && !usePremiumStore.getState().hasArchive) return open('archive');
+      if (id !== 'mandate' && !usePremiumStore.getState().hasArchive) {
+        chooseSample(id);
+        return open('archive');
+      }
       startNewGame(difficulty, name.trim() || 'Cumhurbaşkanı', party, [], id);
     };
     if (saved === undefined) return;
@@ -74,7 +78,8 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
     loadSavedGame(game);
   };
 
-  if (section === 'archive') return <StoreScreen onClose={() => open('files')} onPlay={() => open('files')} />;
+  if (section === 'archive') return <StoreScreen initialFile={sample}
+    onClose={() => open('files')} onPlay={id=>{select(id);open('files');}} />;
   if (section === 'settings') return <><Top title="Ayarlar" back={home}/><SettingsScreen /></>;
   if (section === 'slots') return <Slots onClose={home} onLoad={resume}/>;
   if (section === 'previous') return <>
@@ -115,7 +120,7 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
         const selected = scenario === id && !locked;
         return <Pressable key={id} testID={'file-' + id} accessibilityRole="button"
           accessibilityState={{selected}} onPress={() => {
-            if (locked) open('archive');
+            if (locked) {chooseSample(id);open('archive');}
             else select(id);
           }} style={({pressed}) => [s.panel, selected && m.focus, pressed && s.pressed]}>
           <View style={[s.row, {flexWrap:'wrap'}]}>

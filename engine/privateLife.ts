@@ -42,12 +42,17 @@ function scene(year: Year, a: PrivateAnswers) {
                 answer('quiet', 'Kameralar gidince gelirim', { corruption: -1, publicSupport: -1 },
                     'Sana da bir anahtar yaptırdım. Arka kapıdan gelirsin.'));
         case 4: {
-            const intro = a[2] === 'photo' ? 'Gazeteler açılış fotoğrafınızı yine bastı.'
-                : a[2] === 'quiet' ? 'Açılışta kameralardan kaçtın. Şimdi bir karar lazım.'
-                : 'Seçim afişleri için matbaa bakıyorum.';
-            return call('Orhan', intro + ' Kardeşin Ece yarı fiyat verdi. Afişleri ona bastırayım mı?',
-                answer('shop', 'Ece’ye ver', { stability: 2, corruption: 3 },
-                    'İmzayı ben attım. Parti hesabından avans da çıktı.'),
+            const publicOpening = a[2] === 'photo';
+            const privateOpening = a[2] === 'quiet';
+            const pitch = publicOpening
+                ? 'Gazeteler açılış fotoğrafınızı yine bastı. Ece afişlere yarı fiyat verdi. İşi ona verirsek “kardeşini kayırdı” diyecekler.'
+                : privateOpening
+                    ? 'Açılıştan bir fotoğrafınız bile yok. Afişleri yarı fiyatına mitinge yetiştirecek tek kişi Ece. Ama ikinci teklif almadık.'
+                    : 'Afişler mitinge yetişmiyor. Ece işi yarı fiyatına bitirir. Ama ikinci teklif almadık.';
+            return call('Orhan', pitch + ' Ne yapalım?',
+                answer('shop', 'Ece’ye ver', { stability: 2, corruption: 3, publicSupport: publicOpening ? -3 : privateOpening ? 3 : 1 },
+                    publicOpening ? 'İmzayı ben attım. Avans dekontuyla o fotoğraf şimdiden yan yana.'
+                        : 'Afişler meydana yetişti. İmzayı ben attım. Avans parti hesabından çıktı.'),
                 answer('bids', 'Teklifleri kurula bırak', { corruption: -2, stability: -2 },
                     'Başka bir matbaa kazandı. İl başkanları gecikmeyi bana yazdı.'));
         }

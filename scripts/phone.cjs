@@ -32,9 +32,10 @@ const assert = require('node:assert/strict');
     await click('file-press');
     await page.getByText('Dosya Arşivi',{exact:true}).waitFor();
     for(const file of ['press','blackout']){
-      await click('preview-'+file);
+      if(file==='blackout') await click('preview-'+file);
       await click('preview-choice-0');
       await ready('preview-result');
+      await ready(file==='press' ? 'news-photo-redact' : 'news-photo-clinic');
       if(file==='press') await shot('store');
       const first = await page.getByTestId('preview-result').innerText();
       await click('preview-reset');
@@ -42,6 +43,9 @@ const assert = require('node:assert/strict');
       await ready('preview-result');
       assert.notEqual(await page.getByTestId('preview-result').innerText(),first);
     }
+    await click('back');
+    await click('file-blackout');
+    await page.getByTestId('preview-choice-0').getByText('Hastane hattını kur').waitFor();
     await click('back');
     await click('back');
     await click('quick-start');
@@ -147,7 +151,10 @@ const assert = require('node:assert/strict');
     await press('tab-desk');
     await press('choice-0');
     await calls.getByText(/Gazeteler açılış fotoğrafınızı/).waitFor();
+    await calls.getByTestId('private-choice-0').getByText(/Destek -3/).waitFor();
     await snap('callback');
+    await press('private-choice-0');
+    await calls.getByText(/Avans dekontuyla/).waitFor();
     console.log('PASS: sample choices, private reply, resume, irreversible pledge warning, journal and callback');
     // Seed only this tab to keep optional early crises out of the multi-term UI check.
     const story = await browser.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true});

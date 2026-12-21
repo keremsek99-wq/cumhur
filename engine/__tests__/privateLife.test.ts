@@ -153,3 +153,20 @@ test('the store rejects a late tap after skipping even though the next decision 
     expect(privateHistory(next)).toEqual([]);
     get().resetGame();
 });
+
+test.each<[string | undefined, number]>([['photo', -3], ['quiet', 3], [undefined, 1]])(
+    'the poster contract remembers opening day (%s) and previews the real cost',
+    (opening, delta) => {
+        const state = edition(4);
+        if (opening) state.privateAnswers = { 2: opening };
+        const moment = privateMoment(state)!;
+        const offer = moment.choices.find(choice => choice.id === 'shop')!;
+        expect(offer.hint).toContain('Destek ' + (delta > 0 ? '+' : '') + delta);
+        const next = applyPrivateAnswer(state, moment.id, offer.id);
+        expect(next.political.publicSupport).toBe(state.political.publicSupport + delta);
+        expect(next.political.stability).toBe(state.political.stability + 2);
+        expect(next.political.corruption).toBe(state.political.corruption + 3);
+        expect(privateHistory(next).slice(-1)[0]?.reply).toBe(privateMoment(next)?.reply);
+        expect(applyPrivateAnswer(state, moment.id, 'bids').political.publicSupport).toBe(state.political.publicSupport);
+    }
+);

@@ -56,6 +56,6 @@ export function NewsPhoto({event,choice}:{event:string;choice:string}) {
   return <View accessible={false} testID={'news-photo-'+choice}
     style={{width:'100%',aspectRatio:2,overflow:'hidden',borderRadius:3}}>
     <Image source={require('../assets/editions.jpg')} accessible={false} fadeDuration={0} resizeMode="stretch"
-      style={{position:'absolute',width:'306%',height:'306%',left:`-${1+x*102}%`,top:`-${1+y*102}%`}}/>
+      style={{position:'absolute',width:'306%',height:'306%',left:`${-1-x*102}%`,top:`${-1-y*102}%`}}/>
   </View>;
 }

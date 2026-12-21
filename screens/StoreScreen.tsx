@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CAMPAIGNS, openingChoices } from '../engine/campaign';
-import { Portrait } from '../components/StoryArt';
+import { NewsPhoto, Portrait } from '../components/StoryArt';
 import { c, serif } from '../components/Print';
 import { purchaseArchive, refreshCatalog, restorePurchases } from '../services/iapService';
 import { usePremiumStore } from '../store/premiumStore';
 
-type Props = { onClose?: () => void; onPlay?: () => void };
+type Props = { initialFile: FileId; onClose: () => void; onPlay: (id:FileId) => void };
 
 const files = [
   { id: 'blackout', who: 'Cem', prompt: 'Tek trafo kaldı. Cem telsizde. “Hastanenin pili kırk dakika dayanır. Fabrikada da gece vardiyası var.”' },
@@ -22,6 +22,7 @@ function Sample({ id }: { id: FileId }) {
   if (selected) return (
     <View style={s.result}>
       <Text style={s.chosen}>{selected.label}</Text>
+      <NewsPhoto event={'campaign_' + id + '_0'} choice={selected.id}/>
       <Text testID="preview-result" accessibilityLiveRegion="polite" style={s.copy}>
         {selected.consequence ?? selected.description}
       </Text>
@@ -37,21 +38,22 @@ function Sample({ id }: { id: FileId }) {
         <Pressable key={choice.id} testID={'preview-choice-' + index} accessibilityRole="button"
           onPress={() => pick(index)} style={({ pressed }) => [s.option, pressed && s.pressed]}>
           <Text style={s.optionText}>{choice.label}</Text>
+          <Text style={s.optionDetail}>{choice.description}</Text>
         </Pressable>
       ))}
     </View>
   );
 }
 
-export default function StoreScreen({ onClose, onPlay }: Props) {
+export default function StoreScreen({ initialFile, onClose, onPlay }: Props) {
   const { hasArchive, price, busy, note, awaitingApproval } = usePremiumStore();
-  const [preview, setPreview] = useState<FileId | null>(null);
+  const [preview, setPreview] = useState<FileId | null>(initialFile);
   const ios = Platform.OS === 'ios';
   useEffect(() => { void refreshCatalog(); }, []);
 
-  const action = hasArchive ? onPlay : price ? purchaseArchive : refreshCatalog;
+  const action = hasArchive ? () => onPlay(preview || initialFile) : price ? purchaseArchive : refreshCatalog;
   const disabled = !action || (!hasArchive && (!!busy || awaitingApproval || !ios));
-  const label = hasArchive ? 'Senaryo seç' :
+  const label = hasArchive ? CAMPAIGNS[preview || initialFile].title + '  ·  Oyunu ayarla' :
     busy === 'buying' ? 'App Store onayı bekleniyor…' :
     busy === 'loading' || busy === 'restoring' ? 'Kontrol ediliyor…' :
     awaitingApproval ? 'Onay bekleniyor' :
@@ -71,7 +73,7 @@ export default function StoreScreen({ onClose, onPlay }: Props) {
         <Text style={s.intro}>İki senaryonun da ilk kararını ücretsiz dene. Kayıtlı oyunun değişmez.</Text>
 
         <View style={s.files}>
-          {files.map(({ id, who, prompt }) => {
+          {(initialFile === 'press' ? [...files].reverse() : files).map(({ id, who, prompt }) => {
             const file = CAMPAIGNS[id];
             const open = preview === id;
             const toggle = open ? 'Önizlemeyi kapat' : 'İlk kararı dene';
@@ -146,6 +148,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   toggleText: { flexShrink: 1, color: ink, fontWeight: '700', fontSize: 15 },
   symbol: { color: ink, fontSize: 22 },
+  optionDetail: { fontSize:14, lineHeight:19, color:c.muted, marginTop:3, textAlign:'center' },
   options: { gap: 8 },
   option: { minHeight: 46, padding: 11, justifyContent: 'center', borderRadius: 8, backgroundColor: c.panel },
   optionText: { color: paper, fontSize: 15, fontWeight: '700', textAlign: 'center' },
