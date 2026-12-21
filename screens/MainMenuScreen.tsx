@@ -92,6 +92,7 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
         <Text style={[s.label, {color: c.stamp}]}>{item.year}  ·  {item.campaignId ? CAMPAIGNS[item.campaignId]?.title : 'Serbest oyun'}</Text>
         <Text style={s.headline}>{item.playerName} · {item.finalScore ?? 0} puan</Text>
         <Text style={s.lead}>{item.endingReason || 'Dönem bitti.'}</Text>
+        {!!item.storyLegacy && <Text style={[s.link,{color:c.stamp}]}>{item.storyLegacy}</Text>}
         {item.promiseKept !== undefined && <Text style={[s.small, {color: c.stamp}]}>
           {item.promiseKept ? 'Söz tutuldu' : 'Söz tutulamadı'}  ·  {item.electionWins} seçim zaferi
         </Text>}

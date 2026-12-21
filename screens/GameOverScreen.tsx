@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { secondTerm } from '../engine/secondTerm';
 import { awards } from '../engine/legacy';
 import { CAMPAIGNS, openingChoices } from '../engine/campaign';
 import { calcFinalScore } from '../engine/gameLoop';
@@ -97,6 +98,7 @@ export default function GameOverScreen({onScenarios}: {onScenarios: () => void})
     const score = finalScore ?? (ending ? calcFinalScore(gameState, ending) : 0);
     const wins = elections.filter(e => e.won).length;
     const spec = campaign && CAMPAIGNS[campaign.id];
+    const arc = secondTerm(campaign);
     const pledge = campaign?.outcome === 'kept' ? 'Sözünü tuttun'
         : campaign?.outcome === 'broken' ? 'Sözünü tutamadın' : 'Sözün yarım kaldı';
     const replayId = campaign && (campaign.id === 'mandate' || archive) ? campaign.id : 'mandate';
@@ -116,6 +118,7 @@ export default function GameOverScreen({onScenarios}: {onScenarios: () => void})
                 'Cumhur  /  ' + meta.currentYear,
                 headline,
                 spec && campaign ? `${spec.title} · ${campaign.progress}/${spec.target} ${spec.unit}` : '',
+                arc?.legacy ? arc.title + " · " + arc.legacy : "",
                 result,
             ].filter(Boolean).join('\n') });
         } catch {
@@ -151,6 +154,10 @@ export default function GameOverScreen({onScenarios}: {onScenarios: () => void})
                     </View>
                 )}
             </View>
+            {arc?.legacy && <View style={s.quote}>
+                <Text style={s.label}>{arc.name}  /  {arc.title}</Text>
+                <Text style={s.body}>{arc.legacy}</Text>
+            </View>}
             {last?.consequence && (
                 <View style={s.quote}>
                     <Text style={s.date}>{last.year}  /  {last.choice}</Text>

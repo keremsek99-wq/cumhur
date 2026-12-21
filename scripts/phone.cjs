@@ -81,6 +81,61 @@ const assert = require('node:assert/strict');
     await alt.getByTestId('back').click();
     await alt.getByTestId('quick-start').click();
     await alt.getByTestId('choice-0').waitFor();
+    // Seed only this tab to keep optional early crises out of the multi-term UI check.
+    const story = await browser.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true});
+    story.on('pageerror',e=>issues.push(e.message));
+    story.setDefaultTimeout(6000);
+    await story.addInitScript(()=>{ Math.random=()=>0.999; });
+    await story.goto('http://127.0.0.1:8765');
+    const tap = id=>story.getByTestId(id).click();
+    const words = s=>story.getByText(s,{exact:true});
+    const photo = async name=>{
+      assert(await story.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' horizontal overflow');
+      const img = await story.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:82});
+      if (process.env.GITHUB_EVENT_NAME === 'push') console.log('CHECKSHOT '+name+' '+img.toString('base64'));
+    };
+    await tap('scenarios');
+    await words('Rahat').click();
+    await words('Halkın Sesi').click();
+    await tap('start-custom');
+    for(let year=1;year<=12;year++) {
+      if(year===8) {
+        await words('On anahtar eksik').waitFor();
+        await story.getByTestId('relationship').waitFor();
+        await photo('return');
+      }
+      if(year===9) {
+        await words('Yoklama defteri').waitFor();
+        await story.reload();
+        await tap('resume');
+        await words('Yoklama defteri').waitFor();
+      }
+      if(year===10) {
+        await story.setViewportSize({width:390,height:844});
+        await words('Sözü Sevim’e ver').waitFor();
+        await photo('debate');
+      }
+      await tap('choice-'+(year===10 ? 2 : year===8 ? 1 : 0));
+      if(year===5 || year===10) {
+        if(year===10) {
+          await words('Nehir Sarp').waitFor();
+          await photo('second-vote');
+          await story.reload();
+          await tap('resume');
+          await words('Nehir Sarp').waitFor();
+        }
+        await words('Adil seçime git').click();
+      }
+      if(year===12) {
+        await story.getByTestId('story-legacy').waitFor();
+        await words('Ortak imza').waitFor();
+        await photo('legacy');
+      } else await tap('next-year');
+    }
+    await tap('next-year');
+    await tap('tab-journal');
+    await story.getByTestId('relationship').getByText(/Ortak imza/).waitFor();
+    console.log('PASS: twelve decisions, trust, live debate, rival ballot, two relaunches, legacy');
     // Open the downloadable copy without a server, including its packaged cover.
     const preview = await browser.newPage({viewport:{width:1280,height:800}});
     preview.setDefaultTimeout(8000);

@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────
 
 import { GameState, ElectionResult, EndingType, EventCategory, clamp } from './types';
+import { secondTerm } from './secondTerm';
 import { BALANCE } from './balanceConfig';
 
 const E = BALANCE.election;
@@ -90,13 +91,32 @@ export function calcElectionContestChance(state: GameState): number {
 
 // ── Composite Election Score ─────────────
 
+// Forecast and ballot must use the same campaign strength. The first election
+// and non-story saves never face Sarp. A historical verdict is never rerolled.
+export function rivalPressure(state: GameState): number {
+    const arc = secondTerm(state.campaign);
+    if (!arc) return 0;
+    const year = state.meta.currentYear - arc.start + 7;
+    const base = E.rival.base[state.meta.difficulty];
+    if (state.meta.nextElectionYear === arc.start + 3 && year >= 8 && year <= 10) {
+        if ((year >= 9 && !arc.first) || (year >= 10 && !arc.second)) return 0;
+        return base - E.rival.perTrust * arc.trust;
+    }
+    if (state.meta.nextElectionYear === arc.start + 8 && year >= 13 && year <= 15 && arc.legacy) {
+        const earned = Number(arc.council === 'council') + Number(arc.verdict === 'stay');
+        return base - E.rival.perTrust * earned + (arc.verdict === 'expand' ? E.rival.unresolved : 0);
+    }
+    return 0;
+}
+
 export function calcElectionScore(state: GameState): number {
     const score =
         state.political.publicSupport * E.supportWeight +
         calcEconomicPerformance(state) * E.economicPerformanceWeight +
         calcMediaControl(state) * E.mediaControlWeight -
         calcCorruptionScandalImpact(state) * E.corruptionScandalWeight +
-        (E.incumbencyBase - calcInstabilityPenalty(state)) * E.instabilityPenaltyWeight;
+        (E.incumbencyBase - calcInstabilityPenalty(state)) * E.instabilityPenaltyWeight -
+        rivalPressure(state);
 
     return Math.round(clamp(score, 0, 100) * 10) / 10;
 }

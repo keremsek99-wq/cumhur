@@ -199,6 +199,11 @@ export const BALANCE = {
         winThreshold: 50,
         narrowLossThreshold: 40,
         winSupportBoost: 5,
+        rival: {
+            base: { [Difficulty.Easy]: 9, [Difficulty.Normal]: 15, [Difficulty.Hard]: 16, [Difficulty.Realist]: 17 },
+            perTrust: 2,
+            unresolved: 3,
+        },
 
         contestFraudCapacityMin: 30,
         contestMilitaryLoyaltyMin: 60,

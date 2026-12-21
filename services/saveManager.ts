@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { awards } from '../engine/legacy';
 import { createInitialState } from '../engine/initialState';
 import { Difficulty, type CrisisType, type GameEvent, type GameState, type TurnResult } from '../engine/types';
+import { secondTerm } from '../engine/secondTerm';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 
 const AUTO = '@cumhur_autosave';
@@ -236,6 +237,7 @@ export const deleteSave = () => deleteSlot(0);
 export interface GameHistoryEntry {
     distinctions?: string[];
     promiseKept?: boolean;
+    storyLegacy?: string;
     electionWins?: number;
     id: string;
     playerName: string;
@@ -312,6 +314,7 @@ export function archiveGame(s: GameState, score: number): Promise<boolean> {
         const medals = awards(s).map(a => a.id);
         const collection = Array.from(new Set([...(await readHonors()), ...medals]));
         const game: GameHistoryEntry = {
+            storyLegacy: secondTerm(s.campaign)?.legacy ?? undefined,
             distinctions: medals, electionWins: s.elections.filter(e => e.won).length,
             promiseKept: s.campaign?.outcome === 'active' || !s.campaign ? undefined : s.campaign.outcome === 'kept',
             ...common, partyId, year, termNumber, campaignId: s.campaign?.id,

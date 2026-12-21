@@ -2,7 +2,7 @@ import { type CampaignId, campaignEvent, initializeCampaign, recordDecision } fr
 import { createInitialState } from '../initialState';
 import { applyDecision, selectEvent } from '../eventEngine';
 import { executeTurnEnd, executeTurnStart, finalizeTurnEnd } from '../gameLoop';
-import { runElection } from '../electionEngine';
+import { runElection, rivalPressure, calcElectionScore } from '../electionEngine';
 import { continuationEvent, secondTerm } from '../secondTerm';
 import { EndingType, type GameEvent, type GameState } from '../types';
 import { EVENT_POOL } from '../../events';
@@ -82,6 +82,24 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
         expect(legacy.size).toBe(4);
     });
 
+    test('trust reduces the rival effect in the poll and in the actual vote', () => {
+        const before = setup(id, true);
+        expect(rivalPressure(before)).toBe(0);
+        const eight = step(before);
+        const ally = step(eight, 0);
+        const distant = step(eight, 1);
+        expect(rivalPressure(ally)).toBe(rivalPressure(distant) - 2);
+        const ten = step(ally, 0);
+        const decided = decide(ten, continuationEvent(ten)!, 2);
+        expect(rivalPressure(decided)).toBeGreaterThan(0);
+        expect(runElection(decided).result.score).toBe(calcElectionScore(decided));
+        const after = step(ten, 2);
+        expect(rivalPressure(after)).toBe(0);
+        const full = step(step(after, 0), 0);
+        const cut = step(step(after, 1), 1);
+        expect(rivalPressure(cut)).toBeGreaterThan(rivalPressure(full));
+    });
+
     test('a missing story year never manufactures a decision for an older save', () => {
         const old = step(setup(id, true));
         old.meta.currentYear++;
@@ -113,6 +131,7 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
     test('all four year-seven paths allow a fair second majority without cabinet actions', () => {
         jest.spyOn(Math, 'random').mockReturnValue(0.999);
         const paths = new Set<string>();
+        const scores: number[] = [];
         const results = { firstWins: 0, attempts: 0, wins: 0, mic: 0, micWins: 0, liveWins: 0, spotWins: 0 };
         function branch(before: GameState): void {
             const n = before.meta.yearsInPower + 1;
@@ -125,6 +144,7 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
                 const after = decide(turn.state, event, i);
                 if (n === 10) {
                     const vote = runElection(after, false);
+                    scores.push(vote.result.score);
                     results.attempts++;
                     if (choice.id === 'mic') results.mic++;
                     if (vote.result.won) {
@@ -143,7 +163,9 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
             });
         }
         branch(initializeCampaign(createInitialState(), id));
-        console.log('SECOND_BALLOT', id, JSON.stringify(results), [...paths].join(','));
+        scores.sort((a,b)=>a-b);
+        console.log('SECOND_BALLOT', id, JSON.stringify(results), [...paths].join(','),
+            [0, .1, .25, .5, .75, .9, 1].map(p => scores[Math.floor(p * (scores.length - 1))]).join('/'));
         expect(paths.size).toBe(4);
         expect(results.micWins).toBeGreaterThan(0);
         expect(results.wins).toBeLessThan(results.attempts);

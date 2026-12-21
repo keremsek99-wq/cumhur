@@ -4,10 +4,40 @@ import { usePremiumStore } from '../store/premiumStore';
 import { useGameStore } from '../store/gameStore';
 import { CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
+import { rivalPressure } from '../engine/electionEngine';
+import { rival, secondTerm } from '../engine/secondTerm';
 import { previewDecision } from '../engine/eventEngine';
 import { generateWarnings } from '../engine/gameLoop';
 import { CATEGORY_TR, METRIC_TR } from '../components/theme';
 import { Button, Page, c, s, metrics, signed, PromiseBar } from '../components/Print';
+
+function Relationship({state, journal = false}: {state: GameState; journal?: boolean}) {
+  const arc = secondTerm(state.campaign);
+  if (!arc) return null;
+  const unlocked = arc.trust >= 2;
+  const finished = !!arc.debate;
+  const pressure = rivalPressure(state);
+  const heading = arc.legacy || arc.title;
+  const hint = finished
+    ? (arc.legacy ? 'İkinci dönemde başlayan dosyanın sonucu'
+      : arc.debate === 'mic' ? 'Canlı yayında soruları o sordu.' : 'Canlı yayının ardından')
+    : arc.second ? (unlocked ? 'Canlı yayında sözü ona bırakabilirsin.' : 'Bu kez canlı yayına çıkmayı reddetti.')
+    : 'Canlı yayında söz alması için en az 2 güven gerekir.';
+  return <View testID="relationship" style={{gap: 5}} accessible>
+    <View style={[s.row, {flexWrap: 'wrap'}]}>
+      <Text style={[s.link,{color:c.paper}]}>{arc.name}  ·  {heading}</Text>
+      {(!finished || journal) && <Text style={[s.small, s.tabular, {color:unlocked ? c.green : c.gold}]}>Güven  {arc.trust}/3</Text>}
+    </View>
+    {!finished && <View style={{flexDirection:'row',gap:4}} accessible={false}>
+      {[1,2,3].map(n=><View key={n} style={[b.track,{flex:1,backgroundColor:n <= arc.trust ? c.green : c.edge}]} />)}
+    </View>}
+    <Text style={s.small}>{hint}</Text>
+    {!!pressure && !finished && <Text style={[s.small,{color:c.gold}]}>Nehir Sarp’ın etkisi  −{pressure} puan{!arc.second ? '  ·  Her güven +2 puan' : ''}</Text>}
+    {journal && <Text style={s.copy}>{arc.memory} {arc.debate
+      ? (arc.debate === 'mic' ? 'İki adaya da doğrudan soru sordu.' : 'Yayında soruları ' + rival + ' yöneltti.')
+      : 'Güven, ilk sözün ve sonraki iki kararınla şekillenir.'}</Text>}
+  </View>;
+}
 
 function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
   // The old advisor pack adds an exact preview, never bonus votes.
@@ -19,6 +49,7 @@ function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
     .filter(([key,v]) => METRIC_TR[key] && Math.round(v))
     .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, advisors ? 7 : 3);
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+    {event?.id.startsWith('voice_') && choice.id === 'voice' && <Text style={[b.signal,{color:c.gold}]}>Güven +1</Text>}
     {!!p && delta !== 0 && <Text style={[b.signal, {color: c.gold}]}>{signed(delta)} {CAMPAIGNS[p.id].unit}</Text>}
     {visible.map(([key, v]) => <Text key={key} style={[b.signal,
       {color: (key === 'corruption' ? v < 0 : v > 0) ? c.green : c.red}]}>
@@ -35,6 +66,7 @@ export function Briefing() {
   const warnings = generateWarnings(state);
   const { currentYear: year, nextElectionYear: vote, yearsInPower } = state.meta;
   const step = year === vote ? 'BUGÜN SEÇİM VAR' : 'SANDIĞA ' + (vote - year) + ' YIL';
+  const story = event?.id.startsWith('voice_');
   const active = state.campaign?.outcome === 'active';
   return <Page style={compact ? {gap: 8, paddingTop: 8, paddingHorizontal: 12} : {gap: 13, paddingTop: 12}}>
     <View style={s.row}>
@@ -56,13 +88,14 @@ export function Briefing() {
       <Text style={[s.lead, compact && {fontSize:16, lineHeight:20}]}>{event?.description ?? 'Bu yıl acil karar bekleyen bir konu yok. Kabineye uğrayabilir veya yılı kapatabilirsin.'}</Text>
     </View>
     {active && <PromiseBar state={state} />}
+    {story && yearsInPower <= 9 && <Relationship state={state} />}
     {!!warnings.length && <Text style={[s.small, {color: c.red}]}>{warnings[0]}</Text>}
     {event ? <>
-      <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  ·  BİRİNİ SEÇ' : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>
+      <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  ·  BİRİNİ SEÇ' : story ? (year === vote ? 'CANLI YAYIN' : 'KARAR ANI') : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>
       {event.choices.map((choice, i) => <Pressable key={choice.id} testID={'choice-' + i}
         accessibilityRole="button" accessibilityHint="Bu kararı uygular ve yılı sonuçlandırır."
         onPress={() => { if (useGameStore.getState().currentEvent === event) makeDecision(i); }}
-        style={({pressed}) => [s.panel, b.option, compact && {padding:10,paddingVertical:8,gap:3}, pressed && s.pressed]}>
+        style={({pressed}) => [s.panel, b.option, choice.id === 'mic' && {borderColor:c.green}, compact && {padding:10,paddingVertical:8,gap:3}, pressed && s.pressed]}>
         <View style={s.row}>
           <Text style={[s.heading, {flex: 1}]}>{choice.label}</Text>
           <Text style={{color: c.gold, fontSize: 20}}>→</Text>
@@ -81,6 +114,7 @@ export function Edition() {
   const before = result.previousState;
   const p = state.campaign;
   const year = state.meta.currentYear - 1;
+  const arc = secondTerm(p);
   const entry = p?.journal.find(item => item.year === year);
   const decision = state.eventHistory.find(item => item.year === year);
   const delayed = before?.hiddenEffectQueue.filter(effect => effect.activateAtYear <= year) ?? [];
@@ -107,6 +141,13 @@ export function Edition() {
         </View>)}
       </View>
       {p && year <= 2028 && <PromiseBar state={state} />}
+      {entry?.eventId.startsWith('return_') && <Relationship state={state} />}
+      {arc && entry?.eventId.startsWith('voice_') && !arc.debate && <Relationship state={state} />}
+      {arc?.legacy && year === arc.start + 5 && <View style={s.panel} testID="story-legacy">
+        <Text style={s.label}>{arc.name}  /  {arc.title}</Text>
+        <Text style={[s.title, {fontSize:24}]}>{arc.legacy}</Text>
+        <Text style={s.copy}>Sarp’ın yeni kampanyası anketine yansıdı. Tahmini Kabine’de görebilirsin.</Text>
+      </View>}
       {state.meta.yearsInPower === 1 && <Text style={s.copy}>İlk imzan defterde. Kabinedeki üç hamle puanın her yıl yenilenir.</Text>}
       {delayed.length > 0 && <View style={s.panel}>
         <Text style={s.label}>GEÇMİŞTEN GELENLER</Text>
@@ -115,7 +156,9 @@ export function Edition() {
           return <Text key={i} style={s.copy}>{source && source.year + ' · ' + source.chosenLabel + ' — '}{effect.reason}</Text>;
         })}
       </View>}
-      {win && <Text style={s.copy}>Bir sonraki seçim {state.meta.nextElectionYear} yılında. Yeni dosyaları ülkenin durumu belirleyecek.</Text>}
+      {win && <Text style={s.copy}>Bir sonraki seçim {state.meta.nextElectionYear} yılında. {p && state.meta.yearsInPower === 5
+        ? ({mandate: 'Duru’nun ailesinden bir mektup yolda.', blackout:'Cem’in telsizinden yine haber gelecek.', press:'Selin’in masasındaki dosya hâlâ açık.'})[p.id]
+        : arc && year === arc.start + 3 ? arc.name + ' yayından sonra seni görmek istiyor.' : ''}</Text>}
       {result.warnings.map((warning, i) => <Text key={i} style={[s.copy, {color: c.red}]}>{warning}</Text>)}
     </Page>
     <View style={{padding: 16}}>
@@ -129,6 +172,7 @@ export function Journal({state}: {state: GameState}) {
   return <Page>
     <Text style={s.title}>Karar defteri</Text>
     {p && <PromiseBar state={state} />}
+    <Relationship state={state} journal />
     {state.eventHistory.length === 0 && <Text style={s.copy}>İlk kararını verdiğinde sonucu buraya yazılacak.</Text>}
     {[...state.eventHistory].reverse().map((item,i) => {
       const note = p?.journal.find(row => row.year === item.year);

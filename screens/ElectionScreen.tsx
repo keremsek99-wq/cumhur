@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BALANCE } from '../engine/balanceConfig';
+import { rival, secondTerm } from '../engine/secondTerm';
 import { CAMPAIGNS } from '../engine/campaign';
 import {
+    rivalPressure,
     calcEconomicPerformance,
     calcElectionContestChance,
     calcElectoralFraudBonus,
@@ -20,6 +22,9 @@ export default function ElectionScreen() {
 
     const { state, electionScore, canUseFraud } = pendingElection;
     const { meta, campaign, elections } = state;
+    const arc = secondTerm(campaign);
+    const appearance = arc && ((arc.debate && meta.currentYear === arc.start + 3) || (arc.later && meta.currentYear === arc.start + 8));
+    const exchange = appearance && campaign?.journal.find(e => e.year === meta.currentYear);
     const afterVote = crisisMessage !== null;
     const recent = elections[elections.length - 1];
     const share = afterVote ? recent?.score ?? electionScore : electionScore;
@@ -55,7 +60,7 @@ export default function ElectionScreen() {
                         <Text style={s.figure}>{percent(share)}</Text>
                     </View>
                     <View style={s.candidate}>
-                        <Text style={[s.who, s.right]}>Muhalefet</Text>
+                        <Text style={[s.who, s.right]}>{appearance ? rival : 'Muhalefet'}</Text>
                         <Text style={[s.figure, s.right, s.rival]}>{percent(100 - share)}</Text>
                     </View>
                 </View>
@@ -68,6 +73,13 @@ export default function ElectionScreen() {
                         ? 'Muhalefet sonucu kabul etmeni bekliyor. Genelkurmay ise hâlâ telefonun başında.'
                         : `Seçilmek için en az %${threshold} oy gerekiyor. Halk desteğin ${Math.round(state.political.publicSupport)}/100, ekonomi karnen ${Math.round(calcEconomicPerformance(state))}/100.`}
                 </Text>
+                {exchange && (
+                    <View style={s.pledge}>
+                        <Text style={s.who}>{exchange.choice}</Text>
+                        <Text style={s.deck}>Rakip etkisi  −{rivalPressure(state)} puan  ·  Sonuca dahil</Text>
+                        <Text style={s.deck}>{exchange.consequence}</Text>
+                    </View>
+                )}
                 {campaign && meta.termNumber === 1 && campaign.outcome !== 'active' && (
                     <View style={s.pledge}>
                         <Text style={s.who}>{CAMPAIGNS[campaign.id].title}  /  {campaign.outcome === 'kept' ? 'Sözünü tuttun' : 'Hedef tutmadı'}</Text>

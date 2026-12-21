@@ -31,7 +31,7 @@ export default function StoreScreen({ onClose, onPlay }: Props) {
         <Text style={[s.tag, hasArchive && s.green]}>{hasArchive ? 'ARŞİV AÇIK' : 'EK SENARYOLAR'}</Text>
       </View>
       <Text accessibilityRole="header" style={s.heading}>Dosya Arşivi</Text>
-      <Text style={s.intro}>İki yeni senaryo. Her birinde ilk dönem boyunca birbirine bağlı beş karar vereceksin.</Text>
+      <Text style={s.intro}>Cem’in şehrine elektrik götür veya Selin’le bir ihale dosyasını aç. İkinci dönemde kimin sana güveneceğini kararların belirler.</Text>
 
       <View style={s.files}>
         {files.map((file, index) => (

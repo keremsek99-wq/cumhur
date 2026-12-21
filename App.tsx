@@ -7,7 +7,7 @@ import { useGameStore } from './store/gameStore';
 import { usePremiumStore } from './store/premiumStore';
 import { initIAP, disconnectIAP } from './services/iapService';
 import { requestAfterTerm } from './services/review';
-import { calcElectionScore } from './engine/electionEngine';
+import { calcElectionScore, rivalPressure } from './engine/electionEngine';
 import { generateWarnings } from './engine/gameLoop';
 import { CAMPAIGNS } from './engine/campaign';
 import MainMenuScreen from './screens/MainMenuScreen';
@@ -52,6 +52,7 @@ function Desk() {
     return <><Top title={title} back={back} label="Kabine" /><Detail /></>;
   }
   const {political, economy, letters, actionPoints: ap, campaign} = state;
+  const pressure = rivalPressure(state);
   const details: Record<Office,string> = {
     letters: letters.unreadCount ? letters.unreadCount + ' okunmamış' : 'Yazışmalar',
     economy: 'Enflasyon %' + Math.round(economy.inflation),
@@ -80,6 +81,7 @@ function Desk() {
       <View style={s.panel}>
         <Text style={s.label}>{state.meta.nextElectionYear} SEÇİMİ</Text>
         <Text style={s.heading}>Bugün sandık kurulsa  ·  %{calcElectionScore(state).toLocaleString('tr-TR')}</Text>
+        {pressure > 0 && <Text style={[s.copy,{color:c.gold}]}>Nehir Sarp’ın kampanyası tahmine dahil  ·  −{pressure} puan</Text>}
         <Text style={s.small}>Oy tahminini halk desteği, ekonomi, basın, istikrar ve skandallar belirler.</Text>
       </View>
       {generateWarnings(state).map((note,i) => <Text style={[s.copy,{color: c.red}]} key={i}>{note}</Text>)}

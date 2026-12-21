@@ -214,3 +214,38 @@ it('keeps playable data when saving or archiving fails, and lets the player retr
     expect(await hasSaveGame()).toBe(false);
     expect((await getGameHistory())[0].finalScore).toBe(get().finalScore);
 });
+
+it('restores the unlocked debate, freezes its vote and archives the ending without duplicating actions', async () => {
+    get().startNewGame(Difficulty.Easy, 'Ada', 'populist', [], 'mandate');
+    for (let year = 1; year <= 12; year++) {
+        expect(get().phase).toBe('event');
+        if (year === 10) {
+            const current = get().currentEvent;
+            expect(current?.choices.map(c => c.id)).toContain('mic');
+            const saved = await loadGame();
+            get().resetGame();
+            get().loadSavedGame(saved!);
+            expect(get().currentEvent).toEqual(current);
+        }
+        get().makeDecision(year === 10 ? 2 : year === 8 ? 1 : 0);
+        if (year === 5 || year === 10) {
+            expect(get().phase).toBe('election');
+            const prediction = get().pendingElection!.electionScore;
+            expect(prediction).toBeGreaterThanOrEqual(50);
+            const saved = await loadGame();
+            get().resetGame();
+            get().loadSavedGame(saved!);
+            expect(get().pendingElection!.electionScore).toBe(prediction);
+            get().runPlayerElection(false);
+            get().runPlayerElection(false);
+        }
+        expect(get().gameState?.campaign?.journal).toHaveLength(year);
+        expect(get().phase).toBe('result');
+        get().continueTurn();
+    }
+    expect(get().gameState?.elections).toHaveLength(2);
+    expect(get().currentEvent?.id.startsWith('voice_')).toBe(false);
+    get().executeEscape();
+    expect((await getGameHistory())[0].storyLegacy).toBe('Ortak imza');
+    expect(await getHonors()).toEqual(expect.arrayContaining(['mic', 'joint']));
+});
