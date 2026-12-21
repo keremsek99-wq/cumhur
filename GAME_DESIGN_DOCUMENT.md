@@ -45,7 +45,7 @@ Bunlar ürünlerde gözlenen özelliklerdir. Rakiplerin özel satış hunisi, ge
 
 Kabine kullanımı zorunlu değildir. Her yıl üç puan verilir. Birimlerden hamle yapılabilir. Mektuplar ücretsizdir. Krizlerin bir kısmı oyuncunun hareketleriyle önlenebilir. Örneğin düşük destekte başlayan gösteriye müdahale etmeyip sonraki yıla %35’in altında girildiğinde baskı artar. İstihbarat ve örgütlerle ilişkiler farklı tehditleri etkiler.
 
-**İlk dönem sonrası kalıcılık.** Sekiz başarı ücretsiz hikâyede kazanılabilir. Çifte zafer için sözü tutmak ve ilk seçimi hilesiz kazanmak gerekir. Geçmiş ekranı son 50 biten oyunu gösterir. Başarı koleksiyonu bu sınırdan bağımsız saklanır.
+**İlk dönem sonrası kalıcılık.** On bir başarının tamamı ücretsiz hikâyede kazanılabilir. Açık mikrofon canlı yayındaki üçüncü tercihle, Ortak imza yerel kararı tamamlamakla, Rövanş ise 15. yıldaki karşılaşmayla kazanılır. Çifte zafer için sözü tutmak ve ilk seçimi hilesiz kazanmak gerekir. Geçmiş ekranı son 50 biten oyunu gösterir. Başarı koleksiyonu bu sınırdan bağımsız saklanır.
 
 ## 4. Denge ve içerik
 
@@ -62,12 +62,39 @@ Aşağıdaki sayılar gerçek kullanıcı oranları değildir. Normal zorluk, va
 
 İlk dönemden sonraki havuzda 87 olay ve 253 seçenek var. Altı olay ilk söze bağlı alternatif geri dönüşler. Her oyuncu hepsini tek oyunda görmez. Olay havuzu aynı kartı art arda sunmamak için uygunluk, tekrar ve kategori koşullarını uygular.
 
+### İkinci seçim ve Nehir Sarp
+
+Yedinci yıldaki cevabın sonraki olayın girişini belirler. Örneğin servis verdiğin altı öğrenciden birinin yeniden taşınması ile onardığın çatının faturası farklı sahnelerdir. Eski sözün sonucu değişmez. O sözü tutmak ilk güven puanını kazandırır. 8. ve 9. yılda birer puan daha kazanabilirsin. İki puanla canlı yayında mikrofonu başkasına bırakabilirsin.
+
+| Dosya | 8–9. yılda karar | 10. yılda yayına katılabilen kişi | 11–12. yılda sonuç |
+| --- | --- | --- | --- |
+| İlk İmza | Aynı mahallede 20 ev veya uzakta 30 ev. Bekleyenleri ve ulaşımı nasıl çözeceksin? | Sevim Kaya | Durakları kim seçecek? İlk sabah otobüse binemeyen çocuğa ne olacak? |
+| Karanlık Şehir | Hangi hattı keseceksin? Kayıpları ödemek mi, trafoyu büyütmek mi? | Cem | Sayaçları kim doğrulayacak? Gece gelen çağrıya kim çıkacak? |
+| Son Baskı | Tek teklif için yeniden ihale mi, kısa sözleşme mi? Ne kadarını inceleyeceksin? | Selin | İki benzer şirket adı doğrulanabilecek mi? Hangi belgeler açıklanacak? |
+
+Nehir Sarp’ın normal zorluktaki kampanyası oy tahminini başlangıçta 15 puan azaltır. Her güven puanı bu etkiyi 2 puan azaltır. Etki Kabine ve seçim ekranında gösterilir. Oyuncunun oyu hesaplanırken bir kez uygulanır. Aynı hesap sandıkta ve tahminde kullanılır. İlk seçimi ve bu olay dizisine başlamayan eski kayıtları etkilemez.
+
+12. yılda yerel karar ile merkezî kararın, önceki işi bitirme ile sıradaki işe geçmenin dört birleşimi vardır. Sonuçlar **Ortak imza**, **Yarım kalan ortaklık**, **Son söz merkezde** ve **Büyümenin bedeli**. Üçüncü seçimden önce her yerel yetki ve işi tamamlama kararı, rakibin etkisini 2 puan azaltır. Yarım iş ayrıca 3 puana mal olur. 15. yıla kadar görevde kalırsan aynı konuyu Sarp’la yeniden tartışırsın. Seçim yenilgisi ve krizler oyunu daha önce bitirebilir. Reformcu finali bu hikâye sürerken en erken 12. kararın ardından gelir.
+
+### İkinci seçimde denge kontrolü
+
+İlk prototipte ilk seçimi kazanmış tüm rotalar ikinci seçimi de kazanıyordu. Aşağıdaki sonuçlar rakibin etkisi eklendikten sonraki tekrarlanabilir motor testinden geliyor. Her senaryoda 72 başlangıç rotasının galipleriyle devam edildi. 6. yılda ekonomi işledi, gündem kartı oynanmadı. Ek kabine hamlesi, seçim müdahalesi ve rastgele erken kriz olmadan 7–10. yıllardaki tüm seçenekler sayıldı. Mikrofon açılınca bir seçenek daha geldiği için her başlangıç aynı sayıda rota üretmez.
+
+| Senaryo | İkinci seçime giren rota | Kazandı | Kaybetti | Mikrofonu devretti |
+| --- | ---: | ---: | ---: | ---: |
+| İlk İmza | 1.018 | 855 | 163 | 234 |
+| Karanlık Şehir | 1.110 | 479 | 631 | 230 |
+| Son Baskı | 1.042 | 737 | 305 | 194 |
+| **Toplam** | **3.170** | **2.071** | **1.099** | **658** |
+
+Bu sayılar oyuncu davranışını ölçmez. Özellikle Karanlık Şehir’de yeni oyuncuların dar elektrik bütçesini anlayıp anlamadığını gözle. İlk söz bozulduktan sonra da her senaryoda güveni geri kazanmak mümkün.
+
 **Kalan risk.** Geç seçimlerde kriz sıklığı oyun tarzına çok bağlı. 96 karma simülasyonlu kayıt denemesinde 1.171 karar, 2.477 geri yükleme ve yalnız bir etkileşimli kriz gözlendi. Ayrı bir deneyde 120 oyunda örgütlerle tekrar tekrar çatışmak 65 suikast girişimi üretti. Bu ikinci deneme, zorlayıcı davranışın gerçekten sonuç yarattığını gösterir. Normal oyuncuların bunu göreceği sıklığı göstermez. Rastgele ölüm ihtimalini artırmadan önce ikinci dönemin ne kadar gerilim yarattığı ölçülmeli.
 
 ## 5. Satın alma ve değerlendirme
 
-- **Tek ürün**  ·  `cumhur.scenarios`, tüketilmeyen Dosya Arşivi. Karanlık Şehir ve Son Baskı. Her biri beş bağlı karar ve sonraki döneme uzanan bir sonuç içerir. İlerleme, puan, seçim kazanma ve sınırsız devam satılmaz.
-- **Fiyat hipotezi**  ·  İlk test için ABD karşılığı 1,99 ABD doları. İki kısa giriş hikâyesi için yüksek fiyatı savunacak veri yok. Fiyat kodda sabitlenmedi. Apple panelinde fiyat veya satış değişikliği yapılmadı.
+- **Tek ürün**  ·  `cumhur.scenarios`, tüketilmeyen Dosya Arşivi. Karanlık Şehir ve Son Baskı. Her biri beş kararlık bir açılış, kişiye bağlı devam ve üçüncü döneme uzanan ikinci bir seçim içerir. İlerleme, puan, seçim kazanma ve sınırsız devam satılmaz.
+- **Fiyat hipotezi**  ·  İlk test için ABD karşılığı 1,99 ABD doları. Ek hikâyelerin fiyatını doğrulayacak satış verisi yok. Fiyat kodda sabitlenmedi. Apple panelinde fiyat veya satış değişikliği yapılmadı.
 - **Teklif anı**  ·  Kilitli dosyaya isteyerek dokunulduğunda. Geri dönüş açık, geri yükleme mağazada ve ayarlarda. Yeni oyun için kayıt üstüne yazma kararı satın alma işleminden ayrıdır.
 - **Eski haklar**  ·  Dört eski kalıcı üründen birini doğrulayan hesap arşivi de açar. Eski yuvalar, altın başlık, danışman sayısal tahminleri ve varsa kullanılmamış ek puanlar korunur. Bu geçişin gerçek hesaplarla sınanması gerekir.
 - **Değerlendirme**  ·  Seçimden sonra yıl sonu ekranında en az üç saniye kalan aktif iOS oturumunda sistemden istek yapılır. Aynı sürüm ve 120 gün içinde tekrarlanmaz. Puan karşılığında ödül veya önce memnuniyet sorusu yoktur. Apple çağrıya rağmen istemi göstermeyebilir. [Apple yönergesi](https://developer.apple.com/documentation/storekit/requesting-app-store-reviews).
@@ -90,4 +117,4 @@ TestFlight ödemeleri gerçek satış değildir. Gerçek fiyat deneyi, gelir ve 
 
 1. Gerçek iPhone’da temiz kurulum, eski kayıttan geçiş, ödeme, bekleyen onay, iptal, iade, geri yükleme ve uygulama kapanışını doğrula.
 2. İlk dönemin anlaşılması ve tekrar oynama hedefleri tutmadan ücretli trafik alma.
-3. Sonraki yatırım, ilk kampanyadan bağımsız ikinci bir ücretsiz açılış ve 8–12. yıllarda ilk karakterlere geri dönen olaylar olsun. Yeni para birimi veya abonelik ekleme.
+3. İkinci seçime kalan oyunculardan canlı yayın seçeneğinin nasıl açıldığını açıklamalarını iste. İlk dönem tekrarları düşerse bağımsız ikinci bir ücretsiz açılışı dene.

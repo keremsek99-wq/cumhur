@@ -171,3 +171,58 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
         expect(results.wins).toBeLessThan(results.attempts);
     }, 30000);
 });
+
+// This sample includes actual national events and automatic risk rolls. It is
+// intentionally distinct from the exhaustive neutral-year comparison above.
+test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full runs reach a third election without story gaps', id => {
+    let seed = 20261221;
+    const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+    };
+    jest.spyOn(Math, 'random').mockImplementation(random);
+    const counts = { starts: 0, firstWon: 0, debated: 0, secondWon: 0, legacy: 0, rematch: 0, thirdWon: 0, crisis: 0 };
+    const endings = new Set<string>();
+    const news = new Set<string>();
+    const openingSizes = [2,2,3,2,3];
+    for (let run = 0; run < 144; run++) {
+        let cursor = run % 72;
+        let input = initializeCampaign(createInitialState(), id);
+        counts.starts++;
+        for (let n=1; n<=15; n++) {
+            const { state, event } = executeTurnStart(input, EVENT_POOL);
+            const card = campaignEvent(state) ?? event;
+            if (!card || state.meta.yearsInPower !== n - 1) throw Error('Invalid card or calendar at ' + n);
+            const expected = (n >= 8 && n <= 12) || n === 15;
+            if (card.id.startsWith('voice_') !== expected) throw Error('Unexpected story step at ' + n);
+            if (n === 6) news.add(card.id);
+            if (n === 10) counts.debated++;
+            if (n === 15) counts.rematch++;
+            const size = openingSizes[n-1];
+            const index = n <= 5 ? cursor % size : Math.floor(random()*card.choices.length);
+            if (n <= 5) cursor = Math.floor(cursor/size);
+            const decided = decide(state,card,index);
+            if (n === 12) {
+                counts.legacy++;
+                const label = secondTerm(decided.campaign)?.legacy;
+                if (!label) throw Error('Missing legacy');
+                endings.add(label);
+            }
+            const outcome = executeTurnEnd(decided);
+            if (outcome.coupAttempted || outcome.revolutionAttempted || outcome.assassinationAttempted) counts.crisis++;
+            if (outcome.electionResult?.won) {
+                if (n === 5) counts.firstWon++;
+                if (n === 10) counts.secondWon++;
+                if (n === 15) counts.thirdWon++;
+            }
+            if (outcome.gameOver) break;
+            input = outcome.state;
+        }
+    }
+    console.log('FULL_RUN',id,JSON.stringify(counts),'year6',news.size,'endings',endings.size);
+    expect(news.size).toBeGreaterThan(1);
+    expect(counts.secondWon).toBeGreaterThan(0);
+    expect(counts.secondWon).toBeLessThan(counts.debated);
+    expect(counts.rematch).toBeGreaterThan(0);
+    expect(endings.size).toBe(4);
+}, 30000);

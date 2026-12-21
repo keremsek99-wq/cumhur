@@ -20,6 +20,7 @@ Cumhur, Türkiye’de geçen kurgu bir siyasi strateji oyunu. Her yıl bir karar
 - Aileye nasıl yardım edeceğini seç. Yeni bir sorun çıktığında kararının arkasında dur veya yolunu değiştir.
 - İlk beş kararın sonunda seçime gir. Verdiğin sözü tutup sandıkta kaybedebilirsin.
 - Kabinede faizleri, sosyal harcamaları ve dış ilişkileri yönet. Mektupları yanıtla ve krizlere müdahale et.
+- Nehir Sarp’la canlı yayında karşılaş. Güvenini kazandığın birine mikrofonu bırak veya soruları kendin yanıtla.
 - Defterinde eski kararlarına bak. Dönem sonunda karneni paylaş veya başka bir başlangıç dene.
 
 İlk İmza ve sonraki dönemleri ücretsiz oynayabilirsin. İsteğe bağlı Dosya Arşivi, Karanlık Şehir ve Son Baskı senaryolarına tek seferlik satın almayla erişim sağlar. Abonelik veya reklam yok.
@@ -36,7 +37,7 @@ Games / Strategy ve Games / Simulation
 
 Cumhur is a fictional single-player political simulation in Turkish. No login is needed. Tap “İlk kararını ver” for the free campaign. Select one of the two responses and advance through the year-end newspaper. There is no purchase required to reach or continue beyond the first election. All game progress is on the device.
 
-The optional non-consumable `cumhur.scenarios` unlocks two alternative five-decision story arcs with different goals and later callbacks. From a new installation choose “Senaryolar”, then “Karanlık Şehir” or “Son Baskı”. With an existing save use “Yeni oyun”. Restore is available on the offer and under “Ayarlar”. The app displays the localized StoreKit price and does not offer payment when the product cannot be loaded.
+The optional non-consumable `cumhur.scenarios` unlocks two alternative campaigns. Each has five linked opening decisions, a returning character, a rival and consequences that can span three terms. All gameplay systems are available in the free campaign. From a new installation choose “Senaryolar”, then “Karanlık Şehir” or “Son Baskı”. With an existing save use “Yeni oyun”. Restore is available on the offer and under “Ayarlar”. The app displays the localized StoreKit price and does not offer payment when the product cannot be loaded.
 
 ## Yayın öncesi kontrol
 

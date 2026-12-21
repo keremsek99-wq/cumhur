@@ -91,8 +91,7 @@ const assert = require('node:assert/strict');
     const words = s=>story.getByText(s,{exact:true});
     const photo = async name=>{
       assert(await story.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' horizontal overflow');
-      const img = await story.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:82});
-      if (process.env.GITHUB_EVENT_NAME === 'push') console.log('CHECKSHOT '+name+' '+img.toString('base64'));
+      await story.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:82});
     };
     await tap('scenarios');
     await words('Rahat').click();

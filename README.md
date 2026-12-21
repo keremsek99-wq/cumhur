@@ -11,6 +11,17 @@ Cumhur, iPhone için Türkçe, tek oyunculu bir siyasi strateji oyunu. İlk kara
   <img src="docs/preview/election.jpg" width="23%" alt="Seçim gecesi">
 </p>
 
+## İkinci dönem
+
+Mahallede yirmi ev var. Otuz aile bekliyor. Herkesi şehir dışına yerleştirirsen bu kez çocuklar ilk derse yetişemiyor. Sevim Kaya, seçim yayınında rakibin Nehir Sarp’la birlikte karşına çıkabilir. Ona mikrofonu vermek için üç güven puanından ikisini kazanman gerek. İlk sözünü tutamadıysan sekizinci ve dokuzuncu yılda hâlâ bir şansın var.
+
+<p>
+  <img src="docs/preview/return.jpg" width="23%" alt="Sevim Kaya ve otuz ailenin okul sorunu">
+  <img src="docs/preview/debate.jpg" width="23%" alt="Güvenle açılan üçüncü seçenek">
+  <img src="docs/preview/second-vote.jpg" width="23%" alt="Nehir Sarp ile ikinci seçim">
+  <img src="docs/preview/legacy.jpg" width="23%" alt="Duru’nun haritası ve ortak imza">
+</p>
+
 *Görüntüler telefon boyutundaki web testinden alındı.*
 
 ## Oyunu dene
@@ -23,7 +34,7 @@ Cumhur, iPhone için Türkçe, tek oyunculu bir siyasi strateji oyunu. İlk kara
 
 - **Gündem** her yıl tek bir karar sunar. **Kabine** yedi birimden isteğe bağlı hamleler yapmanı sağlar. **Defter** kararlarının izini tutar.
 - **İlk İmza** ve sonraki dönemler ücretsiz. İsteğe bağlı **Dosya Arşivi** iki farklı açılışı, Karanlık Şehir ve Son Baskı’yı açar. Reklam, abonelik ve puan satışı yok.
-- İlk söze geri dönen olaylar, sekiz başarı ve geçmiş dönemler tekrar oynamaya alan açar. Kayıtlar cihazda tutulur.
+- Üç hikâyenin her birinde dört farklı sonuç var. Defterde kararlarını, Geçmiş’te biten oyunlarını ve 11 başarıyı görebilirsin. Kayıtlar cihazda tutulur.
 
 [İnceleme, oyun dengesi ve TestFlight planı](GAME_DESIGN_DOCUMENT.md) · [Mağaza metinleri ve kontrol listesi](APP_STORE_METADATA.md) · [Destek](docs/support.html) · [Gizlilik](docs/privacy.html)
 
@@ -50,7 +61,7 @@ macOS ve Xcode ile yerel iPhone simülatörü için `npx expo run:ios --configur
 
 | Alan | Kaynak |
 | --- | --- |
-| Senaryolar, yıllık kararlar ve seçim hesabı | [campaign.ts](engine/campaign.ts), [gameLoop.ts](engine/gameLoop.ts), [electionEngine.ts](engine/electionEngine.ts) |
+| Senaryolar, yıllık kararlar ve seçim hesabı | [campaign.ts](engine/campaign.ts), [secondTerm.ts](engine/secondTerm.ts), [gameLoop.ts](engine/gameLoop.ts), [electionEngine.ts](engine/electionEngine.ts) |
 | Geçişler ve kayıt uyumluluğu | [gameStore.ts](store/gameStore.ts), [saveManager.ts](services/saveManager.ts) |
 | Ana akış ve gazete | [App.tsx](App.tsx), [Briefing.tsx](screens/Briefing.tsx) |
 | Mağaza ve değerlendirme | [iapService.ts](services/iapService.ts), [review.ts](services/review.ts) |
@@ -58,6 +69,6 @@ macOS ve Xcode ile yerel iPhone simülatörü için `npx expo run:ios --configur
 
 ## Sürüm durumu
 
-GitHub Actions, TypeScript, Jest, iOS paketleme ve Chromium kontrollerini çalıştırır. İmzasız simülatör derlemesi için commit mesajına `[ios-sim]` eklenebilir. İş akışı varsayılan dala geldikten sonra elle de başlatılabilir. Bu işlem App Store Connect’e sürüm göndermez.
+GitHub Actions, TypeScript, Jest, iOS paketleme ve Chromium kontrollerini çalıştırır. İmzasız simülatör derlemesi için commit mesajına `[ios-sim]` eklenebilir. Simülatör testi ilk kararı verir, oyun kapanıp açıldıktan sonra gazeteyi, bir sonraki olayı ve defterdeki kararı kontrol eder. İş akışı varsayılan dala geldikten sonra elle de başlatılabilir. Bu işlem App Store Connect’e sürüm göndermez.
 
 Ürünün kimliği `cumhur.scenarios`. Fiyatı ödeme ekranına StoreKit getirir. Yayından önce gerçek cihaz, eski kayıtlar, Sandbox hesapları, satın alma, iade, geri yükleme ve uygulama kimliği kontrol edilmeli. Destek adresi ve gizlilik beyanı son paketle doğrulanmalı. Expo ve Jest sürüm önerileri ayrıca değerlendirilmeli. Mevcut kontroller kilit dosyasındaki sürümleri kullanır.
