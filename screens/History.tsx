@@ -1,3 +1,4 @@
+import { frontPage } from '../engine/frontPage';
 import React, {useEffect, useRef, useState} from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Page, Top, c, s } from '../components/Print';
@@ -10,11 +11,13 @@ import { useGameStore } from '../store/gameStore';
 type Props = {past: GameHistoryEntry[]; honors: string[]; canRetry: boolean; back: () => void};
 
 function Report({item, first}: {item:GameHistoryEntry; first:boolean}) {
+  const article = Object.prototype.hasOwnProperty.call(frontPage,item.endingType)
+    ? frontPage[item.endingType as keyof typeof frontPage] : undefined;
   const title = item.campaignId && CAMPAIGNS[item.campaignId]?.title;
   return <View style={s.sheet}>
     <Text style={[s.label, {color:c.stamp}]}>{first ? 'SON OYUN  /  ' : ''}{item.year}  ·  {title || 'Serbest oyun'}</Text>
-    <Text style={[s.headline,{fontSize:23}]}>{item.playerName} · {item.finalScore ?? 0} puan</Text>
-    <Text style={[s.lead,{fontSize:16,lineHeight:21}]}>{item.endingReason || 'Dönem bitti.'}</Text>
+    <Text style={[s.headline,{fontSize:23}]}>{article?.[0] ?? item.playerName}</Text>
+    <Text style={[s.lead,{fontSize:16,lineHeight:21}]}>{article ? item.playerName+'  ·  '+(item.finalScore??0)+' puan' : item.endingReason || 'Dönem bitti.'}</Text>
     {!!item.privateLegacy && <Text style={[s.small,{color:c.charcoal}]}>{item.privateLegacy}</Text>}
     {!!item.storyLegacy && <Text style={[s.link,{color:c.stamp}]}>{item.storyLegacy}</Text>}
     <View style={[s.rule,{backgroundColor:c.line}]}/>

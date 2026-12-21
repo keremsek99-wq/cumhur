@@ -1,7 +1,7 @@
 import { awards, contacts } from '../legacy';
 import { followUps } from '../../events/followUps';
 import {
-    applyMeeting, backstage, backstageChoice, meetingDetail, validBackstage,
+    applyMeeting, backstage, backstageChoice, meetingDetail, offerCondition, validBackstage,
     type BackstagePerson, type BackstageRecord,
 } from '../backstage';
 import { initializeCampaign, recordDecision, type CampaignId } from '../campaign';
@@ -207,5 +207,33 @@ test('a portrait requires the matching on-air choice, not a meeting or a normal 
         expect(portraits({ ...onAir, backstage: [] })).toEqual([]);
         const again = applyMeeting(onAir, 'Nehir');
         expect(portraits(advance(again,16,'backstage_Nehir'))).toEqual([...new Set([person.id, 'air_nehir'])]);
+    }
+});
+
+test('cabinet moves on air use the rounded value shown now, even after reloading the same card', () => {
+    for (const {person} of contacts) {
+        for (const step of [10,15]) {
+            const state = advance(applyMeeting(advance(setup(),step-1),person),step);
+            state.political.publicSupport = 45;
+            const setMeter = (value:number) => {
+                if (person === 'Ece') state.economy.score = value;
+                else if (person === 'Orhan') state.political.stability = value;
+                else state.political.corruption = value;
+            };
+            const {threshold} = offerCondition(state,person);
+            setMeter(threshold + (person === 'Orhan' ? 0.51 : -0.51));
+            expect(offerCondition(state,person).active).toBe(false);
+            const card = JSON.parse(JSON.stringify(continuationEvent(state)!));
+            const answer = 'backstage_' + person;
+            const baseline = previewDecision(state,card,answer).publicSupport ?? 0;
+            setMeter(threshold + (person === 'Orhan' ? 0.49 : -0.49));
+            expect(offerCondition(state,person).active).toBe(true);
+            const preview = previewDecision(state,card,answer);
+            expect(preview.publicSupport).toBeGreaterThan(baseline);
+            const actual = applyDecision(state,card,answer);
+            expect(actual.political.publicSupport - state.political.publicSupport).toBeCloseTo(preview.publicSupport);
+            state.political.publicSupport = 100;
+            expect(previewDecision(state,card,answer).publicSupport ?? 0).toBe(0);
+        }
     }
 });

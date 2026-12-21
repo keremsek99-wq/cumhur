@@ -150,10 +150,40 @@ function opening(state: GameState, record: BackstageRecord) {
 }
 
 const trades = {
-    Ece: 'Halkın desteği artar. Faturayı kamu öder.',
+    Ece: 'Masrafı kamu öder. Aileler rahatlar.',
     Orhan: 'Parti kenetlenir. Kayırmacılık artar.',
     Nehir: 'Usulsüzlük azalır. Yayın kontrolü elinden çıkar.',
 };
+
+// The debate card can stay open while the cabinet changes the economy.
+// Both previews and decisions use the value currently shown to the player.
+const conditions = {
+    Ece: { meter: 'Ekonomi', threshold: 70, atLeast: true, reason: 'Ödeme sözüne güven artar.' },
+    Orhan: { meter: 'İstikrar', threshold: 78, atLeast: false, reason: 'İlçeler seçmeni harekete geçirir.' },
+    Nehir: { meter: 'Yolsuzluk', threshold: 28, atLeast: true, reason: 'Denetim sözü seçmeni ikna eder.' },
+};
+
+export function offerCondition(state: GameState, person: BackstagePerson) {
+    const {meter, threshold, atLeast, reason} = conditions[person];
+    const value = Math.round(person === 'Ece' ? state.economy.score :
+        person === 'Orhan' ? state.political.stability : state.political.corruption);
+    const active = atLeast ? value >= threshold : value <= threshold;
+    return {
+        active, meter, value, reason, threshold,
+        requirement: meter + ' ' + threshold + (atLeast ? ' veya üzeri' : ' veya altı'),
+    };
+}
+
+export const contactForAnswer = (id: string) => people.find(person => id === 'backstage_' + person);
+
+export function offerEffects(state: GameState, person: BackstagePerson): Record<string, number> {
+    const {active} = offerCondition(state, person);
+    switch (person) {
+        case 'Ece': return { publicSupport: active ? 5 : 2, economy: -5 };
+        case 'Orhan': return { stability: 5, corruption: 4, ...(active ? {publicSupport: 5} : {}) };
+        case 'Nehir': return { corruption: -5, mediaControl: -4, stability: 2, ...(active ? {publicSupport: 5} : {}) };
+    }
+}
 
 export function meetingDetail(state: GameState, record: BackstageRecord): Offer {
     const { person, term } = record;
@@ -224,14 +254,9 @@ export function backstageChoice(state: GameState, term: Term): EventChoice | nul
     if (!record) return null;
     const { person } = record;
     const [, , label, result] = scenes[term][state.campaign.id][person];
-    const effects: Record<BackstagePerson, Record<string, number>> = {
-        Ece: { publicSupport: 5, economy: -5 },
-        Orhan: { stability: 5, corruption: 4 },
-        Nehir: { corruption: -5, mediaControl: -4, stability: 2 },
-    };
     return {
         id: 'backstage_' + person, label, description: trades[person],
-        immediateEffects: effects[person], hiddenEffects: [],
+        immediateEffects: offerEffects(state, person), hiddenEffects: [],
         consequence: result + ' ' + reaction(state, record),
     };
 }

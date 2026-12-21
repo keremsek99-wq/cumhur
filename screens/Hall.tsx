@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Link, Page, c, s } from '../components/Print';
 import { HallArt, Portrait } from '../components/StoryArt';
-import { backstage, meetingDetail, type BackstagePerson, type BackstageRecord } from '../engine/backstage';
+import { backstage, meetingDetail, offerCondition, type BackstagePerson, type BackstageRecord } from '../engine/backstage';
 import { privateHistory } from '../engine/privateLife';
 import { latestRivalReply, rivalReply } from '../engine/rivalReply';
 import { rivalPressure } from '../engine/electionEngine';
@@ -79,6 +79,7 @@ export function Hall({state,back}:{state:GameState;back:()=>void}) {
   const meet = useGameStore(s=>s.meetBackstage);
   const round = backstage(state);
   const card = round?.options.find(o=>o.person===focus);
+  const condition = card && offerCondition(state,card.person);
   const {currentYear, nextElectionYear, termNumber} = state.meta;
   const record = state.backstage?.find(r=>r.term===termNumber);
   const past = (state.backstage ?? []).filter(r=>r.term!==termNumber);
@@ -88,7 +89,7 @@ export function Hall({state,back}:{state:GameState;back:()=>void}) {
   const history = privateHistory(state);
   const last = card && [...history].reverse().find(x=>x.who===card.person);
   const onAir = nextElectionYear === currentYear;
-  if (card && round && !record) return <Page key={card.person} style={{paddingTop:5,gap:12}}>
+  if (card && condition && round && !record) return <Page key={card.person} style={{paddingTop:5,gap:12}}>
     <View style={s.row}>
       <Link label="‹  Teklifler" testID="offers" onPress={()=>choose(null)}/>
       <Text style={s.label}>{spent.current}/{spent.max} PUAN</Text>
@@ -108,9 +109,12 @@ export function Hall({state,back}:{state:GameState;back:()=>void}) {
       <Text style={s.label}>{round.until}  /  CANLI YAYIN</Text>
       <Text style={s.heading}>{card.unlock}</Text>
       <Text style={s.copy}>{card.trade}</Text>
+      <View style={s.rule}/>
+      <Text testID="offer-condition" style={[s.link,{color:c.green}]}>Ek destek için {condition.requirement.toLocaleLowerCase('tr-TR')}</Text>
+      <Text style={s.small}>{condition.reason} Yayın günündeki değer geçerli. Şu an {condition.value}.</Text>
     </View>
     {round.canMeet ? <>
-      <Text style={s.small}>Bu dönem tek görüşme hakkın var. Yayında başka bir yanıt da seçebilirsin.</Text>
+      <Text style={s.small}>Tek görüşme hakkın var. Yayında fikrini değiştirebilirsin.</Text>
       <Button testID="confirm-meeting" label={partner[card.person]+' görüş  ·  1 puan'} onPress={()=>{
         if (useGameStore.getState().gameState !== state) return;
         meet(card.person);
@@ -132,7 +136,7 @@ export function Hall({state,back}:{state:GameState;back:()=>void}) {
       <View style={{gap:7}}>
         <Text style={s.label}>{nextElectionYear}  /  SEÇİM YAYINI</Text>
         <Text style={s.heading}>Kiminle masaya oturacaksın?</Text>
-        <Text style={s.copy}>Üç teklifi de inceleyebilirsin. {round.until-1} sonuna kadar bir kişiyle görüş, yayında yeni bir yanıt aç.</Text>
+        <Text style={s.copy}>{round.until-1} sonuna kadar bir kişiyle görüşebilirsin. Teklifleri okumak ücretsiz.</Text>
       </View>
       {round.options.map(option=><Pressable key={option.person} testID={'meet-'+option.person} accessibilityRole="button"
         accessibilityHint="Teklifi incele. Bu adımda puan harcanmaz."
@@ -145,7 +149,7 @@ export function Hall({state,back}:{state:GameState;back:()=>void}) {
         </View>
         <Text style={{fontSize:21,color:c.gold}}>›</Text>
       </Pressable>)}
-      <Text style={[s.small,{color:round.canMeet?c.muted:c.red}]} testID="hall-points">Görüşme 1 hamle  ·  Kalan {spent.current}/{spent.max} hamle puanı</Text>
+      <Text style={[s.small,{color:round.canMeet?c.muted:c.red}]} testID="hall-points">Görüşme 1 puan  ·  Kalan {spent.current}/{spent.max} hamle puanı</Text>
     </> : record ? <View style={[s.sheet,{padding:14}]} testID={'booked-'+record.person}>
       <HallArt scene={record.person}/>
       <Text style={[s.label,{color:c.stamp}]}>{record.year}  /  GÖRÜŞME TAMAMLANDI</Text>

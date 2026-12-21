@@ -12,6 +12,7 @@ import {
     CategoryWeights,
     clamp,
 } from './types';
+import { contactForAnswer, offerEffects } from './backstage';
 import { continuationEvent } from './secondTerm';
 import { BALANCE } from './balanceConfig';
 
@@ -192,7 +193,9 @@ export function previewDecision(
     const sevMul = BALANCE.severityMultiplier[event.severity] ?? 1.0;
 
     const appliedDeltas: Record<string, number> = {};
-    for (const [metric, delta] of Object.entries(choice.immediateEffects)) {
+    const contact = event.id.startsWith('voice_') ? contactForAnswer(choiceId) : undefined;
+    const effects = contact ? offerEffects(state, contact) : choice.immediateEffects;
+    for (const [metric, delta] of Object.entries(effects)) {
         // Lower corruption is a benefit, including on the harder difficulties.
         const direction = metric === 'corruption' ? -1 : 1;
         const scaledDelta = Math.round(delta * sevMul) * direction;

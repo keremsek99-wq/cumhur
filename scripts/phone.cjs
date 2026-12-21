@@ -261,6 +261,7 @@ const assert = require('node:assert/strict');
         await field('hall-points').filter({hasText:/3.3 hamle/}).waitFor();
         await play('meet-'+face);
         await field('confirm-meeting').waitFor();
+        await field('offer-condition').filter({hasText:year===6?'ekonomi 70':'yolsuzluk 28'}).waitFor();
         await capture('offer-'+face);
         await play('confirm-meeting');
         await field('booked-'+face).getByText(/2.3 hamle/).waitFor();
@@ -280,6 +281,7 @@ const assert = require('node:assert/strict');
       if(year===10||year===15){
         const face=year===10?'ECE':'NEHİR';
         await field('debate-extra').filter({hasText:face}).waitFor();
+        await field('live-condition').waitFor();
         await capture(year===10?'special':'special-rematch');
         await hall.reload();
         await play('resume');

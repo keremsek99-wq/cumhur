@@ -6,6 +6,7 @@ import { campaignEvent, CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
 import { calcElectionScore, consistencyCredit, pollChange, rivalPressure } from '../engine/electionEngine';
 import { electionNightNote, rival, secondTerm } from '../engine/secondTerm';
+import { contactForAnswer, offerCondition } from '../engine/backstage';
 import { previewDecision } from '../engine/eventEngine';
 import { canRetireAsReformer, generateWarnings } from '../engine/gameLoop';
 import { choiceGuide, mandateGuide } from '../engine/mandateGuide';
@@ -54,10 +55,17 @@ function Outlook({choice, state, stakes}: {choice: EventChoice; state: GameState
   const credit = consistencyCredit(state, choice.id);
   const p = state.campaign;
   const event = useGameStore(g => g.currentEvent);
+  const contact = contactForAnswer(choice.id);
+  const condition = contact && offerCondition(state,contact);
+  const capped = state.political.publicSupport >= 100;
   const visible = Object.entries(event ? previewDecision(state, event, choice.id) : choice.immediateEffects)
     .filter(([key,v]) => METRIC_TR[key] && Math.round(v))
-    .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, advisors ? 7 : 3);
+    .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, advisors ? 7 : contact ? 4 : 3);
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 3 }}>
+    {condition && <Text testID="live-condition" style={[b.signal,{color:capped||!condition.active?c.muted:c.green}]}>
+      {capped ? 'Destek zaten 100' : condition.active ? 'Ek destek  ·  '+condition.meter+' '+condition.value :
+        'Ek destek için '+condition.requirement.toLocaleLowerCase('tr-TR')}
+    </Text>}
     {credit > 0 && <Text style={[b.signal,{color:c.gold}]}>Tutarlılık +{credit} oy puanı</Text>}
     {event?.id.startsWith('voice_') && choice.id === 'voice' && <Text style={[b.signal,{color:c.gold}]}>Güven +1</Text>}
     {!!p && delta !== 0 && <Text style={[b.signal, {color: c.gold}]}>{signed(delta)} {CAMPAIGNS[p.id].unit}</Text>}
