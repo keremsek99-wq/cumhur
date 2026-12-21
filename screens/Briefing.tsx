@@ -4,7 +4,7 @@ import { usePremiumStore } from '../store/premiumStore';
 import { useGameStore } from '../store/gameStore';
 import { CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
-import { rivalPressure } from '../engine/electionEngine';
+import { consistencyCredit, rivalPressure } from '../engine/electionEngine';
 import { rival, secondTerm } from '../engine/secondTerm';
 import { previewDecision } from '../engine/eventEngine';
 import { canRetireAsReformer, generateWarnings } from '../engine/gameLoop';
@@ -43,12 +43,14 @@ function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
   // The old advisor pack adds an exact preview, never bonus votes.
   const advisors = usePremiumStore(store => store.allAdvisorsUnlocked);
   const delta = campaignDelta(choice);
+  const credit = consistencyCredit(state, choice.id);
   const p = state.campaign;
   const event = useGameStore(g => g.currentEvent);
   const visible = Object.entries(event ? previewDecision(state, event, choice.id) : choice.immediateEffects)
     .filter(([key,v]) => METRIC_TR[key] && Math.round(v))
     .sort((a,b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, advisors ? 7 : 3);
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+    {credit > 0 && <Text style={[b.signal,{color:c.gold}]}>Tutarlılık +{credit} oy puanı</Text>}
     {event?.id.startsWith('voice_') && choice.id === 'voice' && <Text style={[b.signal,{color:c.gold}]}>Güven +1</Text>}
     {!!p && delta !== 0 && <Text style={[b.signal, {color: c.gold}]}>{signed(delta)} {CAMPAIGNS[p.id].unit}</Text>}
     {visible.map(([key, v]) => <Text key={key} style={[b.signal,
@@ -68,6 +70,8 @@ export function Briefing() {
   const step = year === vote ? 'BUGÜN SEÇİM VAR' : 'SANDIĞA ' + (vote - year) + ' YIL';
   const story = event?.id.startsWith('voice_');
   const active = state.campaign?.outcome === 'active';
+  const pastDecision = story && yearsInPower === 14
+    ? state.campaign?.journal.find(row => row.year === year - 4 && row.eventId.endsWith('_11')) : null;
   return <Page style={compact ? {gap: 8, paddingTop: 8, paddingHorizontal: 12} : {gap: 13, paddingTop: 12}}>
     <View style={s.row}>
       {metrics(state).slice(0, 3).map(([name, value]) => (
@@ -89,6 +93,9 @@ export function Briefing() {
     </View>
     {active && <PromiseBar state={state} />}
     {story && yearsInPower <= 9 && <Relationship state={state} />}
+    {pastDecision && <Text testID="previous-policy" style={[s.copy, {color:c.gold}]}>
+      {pastDecision.year} kararın  ·  {pastDecision.choice}
+    </Text>}
     {!!warnings.length && <Text style={[s.small, {color: c.red}]}>{warnings[0]}</Text>}
     {event ? <>
       <Text style={s.label}>{yearsInPower === 0 ? 'İLK KARARIN  ·  BİRİNİ SEÇ' : story ? (year === vote ? 'CANLI YAYIN' : 'KARAR ANI') : (CATEGORY_TR[event.category] ?? 'GÜNDEM') + '  ·  KARAR VER'}</Text>
@@ -148,7 +155,7 @@ export function Edition() {
       {arc?.legacy && year === arc.start + 5 && <View style={s.panel} testID="story-legacy">
         <Text style={s.label}>{arc.name}  /  {arc.title}</Text>
         <Text style={[s.title, {fontSize:24}]}>{arc.legacy}</Text>
-        <Text style={s.copy}>Sarp’ın yeni kampanyası anketine yansıdı. Tahmini Kabine’de görebilirsin.</Text>
+        <Text style={s.copy}>Sarp üçüncü dönemini hedef aldı. Yeni oy tahminini Kabine’de görebilirsin.</Text>
       </View>}
       {state.meta.yearsInPower === 1 && <Text style={s.copy}>İlk imzan defterde. Kabinedeki üç hamle puanın her yıl yenilenir.</Text>}
       {delayed.length > 0 && <View style={s.panel}>

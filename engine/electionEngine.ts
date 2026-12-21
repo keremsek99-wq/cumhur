@@ -93,6 +93,14 @@ export function calcElectionContestChance(state: GameState): number {
 
 // Forecast and ballot must use the same campaign strength. The first election
 // and non-story saves never face Sarp. A historical verdict is never rerolled.
+export function consistencyCredit(state: GameState, answer: string | undefined): number {
+    const arc = secondTerm(state.campaign);
+    if (!arc?.legacy || state.meta.currentYear !== arc.start + 8 ||
+        state.meta.nextElectionYear !== state.meta.currentYear) return 0;
+    return ((arc.council === 'council' && answer === 'local') ||
+        (arc.council === 'office' && answer === 'central')) ? E.rival.consistency : 0;
+}
+
 export function rivalPressure(state: GameState): number {
     const arc = secondTerm(state.campaign);
     if (!arc) return 0;
@@ -104,7 +112,8 @@ export function rivalPressure(state: GameState): number {
     }
     if (state.meta.nextElectionYear === arc.start + 8 && year >= 13 && year <= 15 && arc.legacy) {
         const earned = Number(arc.council === 'council') + Number(arc.verdict === 'stay');
-        return base - E.rival.perTrust * earned + (arc.verdict === 'expand' ? E.rival.unresolved : 0);
+        return base + E.rival.rematch[state.meta.difficulty] - E.rival.perTrust * earned +
+            (arc.verdict === 'expand' ? E.rival.unresolved : 0) - consistencyCredit(state, arc.later);
     }
     return 0;
 }

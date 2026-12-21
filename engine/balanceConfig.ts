@@ -203,6 +203,8 @@ export const BALANCE = {
             base: { [Difficulty.Easy]: 9, [Difficulty.Normal]: 15, [Difficulty.Hard]: 16, [Difficulty.Realist]: 17 },
             perTrust: 2,
             unresolved: 3,
+            rematch: { [Difficulty.Easy]: 3, [Difficulty.Normal]: 7, [Difficulty.Hard]: 7, [Difficulty.Realist]: 7 },
+            consistency: 2,
         },
 
         contestFraudCapacityMin: 30,

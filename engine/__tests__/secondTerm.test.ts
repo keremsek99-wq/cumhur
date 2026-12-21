@@ -2,7 +2,8 @@ import { type CampaignId, campaignEvent, initializeCampaign, recordDecision } fr
 import { createInitialState } from '../initialState';
 import { applyDecision, selectEvent } from '../eventEngine';
 import { canRetireAsReformer, retireAsReformer, executeTurnEnd, executeTurnStart, finalizeTurnEnd } from '../gameLoop';
-import { runElection, rivalPressure, calcElectionScore } from '../electionEngine';
+import { BALANCE } from '../balanceConfig';
+import { runElection, rivalPressure, consistencyCredit, calcElectionScore } from '../electionEngine';
 import { continuationEvent, secondTerm } from '../secondTerm';
 import { EndingType, type GameEvent, type GameState } from '../types';
 import { EVENT_POOL } from '../../events';
@@ -98,6 +99,24 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
         const full = step(step(after, 0), 0);
         const cut = step(step(after, 1), 1);
         expect(rivalPressure(cut)).toBeGreaterThan(rivalPressure(full));
+    });
+
+    test('the rematch credits only the policy chosen in year eleven, once', () => {
+        const after = step(step(step(step(setup(id, true)))));
+        for (const side of [0, 1]) {
+            const twelve = step(after, side);
+            expect(consistencyCredit(twelve, 'central')).toBe(0);
+            const fifteen = step(step(step(twelve)));
+            const debate = continuationEvent(fifteen)!;
+            const keep = decide(fifteen, debate, side);
+            const change = decide(fifteen, debate, 1 - side);
+            expect(consistencyCredit(fifteen, debate.choices[side].id)).toBe(2);
+            expect(consistencyCredit(fifteen, debate.choices[1-side].id)).toBe(0);
+            expect(rivalPressure(keep)).toBe(rivalPressure(fifteen) - 2);
+            expect(rivalPressure(change)).toBe(rivalPressure(fifteen));
+            expect(runElection(keep, false).result.score).toBe(calcElectionScore(keep));
+            expect(rivalPressure(JSON.parse(JSON.stringify(keep)))).toBe(rivalPressure(keep));
+        }
     });
 
     test('a missing story year never manufactures a decision for an older save', () => {
@@ -197,7 +216,7 @@ test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full 
         return seed / 4294967296;
     };
     jest.spyOn(Math, 'random').mockImplementation(random);
-    const counts = { starts: 0, firstWon: 0, debated: 0, secondWon: 0, legacy: 0, retirementAvailable: 0, rematch: 0, thirdWon: 0, crisis: 0 };
+    const counts = { starts: 0, firstWon: 0, debated: 0, secondWon: 0, legacy: 0, retirementAvailable: 0, rematch: 0, thirdWon: 0, oldCampaignWins: 0, choiceChangesWinner: 0, crisis: 0 };
     const endings = new Set<string>();
     const news = new Set<string>();
     const openingSizes = [2,2,3,2,3];
@@ -225,6 +244,14 @@ test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full 
                 if (!label) throw Error('Missing legacy');
                 endings.add(label);
             }
+            if (n === 15) {
+                const score = calcElectionScore(decided);
+                const old = score + BALANCE.election.rival.rematch[decided.meta.difficulty]
+                    - consistencyCredit(decided, card.choices[index].id);
+                if (old >= 50) counts.oldCampaignWins++;
+                const other = calcElectionScore(decide(state, card, 1 - index));
+                if ((score >= 50) !== (other >= 50)) counts.choiceChangesWinner++;
+            }
             const outcome = executeTurnEnd(decided);
             if (!offered && canRetireAsReformer(outcome.state)) {
                 counts.retirementAvailable++;
@@ -245,6 +272,8 @@ test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full 
     expect(counts.secondWon).toBeGreaterThan(0);
     expect(counts.secondWon).toBeLessThan(counts.debated);
     expect(counts.rematch).toBeGreaterThan(counts.legacy / 2);
+    expect(counts.thirdWon).toBeGreaterThan(0);
+    expect(counts.thirdWon).toBeLessThan(counts.oldCampaignWins);
     expect(counts.retirementAvailable).toBeGreaterThan(0);
     expect(endings.size).toBe(4);
 }, 30000);

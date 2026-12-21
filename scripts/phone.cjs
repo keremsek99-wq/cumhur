@@ -140,6 +140,9 @@ const assert = require('node:assert/strict');
       await tap('next-year');
     }
     await words('İkinci karşılaşma').waitFor();
+    await story.getByTestId('previous-policy').filter({hasText:'Rotayı veliler seçsin'}).waitFor();
+    await story.getByTestId('choice-0').getByText('Tutarlılık +2 oy puanı').waitFor();
+    await photo('rematch');
     await tap('choice-0');
     await words('Nehir Sarp').waitFor();
     console.log('PASS: fifteen decisions, trust, live debate, rival ballot, two relaunches, legacy');
