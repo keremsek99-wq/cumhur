@@ -12,6 +12,7 @@ import {
     CategoryWeights,
     clamp,
 } from './types';
+import { continuationEvent } from './secondTerm';
 import { BALANCE } from './balanceConfig';
 
 const W = BALANCE.eventWeights;
@@ -108,6 +109,8 @@ export function selectEvent(
     eventPool: GameEvent[]
 ): GameEvent | null {
     if (state.meta.gameOver || !eventPool.length) return null;
+    const continuation = continuationEvent(state);
+    if (continuation && eventPool.some(e => e.followUp?.campaign === state.campaign?.id)) return continuation;
     const counts = new Map<string, number>();
     for (const { eventId } of state.eventHistory) {
         counts.set(eventId, (counts.get(eventId) ?? 0) + 1);

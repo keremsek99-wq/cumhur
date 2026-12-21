@@ -15,6 +15,7 @@ import {
     ProtestSeverity,
     clamp,
 } from './types';
+import { secondTerm } from './secondTerm';
 import { BALANCE } from './balanceConfig';
 import { updateEconomy } from './economyEngine';
 import { calcStability, calcCoupRisk, rollCoupAttempt, rollRevolutionAttempt, getCoupWarning, ignoredProtest } from './riskEngine';
@@ -331,6 +332,12 @@ function applyMetricInteractionDrift(state: GameState): GameState {
 // ── Check Positive Endings ───────────────
 
 function checkPositiveEndings(state: GameState): EndingType | null {
+    // Keep the debate's two promised follow-ups playable. Defeat and collapse
+    // are resolved before this optional victory check and are never deferred.
+    if (state.meta.yearsInPower === 9 || state.meta.yearsInPower === 10) {
+        const arc = secondTerm(state.campaign);
+        if (arc?.debate && (state.meta.yearsInPower === 9 || arc.council)) return null;
+    }
     // The Reformer — 2+ terms, low corruption, high economy & stability
     if (
         state.meta.yearsInPower + 1 >= CONSTS.reformerMinTerms * CONSTS.electionInterval &&
@@ -812,4 +819,3 @@ export function finalizeTurnEnd(state: GameState, forcedEnding: EndingType | nul
         warnings: generateWarnings(currentState),
     };
 }
-
