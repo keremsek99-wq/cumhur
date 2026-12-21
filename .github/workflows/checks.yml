@@ -1,0 +1,29 @@
+name: Cumhur iOS checks
+on:
+  push:
+    branches: [codex/cumhur-ilk-imza, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: cumhur-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - if: ${{ !cancelled() }}
+        run: npx jest --runInBand
+      - if: ${{ !cancelled() }}
+        run: npx expo export --platform ios --output-dir dist-ios
