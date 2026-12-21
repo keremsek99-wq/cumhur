@@ -17,7 +17,8 @@ export const BALANCE = {
         gdpGrowthMin: -15,
         gdpGrowthMax: 15,
 
-        baseInflation: 3.0,
+        baseInflation: 6.0,
+        inflationPersistence: 0.3,
         deficitInflationFactor: 0.05,
         corruptionInflationFactor: 0.02,
         foreignPriceStability: 0.01,
@@ -32,18 +33,20 @@ export const BALANCE = {
         unemploymentMin: 2,
         unemploymentMax: 40,
 
-        taxRevenueFactor: 0.3,
-        taxEvasionFactor: 0.15,
+        taxBase: 29,
+        taxRevenueFactor: 0.12,
+        taxEvasionFactor: 0.08,
         tradeTariffFactor: 0.05,
         debtServiceBase: 2,
-        corruptionLeakageFactor: 0.1,
+        corruptionLeakageFactor: 0.08,
 
-        gdpGrowthToEconomy: 2.0,
+        gdpGrowthToEconomy: 1.15,
+        recoveryFactor: 0.13,
         inflationBaselineForDelta: 3.0,
-        inflationDeltaWeight: 0.5,
+        inflationDeltaWeight: 0.12,
         unemploymentBaselineForDelta: 8.0,
-        unemploymentDeltaWeight: 0.5,
-        budgetBalanceWeight: 0.3,
+        unemploymentDeltaWeight: 0.18,
+        budgetBalanceWeight: 0.2,
     },
 
     // ── Stability ──────────────────────────
@@ -86,8 +89,8 @@ export const BALANCE = {
         deepStateThreshold: 70,                   // BALANCE: 60→70
         deepStateThresholdBonus: 10,               // BALANCE: 15→10
 
-        attemptThreshold: 65,                     // BALANCE: 50→65 (çok daha yüksek eşik)
-        attemptScaleFactor: 1.5,                  // BALANCE: 2→1.5
+        attemptThreshold: 43,
+        attemptScaleFactor: 2.5,
         successIntelligenceFactor: 0.6,            // BALANCE: 0.5→0.6 (istihbarat daha etkili)
         successPublicSupportThreshold: 50,         // BALANCE: 60→50
         successPublicSupportBonus: 20,             // BALANCE: 15→20 (destek daha koruyucu)
@@ -105,9 +108,10 @@ export const BALANCE = {
         unemploymentWeight: 0.15,
         stabilityWeight: 0.10,
 
-        triggerThreshold: 75,                     // BALANCE: 70→75
-        consecutiveYearsRequired: 4,              // BALANCE: 3→4 (daha sabirlı halk)
-        chanceScaleFactor: 2,                     // BALANCE: 3→2
+        triggerThreshold: 55,
+        ignoredProtestPressure: 12,
+        consecutiveYearsRequired: 2,
+        chanceScaleFactor: 2.5,
 
         suppressionMilitaryFactor: 0.5,           // BALANCE: 0.4→0.5 (baskı daha etkili)
         suppressionStabilityFactor: 0.25,         // BALANCE: 0.2→0.25
@@ -127,7 +131,7 @@ export const BALANCE = {
         decayStabilityThreshold: 40,              // BALANCE: 50→40
         shadowInfluenceThreshold: 65,             // BALANCE: 60→65
         capturedEconomyThreshold: 75,             // BALANCE: 70→75
-        mafiaStateThreshold: 90,                  // BALANCE: 80→90 (game over daha zor)
+        mafiaStateThreshold: 85,
         capturedEconomyGdpPenalty: 1.5,           // BALANCE: 2→1.5
         capturedCorruptionFloor: 55,              // BALANCE: 50→55
         shadowEconomyTax: 1.5,                    // BALANCE: 2→1.5
@@ -140,7 +144,7 @@ export const BALANCE = {
         decayPublicSupportThreshold: 50,          // BALANCE: 60→50
         resistanceThreshold: 55,                  // BALANCE: 50→55
         shadowGovThreshold: 70,                   // BALANCE: 65→70
-        softCoupThreshold: 90,                    // BALANCE: 80→90 (game over daha zor)
+        softCoupThreshold: 85,
         reformBlockChance: 0.20,                  // BALANCE: 0.30→0.20
         effectReduction: 0.20,                    // BALANCE: 0.25→0.20
         loyaltyGainReduction: 0.4,                // BALANCE: 0.5→0.4
@@ -161,9 +165,10 @@ export const BALANCE = {
 
     // ── Elections ──────────────────────────
     election: {
-        supportWeight: 0.35,
-        economicPerformanceWeight: 0.25,
-        mediaControlWeight: 0.15,
+        incumbencyBase: 35,
+        supportWeight: 0.50,
+        economicPerformanceWeight: 0.30,
+        mediaControlWeight: 0.10,
         corruptionScandalWeight: 0.15,
         instabilityPenaltyWeight: 0.10,
 
@@ -187,13 +192,20 @@ export const BALANCE = {
         instabilityProtestFactor: 5,
 
         fraudMaxBonus: 0.15,
+        fraudDiscoveryBase: 10,
         fraudDiscoveryFactor: 2,
-        fraudDiscoverySupportCost: 20,
-        fraudDiscoveryForeignCost: 15,
+        fraudDiscoveryPenalty: 25,
 
         winThreshold: 50,
         narrowLossThreshold: 40,
         winSupportBoost: 5,
+        rival: {
+            base: { [Difficulty.Easy]: 9, [Difficulty.Normal]: 15, [Difficulty.Hard]: 16, [Difficulty.Realist]: 17 },
+            perTrust: 2,
+            unresolved: 3,
+            rematch: { [Difficulty.Easy]: 3, [Difficulty.Normal]: 7, [Difficulty.Hard]: 7, [Difficulty.Realist]: 7 },
+            consistency: 2,
+        },
 
         contestFraudCapacityMin: 30,
         contestMilitaryLoyaltyMin: 60,
@@ -301,7 +313,8 @@ export const BALANCE = {
         endingBonus: {
             [EndingType.TheReformer]: 200,
             [EndingType.EternalPresident]: 100,
-            [EndingType.Exile]: 50,
+            [EndingType.PeacefulTransfer]: 50,
+            [EndingType.Exile]: 0,
             [EndingType.Escaped]: 25,
             [EndingType.PeoplesRevolution]: -50,
             [EndingType.MilitaryCoup]: -100,
@@ -333,6 +346,6 @@ export const BALANCE = {
         reformerMinStability: 65,                 // BALANCE: 70→65
         economicCollapseThreshold: 10,            // BALANCE: 15→10 (daha düşük eşik)
         economicCollapseConsecutiveYears: 3,      // BALANCE: 2→3 (daha sabırlı)
-        startingYear: 2025,
+        startingYear: 2024,
     },
 } as const;

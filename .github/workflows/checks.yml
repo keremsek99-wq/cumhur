@@ -1,0 +1,67 @@
+name: Cumhur iOS checks
+on:
+  push:
+    branches: [codex/cumhur-ilk-imza, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: cumhur-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    # Match Playwright 1.56.1’s Linux WebKit build on the optional test run.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - if: ${{ !cancelled() }}
+        run: npx jest --runInBand
+      - if: ${{ !cancelled() }}
+        run: npx expo export --platform ios --output-dir dist-ios
+      - if: ${{ !cancelled() }}
+        name: Check phone navigation and reloads in Chromium
+        run: |
+          npx expo export --platform web --output-dir dist-web
+          node scripts/preview.cjs
+          npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/phone.cjs
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-smoke
+          path: .qa/*.jpg
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Cumhur-Onizleme
+          path: dist-preview/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check touch navigation and offline files in WebKit
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[webkit]')
+        env:
+          PHONE_BROWSER: webkit
+        run: |
+          mv .qa .chromium
+          node "$RUNNER_TEMP/qa/node_modules/playwright-core/cli.js" install --with-deps webkit
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/phone.cjs
+      - uses: actions/upload-artifact@v7
+        if: always() && github.event_name == 'push' && contains(github.event.head_commit.message, '[webkit]')
+        with:
+          name: webkit-smoke
+          path: .qa/*.jpg
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

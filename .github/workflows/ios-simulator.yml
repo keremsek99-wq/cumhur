@@ -1,0 +1,86 @@
+name: Unsigned iOS simulator smoke test
+on:
+  push:
+    branches: [codex/cumhur-ilk-imza, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios-sim]')
+    runs-on: macos-15
+    timeout-minutes: 38
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Resolve iOS native modules
+        run: |
+          XCODE=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)); console.log(Object.values(d.devices).flat().find(v=>v.name.startsWith("iPhone")).udid)')
+          xcrun simctl boot "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Compile for a simulator without signing or provisioning
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Cumhur.xcworkspace -scheme Cumhur \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Release -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" \
+            COMPILER_INDEX_STORE_ENABLE=NO build | tee "$RUNNER_TEMP/build.log" | tail -100
+      - name: Launch the release bundle on an iPhone simulator
+        timeout-minutes: 6
+        run: |
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/derived/Build/Products/Release-iphonesimulator/Cumhur.app"
+          PID=$(xcrun simctl launch "$UDID" com.cumhur.game | awk '{print $NF}')
+          sleep 8
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/first-launch.png"
+          ps -p "$PID" -o comm | grep 'Cumhur'
+      - name: Play, force quit and restore the first year's newspaper
+        timeout-minutes: 9
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 'true'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
+        run: |
+          set -eo pipefail
+          export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$RUNNER_TEMP/maestro.zip"
+          cd "$RUNNER_TEMP"
+          echo '8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip' | shasum -a 256 -c -
+          unzip -q maestro.zip
+          chmod +x maestro/bin/maestro
+          mkdir -p ios-check
+          cd ios-check
+          "$RUNNER_TEMP/maestro/bin/maestro" --device "$UDID" test --debug-output . \
+            "$GITHUB_WORKSPACE/scripts/iphone.yaml"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-simulator
+          path: |
+            ${{ runner.temp }}/first-launch.png
+            ${{ runner.temp }}/ios-check/**/*.png
+            ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 7

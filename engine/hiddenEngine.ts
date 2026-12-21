@@ -32,9 +32,9 @@ export function updateMafiaPower(state: GameState): number {
 export function getMafiaPhase(
     mafiaPower: number
 ): 'normal' | 'shadow' | 'captured' | 'mafiaState' {
-    if (mafiaPower > M.mafiaStateThreshold) return 'mafiaState';
-    if (mafiaPower > M.capturedEconomyThreshold) return 'captured';
-    if (mafiaPower > M.shadowInfluenceThreshold) return 'shadow';
+    if (mafiaPower >= M.mafiaStateThreshold) return 'mafiaState';
+    if (mafiaPower >= M.capturedEconomyThreshold) return 'captured';
+    if (mafiaPower >= M.shadowInfluenceThreshold) return 'shadow';
     return 'normal';
 }
 
@@ -44,11 +44,11 @@ export function getMafiaWarning(mafiaPower: number): string | null {
         case 'normal':
             return null;
         case 'shadow':
-            return 'Shadowy figures are seen near parliament.';
+            return 'Meclis çevresinde mafya aracılarının adı geçiyor.';
         case 'captured':
-            return 'The economy seems to follow unwritten rules.';
+            return 'Devlet ihalelerinde son sözü artık mafya söylüyor.';
         case 'mafiaState':
-            return 'The real power no longer resides in the palace.';
+            return 'Mafya devlet kurumlarının kontrolünü ele geçirdi.';
     }
 }
 
@@ -71,9 +71,9 @@ export function updateDeepStatePressure(state: GameState): number {
 export function getDeepStatePhase(
     pressure: number
 ): 'normal' | 'resistance' | 'shadowGov' | 'softCoup' {
-    if (pressure > D.softCoupThreshold) return 'softCoup';
-    if (pressure > D.shadowGovThreshold) return 'shadowGov';
-    if (pressure > D.resistanceThreshold) return 'resistance';
+    if (pressure >= D.softCoupThreshold) return 'softCoup';
+    if (pressure >= D.shadowGovThreshold) return 'shadowGov';
+    if (pressure >= D.resistanceThreshold) return 'resistance';
     return 'normal';
 }
 
@@ -83,11 +83,11 @@ export function getDeepStateWarning(pressure: number): string | null {
         case 'normal':
             return null;
         case 'resistance':
-            return 'Intelligence briefings feel... incomplete.';
+            return 'İstihbarat raporlarından bazı sayfalar çıkarılmış.';
         case 'shadowGov':
-            return 'Your orders seem to be reinterpreted before reaching the ground.';
+            return 'Talimatlarınız sahaya ulaşmadan değiştiriliyor.';
         case 'softCoup':
-            return 'You wonder who is truly in charge.';
+            return 'Ülkeyi kimin yönettiği artık belirsiz.';
     }
 }
 
@@ -106,9 +106,10 @@ export function calcAssassinationRisk(state: GameState): number {
             ? (hidden.deepStatePressure - A.deepStateThreshold) * A.deepStateFactor
             : 0;
 
-    const defense = hidden.intelligencePower * A.intelligenceDefense;
-
-    const raw = mafiaRisk + deepStateRisk - defense;
+    // Intelligence reduces risk proportionally. A flat subtraction previously
+    // made most assassination events impossible, even when threats were queued.
+    const defense = hidden.intelligencePower * A.intelligenceDefense / 100;
+    const raw = (mafiaRisk + deepStateRisk + hidden.assassinationRisk) * (1 - defense);
 
     return clamp(raw, 0, 100);
 }
@@ -153,7 +154,7 @@ export function processHiddenEffectQueue(state: GameState): GameState {
     const currentYear = newState.meta.currentYear;
 
     const toActivate = newState.hiddenEffectQueue.filter(
-        (e) => e.activateAtYear === currentYear
+        (e) => e.activateAtYear <= currentYear
     );
 
     for (const effect of toActivate) {
@@ -162,7 +163,7 @@ export function processHiddenEffectQueue(state: GameState): GameState {
 
     // Remove activated effects from queue
     newState.hiddenEffectQueue = newState.hiddenEffectQueue.filter(
-        (e) => e.activateAtYear !== currentYear
+        (e) => e.activateAtYear > currentYear
     );
 
     return newState;
@@ -200,7 +201,8 @@ export function decayHiddenVariables(state: GameState): GameState {
 
     newState.hidden.mafiaPower = updateMafiaPower(state);
     newState.hidden.deepStatePressure = updateDeepStatePressure(state);
-    newState.hidden.assassinationRisk = calcAssassinationRisk(state);
+    // This is the temporary danger from choices, not the computed total.
+    newState.hidden.assassinationRisk = Math.floor(state.hidden.assassinationRisk * 0.5);
 
     // Intelligence funding affects power
     const fundingBonus =

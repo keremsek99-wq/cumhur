@@ -12,11 +12,13 @@ import {
     CrisisOption,
     CrisisType,
     PendingElection,
+    ProtestSeverity,
     clamp,
 } from './types';
+import { secondTerm } from './secondTerm';
 import { BALANCE } from './balanceConfig';
 import { updateEconomy } from './economyEngine';
-import { calcStability, calcCoupRisk, rollCoupAttempt, rollRevolutionAttempt, getCoupWarning } from './riskEngine';
+import { calcStability, calcCoupRisk, rollCoupAttempt, rollRevolutionAttempt, getCoupWarning, ignoredProtest } from './riskEngine';
 import {
     processHiddenEffectQueue,
     decayHiddenVariables,
@@ -28,10 +30,10 @@ import {
     getDeepStatePhase,
 } from './hiddenEngine';
 import { selectEvent, applyDecision } from './eventEngine';
-import { runElection, calcElectionScore } from './electionEngine';
+import { runElection, calcElectionScore, calcElectionContestChance } from './electionEngine';
 import { updateCentralBank, getCentralBankWarnings } from './centralBankEngine';
 import { updateDiplomacy, getDiplomacyWarnings } from './diplomacyEngine';
-import { updateMafia, getMafiaWarnings, isMafiaTakeover } from './mafiaEngineV2';
+import { updateMafia, getMafiaWarnings } from './mafiaEngineV2';
 import { updateLetters } from './letterEngine';
 
 const CONSTS = BALANCE.constants;
@@ -49,7 +51,8 @@ function phase1_economicUpdate(state: GameState): GameState {
 
 function phase2_instabilityCalc(state: GameState): GameState {
     const newState = structuredClone(state);
-    newState.political.stability = calcStability(state);
+    // Keep some of the previous decision's effect on stability.
+    newState.political.stability = state.political.stability * 0.5 + calcStability(state) * 0.5;
     return newState;
 }
 
@@ -215,26 +218,6 @@ function phase6_endOfYearChecks(
         }
     }
 
-    // ── Mafia Takeover Check ────────────────
-    if (!ending && getMafiaPhase(currentState.hidden.mafiaPower) === 'mafiaState') {
-        ending = EndingType.MafiaState;
-    }
-
-    // ── Deep State Soft Coup Check ──────────
-    if (!ending && getDeepStatePhase(currentState.hidden.deepStatePressure) === 'softCoup') {
-        ending = EndingType.DeepStatePuppet;
-    }
-
-    // ── Economic Collapse Check ─────────────
-    if (!ending && currentState.economy.score < CONSTS.economicCollapseThreshold) {
-        currentState.crisisLog.economicCrises += 1;
-        if (currentState.crisisLog.economicCrises >= CONSTS.economicCollapseConsecutiveYears) {
-            ending = EndingType.EconomicCollapse;
-        }
-    } else if (currentState.economy.score >= CONSTS.economicCollapseThreshold) {
-        currentState.crisisLog.economicCrises = 0; // reset consecutive counter
-    }
-
     return {
         state: currentState,
         coupAttempted,
@@ -250,14 +233,27 @@ function phase6_endOfYearChecks(
 
 // ── Phase 7: Advance Year ────────────────
 
+function recordYear(state: GameState): void {
+    state.history.economyHistory.push(state.economy.score);
+    state.history.supportHistory.push(state.political.publicSupport);
+    state.history.stabilityHistory.push(state.political.stability);
+    state.history.corruptionHistory.push(state.political.corruption);
+    state.meta.yearsInPower += 1;
+}
+
+// Count the final year but never run next year's systems for a finished game.
+export function finishGame(state: GameState, ending: EndingType): GameState {
+    if (state.meta.gameOver) return state;
+    const result = structuredClone(state);
+    recordYear(result);
+    result.meta.gameOver = true;
+    result.meta.endingType = ending;
+    return result;
+}
+
 function phase7_advanceYear(state: GameState): GameState {
     let newState = structuredClone(state);
-
-    // Record history
-    newState.history.economyHistory.push(newState.economy.score);
-    newState.history.supportHistory.push(newState.political.publicSupport);
-    newState.history.stabilityHistory.push(newState.political.stability);
-    newState.history.corruptionHistory.push(newState.political.corruption);
+    recordYear(newState);
 
     // Apply metric interaction drift
     newState = applyMetricInteractionDrift(newState);
@@ -275,7 +271,6 @@ function phase7_advanceYear(state: GameState): GameState {
 
     // Advance year counter
     newState.meta.currentYear += 1;
-    newState.meta.yearsInPower += 1;
 
     // Reset yearly modifiers
     newState.yearlyModifiers = {
@@ -336,27 +331,65 @@ function applyMetricInteractionDrift(state: GameState): GameState {
 
 // ── Check Positive Endings ───────────────
 
+function reformStats(economy: number, stability: number, corruption: number): boolean {
+    return economy > CONSTS.reformerMinEconomy && stability > CONSTS.reformerMinStability &&
+        corruption < CONSTS.reformerMaxCorruption;
+}
+
+function awaitingRematch(state: GameState, completed: number, year: number): boolean {
+    if (completed < 12 || completed > 14) return false;
+    const arc = secondTerm(state.campaign);
+    return !!arc?.legacy && year === arc.start + completed - 7 &&
+        state.meta.nextElectionYear === arc.start + 8 && state.meta.termNumber >= 3;
+}
+
+// Offer the choice on the newspaper only. Read the same recorded end-of-year
+// figures as the automatic ending, before between-year drift. No new save flag.
+export function canRetireAsReformer(state: GameState): boolean {
+    const { yearsInPower, currentYear, gameOver } = state.meta;
+    if (gameOver || !awaitingRematch(state, yearsInPower, currentYear - 1)) return false;
+    const h = state.history;
+    const last = (values: number[]) => values[values.length - 1];
+    return reformStats(last(h.economyHistory), last(h.stabilityHistory), last(h.corruptionHistory));
+}
+
+// The newspaper already recorded this year. finishGame would count it twice.
+export function retireAsReformer(state: GameState): GameState | null {
+    if (!canRetireAsReformer(state)) return null;
+    const result = structuredClone(state);
+    result.meta.currentYear -= 1;
+    result.meta.gameOver = true;
+    result.meta.endingType = EndingType.TheReformer;
+    return result;
+}
+
 function checkPositiveEndings(state: GameState): EndingType | null {
+    // Keep the debate's two promised follow-ups playable. Defeat and collapse
+    // are resolved before this optional victory check and are never deferred.
+    if (state.meta.yearsInPower === 9 || state.meta.yearsInPower === 10) {
+        const arc = secondTerm(state.campaign);
+        if (arc?.debate && (state.meta.yearsInPower === 9 || arc.council)) return null;
+    }
     // The Reformer — 2+ terms, low corruption, high economy & stability
     if (
+        state.meta.yearsInPower + 1 >= CONSTS.reformerMinTerms * CONSTS.electionInterval &&
         state.meta.termNumber >= CONSTS.reformerMinTerms &&
-        state.political.corruption < CONSTS.reformerMaxCorruption &&
-        state.economy.score > CONSTS.reformerMinEconomy &&
-        state.political.stability > CONSTS.reformerMinStability
+        !awaitingRematch(state, state.meta.yearsInPower + 1, state.meta.currentYear) &&
+        reformStats(state.economy.score, state.political.stability, state.political.corruption)
     ) {
         return EndingType.TheReformer;
     }
 
     // The Eternal President — survive 20+ years with stability > 50
     if (
-        state.meta.yearsInPower >= CONSTS.eternalPresidentThreshold &&
+        state.meta.yearsInPower + 1 >= CONSTS.eternalPresidentThreshold &&
         state.political.stability > 50
     ) {
         return EndingType.EternalPresident;
     }
 
     // Max years reached
-    if (state.meta.yearsInPower >= CONSTS.maxYears) {
+    if (state.meta.yearsInPower + 1 >= CONSTS.maxYears) {
         return EndingType.EternalPresident;
     }
 
@@ -365,8 +398,17 @@ function checkPositiveEndings(state: GameState): EndingType | null {
 
 // ── Generate Warnings ────────────────────
 
-function generateWarnings(state: GameState): string[] {
+export function generateWarnings(state: GameState): string[] {
     const warnings: string[] = [];
+    if (ignoredProtest(state)) {
+        warnings.push('Gösteriler sürüyor. Ayaklanma riski arttı. Kabineden halkla görüş.');
+    } else if (state.public.activeProtests.some(p => p.isActive)) {
+        warnings.push('Meydanda bir gösteri var. Kabineden halka yanıt verebilirsin.');
+    }
+    if (state.crisisLog.economicCrises > 0 && !state.meta.gameOver) {
+        const left = CONSTS.economicCollapseConsecutiveYears - state.crisisLog.economicCrises;
+        warnings.push(`Ekonomi ${left} yıl daha ${CONSTS.economicCollapseThreshold} puanın altında kalırsa hükümet düşecek.`);
+    }
 
     const coupWarning = getCoupWarning(calcCoupRisk(state));
     if (coupWarning) warnings.push(coupWarning);
@@ -378,8 +420,8 @@ function generateWarnings(state: GameState): string[] {
     if (deepStateWarning) warnings.push(deepStateWarning);
 
     // Assassination risk visual cue
-    if (calcAssassinationRisk(state) > 30) {
-        warnings.push('Tedirginlik hissediyorsunuz. Gölgeler izliyor gibi.');
+    if (calcAssassinationRisk(state) >= 4) {
+        warnings.push('Koruma ekibi tehdit bildirdi. İstihbarat bütçesini gözden geçir.');
     }
 
     // v2 System Warnings
@@ -397,8 +439,24 @@ export function executeTurnStart(
     state: GameState,
     eventPool: GameEvent[]
 ): { state: GameState; event: GameEvent | null; warnings: string[] } {
+    if (state.meta.gameOver) return { state, event: null, warnings: [] };
     let current = phase1_economicUpdate(state);
     current = phase2_instabilityCalc(current);
+    const support = current.political.publicSupport;
+    const people = current.public;
+    people.activeProtests = people.activeProtests.filter(p => p.isActive && support < 45);
+    if (support < 35 && !people.activeProtests.length) {
+        people.totalProtests++;
+        people.activeProtests.push({
+            id: `protest_${current.meta.currentYear}`,
+            title: 'Meydan doldu',
+            reason: current.economy.score < 40 ? 'Geçim sıkıntısı' : 'Hükümete güvensizlik',
+            participants: Math.round((45 - support) * 1000),
+            severity: support < 20 ? ProtestSeverity.Major : ProtestSeverity.Minor,
+            startYear: current.meta.currentYear,
+            isActive: true, suppressedViolently: false,
+        });
+    }
     const event = phase3_eventGeneration(current, eventPool);
     const warnings = generateWarnings(current);
 
@@ -419,28 +477,10 @@ export function executeDecision(
 // Runs Phases 6–7
 
 export function executeTurnEnd(state: GameState): TurnResult {
-    // Phase 6: End-of-year checks
+    if (state.meta.gameOver) return finalizeTurnEnd(state);
     const eoyResult = phase6_endOfYearChecks(state);
-    let currentState = eoyResult.state;
-    let ending = eoyResult.ending;
-
-    // Check positive endings
-    if (!ending) {
-        ending = checkPositiveEndings(currentState);
-    }
-
-    // Phase 7: Advance year
-    if (!ending) {
-        currentState = phase7_advanceYear(currentState);
-    } else {
-        currentState.meta.gameOver = true;
-    }
-
     return {
-        state: currentState,
-        event: null, // Event was already processed
-        gameOver: ending !== null,
-        ending,
+        ...finalizeTurnEnd(eoyResult.state, eoyResult.ending),
         electionThisYear: eoyResult.electionResult !== null,
         electionResult: eoyResult.electionResult,
         coupAttempted: eoyResult.coupAttempted,
@@ -449,7 +489,6 @@ export function executeTurnEnd(state: GameState): TurnResult {
         revolutionSucceeded: eoyResult.revolutionSucceeded,
         assassinationAttempted: eoyResult.assassinationAttempted,
         assassinationSucceeded: eoyResult.assassinationSucceeded,
-        warnings: generateWarnings(currentState),
     };
 }
 
@@ -462,15 +501,15 @@ export function calcFinalScore(state: GameState, endingType: EndingType): number
     const avg = (arr: number[]) =>
         arr.length > 0 ? arr.reduce((s, v) => s + v, 0) / arr.length : 50;
 
-    return Math.round(
+    const points =
         state.meta.yearsInPower * S.yearsMultiplier +
         avg(hist.economyHistory) * S.avgEconomyMultiplier +
         avg(hist.supportHistory) * S.avgSupportMultiplier +
         (100 - avg(hist.corruptionHistory)) * S.avgAntiCorruptionMultiplier +
         avg(hist.stabilityHistory) * S.avgStabilityMultiplier +
         (S.endingBonus[endingType] ?? 0) -
-        state.crisisLog.failedCoups * S.failedCoupPenalty
-    );
+        state.crisisLog.failedCoups * S.failedCoupPenalty;
+    return clamp(Math.round(points / 10), 0, 100);
 }
 
 // ═══════════════════════════════════════════════
@@ -555,7 +594,7 @@ function buildCrisisOptions(type: CrisisType, state: GameState): CrisisOption[] 
                     label: 'Ülkeyi Terk Et',
                     icon: '🛩️',
                     description: 'Önceden hazırlanan kaçış planını devreye sok',
-                    successChance: clamp(foreign * 0.4 + intel * 0.3 + 30, 25, 95),
+                    successChance: 100, // Leaving office always ends the run.
                 },
             ];
 
@@ -669,7 +708,7 @@ export function resolveCrisis(
                 return {
                     state,
                     survived: false,
-                    ending: EndingType.Exile,
+                    ending: EndingType.PeacefulTransfer,
                     message: 'Halkın iradesi önünde eğildiniz. Barışçıl geçiş sağlandı.',
                 };
             }
@@ -744,10 +783,7 @@ export function resolveElectionContest(
     state: GameState
 ): { state: GameState; succeeded: boolean; ending: EndingType | null; message: string } {
     let newState = structuredClone(state);
-    const ml = newState.political.militaryLoyalty;
-    const fraud = newState.hidden.electoralFraudCapacity;
-
-    const successChance = clamp(ml * 0.4 + fraud * 0.3, 5, 70);
+    const successChance = calcElectionContestChance(state);
     const succeeded = Math.random() * 100 < successChance;
 
     if (succeeded) {
@@ -777,48 +813,31 @@ export function resolveElectionContest(
  * Finalize end of turn after all interactive resolutions.
  * Runs Phase 7 (advance year) and checks for non-interactive endings.
  */
-export function finalizeTurnEnd(state: GameState): TurnResult {
-    let currentState = structuredClone(state);
-
-    // Process hidden effects
-    currentState = processHiddenEffectQueue(currentState);
-
-    // Mafia / Deep State non-interactive endings
-    let ending: EndingType | null = null;
-
-    if (getMafiaPhase(currentState.hidden.mafiaPower) === 'mafiaState') {
-        ending = EndingType.MafiaState;
-    }
-    if (!ending && getDeepStatePhase(currentState.hidden.deepStatePressure) === 'softCoup') {
-        ending = EndingType.DeepStatePuppet;
-    }
-
-    // Economic collapse
-    if (!ending && currentState.economy.score < CONSTS.economicCollapseThreshold) {
-        currentState.crisisLog.economicCrises += 1;
-        if (currentState.crisisLog.economicCrises >= CONSTS.economicCollapseConsecutiveYears) {
-            ending = EndingType.EconomicCollapse;
+export function finalizeTurnEnd(state: GameState, forcedEnding: EndingType | null = null): TurnResult {
+    let currentState = state;
+    let ending = state.meta.endingType ?? forcedEnding;
+    if (!state.meta.gameOver) {
+        currentState = processHiddenEffectQueue(state);
+        if (!ending && getMafiaPhase(currentState.hidden.mafiaPower) === 'mafiaState') {
+            ending = EndingType.MafiaState;
         }
-    } else if (currentState.economy.score >= CONSTS.economicCollapseThreshold) {
-        currentState.crisisLog.economicCrises = 0;
-    }
-
-    // Positive endings
-    if (!ending) {
-        ending = checkPositiveEndings(currentState);
-    }
-
-    // Advance year or game over
-    if (!ending) {
-        currentState = phase7_advanceYear(currentState);
-    } else {
-        currentState.meta.gameOver = true;
+        if (!ending && getDeepStatePhase(currentState.hidden.deepStatePressure) === 'softCoup') {
+            ending = EndingType.DeepStatePuppet;
+        }
+        if (!ending) {
+            const log = currentState.crisisLog;
+            log.economicCrises = currentState.economy.score < CONSTS.economicCollapseThreshold
+                ? log.economicCrises + 1 : 0;
+            ending = log.economicCrises >= CONSTS.economicCollapseConsecutiveYears
+                ? EndingType.EconomicCollapse : checkPositiveEndings(currentState);
+        }
+        currentState = ending ? finishGame(currentState, ending) : phase7_advanceYear(currentState);
     }
 
     return {
         state: currentState,
         event: null,
-        gameOver: ending !== null,
+        gameOver: currentState.meta.gameOver,
         ending,
         electionThisYear: false,
         electionResult: null,
@@ -831,4 +850,3 @@ export function finalizeTurnEnd(state: GameState): TurnResult {
         warnings: generateWarnings(currentState),
     };
 }
-

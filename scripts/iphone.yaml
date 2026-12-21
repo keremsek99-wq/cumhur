@@ -1,0 +1,92 @@
+appId: com.cumhur.game
+name: First mandate, private reply, election and a protected meeting
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "quick-start"
+    timeout: 30000
+- tapOn:
+    id: "quick-start"
+- assertVisible:
+    id: "choice-0"
+- takeScreenshot: first-decision
+- tapOn:
+    id: "choice-0"
+- assertVisible:
+    id: "next-year"
+- takeScreenshot: newspaper
+- stopApp
+- launchApp
+- tapOn:
+    id: "resume"
+- assertVisible:
+    id: "next-year"
+- tapOn:
+    id: "next-year"
+- assertVisible: ".*Aynı kapı, üç kira.*"
+- takeScreenshot: resumed
+- tapOn:
+    id: "tab-journal"
+- assertVisible: ".*Kiraya kefil ol.*"
+- takeScreenshot: journal
+- tapOn:
+    id: "tab-desk"
+- tapOn:
+    id: "choice-0"
+- assertVisible:
+    id: "private-choice-0"
+- takeScreenshot: ece
+- tapOn:
+    id: "private-choice-0"
+- assertVisible:
+    id: "private-reply"
+- stopApp
+- launchApp
+- tapOn:
+    id: "resume"
+- assertVisible:
+    id: "private-reply"
+- takeScreenshot: message-resumed
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "choice-1"
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "choice-0"
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "choice-0"
+- tapOn:
+    id: "fair-vote"
+- tapOn:
+    id: "next-year"
+- tapOn:
+    id: "tab-hall"
+- assertVisible:
+    id: "meet-Nehir"
+- takeScreenshot: offers
+- tapOn:
+    id: "meet-Ece"
+- scrollUntilVisible:
+    element:
+      id: "confirm-meeting"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "confirm-meeting"
+- assertVisible:
+    id: "booked-Ece"
+- takeScreenshot: meeting
+- stopApp
+- launchApp
+- tapOn:
+    id: "resume"
+- tapOn:
+    id: "tab-hall"
+- assertVisible:
+    id: "booked-Ece"
+- takeScreenshot: meeting-restored

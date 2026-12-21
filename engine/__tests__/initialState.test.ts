@@ -4,14 +4,15 @@
 
 import { createInitialState } from '../initialState';
 import { Difficulty } from '../types';
+import { BALANCE } from '../balanceConfig';
 
 describe('createInitialState', () => {
     it('should create a valid initial state with default params', () => {
         const state = createInitialState();
         expect(state).toBeDefined();
         expect(state.meta.difficulty).toBe(Difficulty.Normal);
-        expect(state.meta.playerName).toBe('Leader');
-        expect(state.meta.currentYear).toBe(2025);
+        expect(state.meta.playerName).toBe('Lider');
+        expect(state.meta.currentYear).toBe(BALANCE.constants.startingYear);
         expect(state.meta.yearsInPower).toBe(0);
         expect(state.meta.termNumber).toBe(1);
         expect(state.meta.gameOver).toBe(false);
@@ -64,7 +65,8 @@ describe('createInitialState', () => {
 
     it('should set next election year correctly', () => {
         const state = createInitialState();
-        expect(state.meta.nextElectionYear).toBe(2029); // 2025 + 4
+        expect(state.meta.nextElectionYear - state.meta.currentYear + 1)
+            .toBe(BALANCE.constants.electionInterval);
     });
 
     it('should set crisis log to zeros', () => {

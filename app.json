@@ -2,21 +2,20 @@
   "expo": {
     "name": "Cumhur",
     "slug": "cumhur",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#060810"
+      "backgroundColor": "#101923"
     },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.cumhur.game",
-      "buildNumber": "1",
-      "usesIapKit": true,
+      "buildNumber": "2",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDisplayName": "Cumhur",
@@ -39,22 +38,17 @@
       "package": "com.cumhur.game",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#060810"
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#101923"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
       "expo-iap"
-    ],
-    "extra": {
-      "eas": {
-        "projectId": ""
-      }
-    }
+    ]
   }
 }

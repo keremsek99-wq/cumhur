@@ -1,72 +1,53 @@
-# Cumhur — App Store Metadata
+# Cumhur · iPhone mağaza taslağı
 
-## App Name
-**Cumhur: İktidarın Bedeli**
+## Türkçe metinler
 
-## Subtitle (30 chars max)
-Siyasi Strateji Simülasyonu
+**Ad**  
+Cumhur: İktidarın Bedeli
 
-## Promotional Text (170 chars max)
-Türkiye Cumhurbaşkanı olun! Ekonomi, ordu, diplomasi ve halk desteğini yönetin. Her karar sonuçlar doğurur. Darbe, ayaklanma ve suikastten kaçınarak iktidarda kalın.
+**Alt başlık**  
+Beş karar, bir seçim
 
-## Description
-Cumhur: İktidarın Bedeli, Türkiye'nin siyasi dinamiklerini gerçekçi bir şekilde simüle eden kapsamlı bir strateji oyunudur.
+**Tanıtım metni**  
+Bir aile evini boşaltmak üzere. Kiraya kefil olursan bedelini kim ödeyecek? Beş karar ver, sandığa git ve sözünü tutmanın bedelini gör.
 
-Cumhurbaşkanı olarak göreve başlayın ve ülkeyi yönetin:
+**Açıklama**
 
-◆ EKONOMİ YÖNETİMİ
-Faiz oranlarını belirleyin, bütçeyi dengeleyin, enflasyonla savaşın. Para basma kararı mı yoksa kemer sıkma politikası mı? Her tercih zincirleme etkiler yaratır.
+İlk günün. Telefonda bir anne var. Taşınma kamyonu yarın kapısında olacak. Sen bin aileye kira güvencesi sözü verdin.
 
-◆ ASKERİ GÜÇLER
-Ordunun bağlılığını koruyun, askeri operasyonlar yönetin. Darbe riski her an kapınızda — askeri harcamaları dikkatli ayarlayın.
+Cumhur, Türkiye’de geçen kurgu bir siyasi strateji oyunu. Her yıl bir karar verirsin. İlk imzanın sonuçları bazen ertesi sabah, bazen bir sonraki dönem karşına çıkar.
 
-◆ DİPLOMASİ
-Uluslararası ilişkileri yönetin, ticaret anlaşmaları imzalayın, yaptırımlarla başa çıkın. Diplomatik mektuplara cevap verin.
+- Aileye nasıl yardım edeceğini seç. Yeni bir sorun çıktığında kararının arkasında dur veya yolunu değiştir.
+- Kız kardeşin Ece’nin matbaa açılışına gidecek misin? O gün çekilen fotoğraf seçim afişleri basılırken yeniden gündeme gelebilir.
+- İlk beş kararın sonunda seçime gir. Verdiğin sözü tutup sandıkta kaybedebilirsin.
+- Kabinede faizleri, sosyal harcamaları ve dış ilişkileri yönet. Mektupları yanıtla ve krizlere müdahale et.
+- Seçimden önce kız kardeşinle, parti yardımcınla veya rakibinle görüş. Teklifini yayında kullanıp kullanmamak sana kalmış.
+- Nehir Sarp’la canlı yayında karşılaş. Güvenini kazandığın birine mikrofonu bırak veya soruları kendin yanıtla.
+- Defterinde eski kararlarına bak. Dönem sonunda karneni paylaş. İlk seçimi kazandıysan son dönemini başka bir kararla tekrar oyna.
 
-◆ HALK DESTEĞİ
-Protestoları bastırın veya müzakere edin, basın özgürlüğünü kontrol edin, sosyal harcamaları ayarlayın. Seçimleri kazanın!
+İlk İmza ve sonraki dönemleri ücretsiz oynayabilirsin. İki ek senaryonun ilk iki yılını da ücretsiz dene. İsteğe bağlı Dosya Arşivi, Karanlık Şehir ve Son Baskı senaryolarına tek seferlik satın almayla erişim sağlar. Abonelik veya reklam yok.
 
-◆ MAFYA & DERİN DEVLET
-Yeraltı dünyasıyla dans edin. Mafya tekliflerini kabul edin veya reddedin. Derin devlet baskısıyla başa çıkın.
+Oyun Türkçedir. Kayıtlar cihazda saklanır. Olaylar, kurumların davranışları ve sayısal değerler oyun için kurgulandı.
 
-◆ OFFSHORE & YOLSUZLUK
-Gizli hesaplara para transfer edin — ama dikkat, soruşturma riski var!
+**Anahtar kelimeler**  
+siyaset,seçim,başkan,türkiye,simülasyon,karar,hikâye,yönetim,ekonomi,meclis,kabine,rol
 
-◆ GERÇEK ZAMANLi ETKİLER
-30+ benzersiz olay türü, dinamik haber tickerı, seçim ve kriz sistemleri.
+**Kategoriler**  
+Games / Strategy ve Games / Simulation
 
-Freemium model — Bonus aksiyon puanları, tüm danışmanlar, altın tema ve ek kayıt slotları için premium içerikler!
+## App Review notes
 
-## Keywords (100 chars max)
-cumhurbaşkanı,strateji,siyaset,türkiye,simülasyon,başkan,politika,darbe,seçim,ekonomi
+Cumhur is a fictional single-player political simulation in Turkish. No login is needed. Tap “İlk kararını ver” for the free campaign. Select one of the two responses and advance through the year-end newspaper. There is no purchase required to reach or continue beyond the first election. All game progress is on the device.
 
-## Primary Category
-Games > Strategy
+The optional non-consumable `cumhur.scenarios` unlocks two alternative campaigns. Each has five linked opening decisions, a returning character, a rival and consequences that can span three terms. All gameplay systems are available in the free campaign. From a new installation choose “Senaryolar”, then “Karanlık Şehir” or “Son Baskı”. With an existing save use “Yeni oyun”. The selected file opens on its first dilemma. Choose a response, then tap “İkinci yılı oyna” for the next decision. Both years are free to try. The preview leaves the save intact and never opens the purchase sheet. A full game starts in year one. Scroll below the two samples to find the purchase and restore controls. Restore is available on the offer and under “Ayarlar”. The app displays the localized StoreKit price and does not offer payment when the product cannot be loaded.
 
-## Secondary Category
-Games > Simulation
+## Yayın öncesi kontrol
 
-## Age Rating
-12+ (Infrequent/Mild Mature/Suggestive Themes)
+- Bundle ID `com.cumhur.game` repodaki kimliktir. Apple hesabındaki uygulama, takım ve EAS proje eşleşmesi doğrulanmalı. Gönderim öncesi yeni build numarası Apple kayıtlarıyla karşılaştırılmalı.
+- App Store Connect’te `cumhur.scenarios` için **Non-Consumable** türünü, yerel adları, fiyatı, satış bölgelerini ve inceleme görselini kontrol et. Türkçe görünen ad **Dosya Arşivi**. Açıklama **Karanlık Şehir ve Son Baskı senaryolarını kalıcı olarak aç.**
+- Eski ürünleri satın almış hesaplar için hakları ve iadeyi Sandbox’ta sınamadan eski ürün kayıtlarını silme. Ücret ve satış ayarı bu repodan yönetilmez.
+- Yaş anketini darbe, suikast, organize suç, yolsuzluk, uyuşturucu anmaları ve diğer yetişkin temaları için son içerikle doldur. Önceki taslağın sabit yaş etiketini kullanma.
+- Destek ve gizlilik metinleri `docs/support.html` ile `docs/privacy.html` içinde. Çalışan HTTPS adreslerini ve destek gelen kutusunu yayın öncesi doğrula. Pazarlama alan adı ve mağaza bağlantısı doğrulanmadığı için metne eklenmedi.
+- Gerçek cihazda küçük ve büyük yazı boyutları, VoiceOver, uygulamayı kapatıp açma, düşük bağlantı, kaydı sürdürme ve sistem paylaşım ekranını dene. Uygulama gizlilik beyanını son native paket ve SDK listesine göre kontrol et.
 
-## Content Rights
-All content is original. No third-party intellectual property used.
-
-## Review Notes for Apple
-This is a political strategy simulation game set in a fictional Turkish presidential scenario. All content is satirical and educational. No real political figures are depicted or referenced. The game does not promote any political ideology.
-
-In-App Purchases:
-- cumhur.ap.refill (₺34.99) — Consumable: +3 Action Points
-- cumhur.advisor.pack (₺99.99) — Non-consumable: Unlock all advisors
-- cumhur.theme.dark.gold (₺69.99) — Non-consumable: Gold theme
-- cumhur.save.slots (₺69.99) — Non-consumable: 5 extra save slots
-- cumhur.no.ads (₺129.99) — Non-consumable: Remove ads
-
-## Support URL
-https://cumhur.app/support
-
-## Privacy Policy URL
-https://cumhur.app/privacy
-
-## Marketing URL
-https://cumhur.app
+[Apple inceleme kuralları](https://developer.apple.com/app-store/review/guidelines/) · [Gönderim koşulları](https://developer.apple.com/support/upcoming-requirements/)

@@ -1,228 +1,131 @@
-// ─────────────────────────────────────────
-// Cumhur v4 — App Root
-// MainMenu → Onboarding → Tab-based Game Shell
-// ─────────────────────────────────────────
-
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { View, StyleSheet } from 'react-native';
+import { Link, Top, c, s, serif } from './components/Print';
 import { useGameStore } from './store/gameStore';
-import { COLORS } from './components/theme';
-import TabBar, { TabId } from './components/TabBar';
+import { usePremiumStore } from './store/premiumStore';
+import { initIAP, disconnectIAP } from './services/iapService';
+import { requestAfterTerm } from './services/review';
+import { CabinetDesk } from './components/CabinetDesk';
+import { Hall, hasHall } from './screens/Hall';
+import { TabGlyph } from './components/StoryArt';
+import { CAMPAIGNS } from './engine/campaign';
 import MainMenuScreen from './screens/MainMenuScreen';
-import OnboardingScreen from './screens/MenuScreen';
-import DashboardScreen from './screens/DashboardScreen';
+import { Briefing, Edition, Journal } from './screens/Briefing';
+import SettingsScreen, { readPreferences } from './screens/SettingsScreen';
+import Slots from './components/SaveSlotModal';
+import GameOverScreen from './screens/GameOverScreen';
+import ElectionScreen from './screens/ElectionScreen';
+import CrisisScreen from './screens/CrisisScreen';
 import EconomyScreen from './screens/EconomyScreen';
 import MilitaryScreen from './screens/MilitaryScreen';
 import DiplomacyScreen from './screens/DiplomacyScreen';
 import MafiaScreen from './screens/MafiaScreen';
 import PublicScreen from './screens/PublicScreen';
 import LettersScreen from './screens/LettersScreen';
-import EventsScreen from './screens/EventsScreen';
 import ProfileScreen from './screens/ProfileScreen';
-import SettingsScreen from './screens/SettingsScreen';
-import GameOverScreen from './screens/GameOverScreen';
-import ElectionScreen from './screens/ElectionScreen';
-import CrisisScreen from './screens/CrisisScreen';
-import ResultOverlay from './components/ResultOverlay';
-import TutorialOverlay from './components/TutorialOverlay';
-import TensionOverlay from './components/TensionOverlay';
-import { Difficulty } from './engine/types';
-import { loadGame, hasSaveGame } from './services/saveManager';
-import { generateHeadlines } from './engine/headlineGenerator';
-import StoreScreen from './screens/StoreScreen';
-import { initIAP } from './services/iapService';
-import { usePremiumStore } from './store/premiumStore';
+
+const departments = {
+  letters: ['Gelen kutusu', LettersScreen],
+  economy: ['Ekonomi', EconomyScreen],
+  public: ['Halk ve basın', PublicScreen],
+  military: ['Ordu', MilitaryScreen],
+  diplomacy: ['Diplomasi', DiplomacyScreen],
+  mafia: ['Yeraltı', MafiaScreen],
+  profile: ['Başkanlık', ProfileScreen],
+} as const;
+type Office = keyof typeof departments;
+const tabs = {desk: 'Gündem', cabinet: 'Kabine', hall: 'Kulis', journal: 'Defter'};
+type Tab = keyof typeof tabs;
+type Route = Tab | Office | 'settings' | 'slots';
+
+function Desk() {
+  const {gameState: state, resetGame, saveError} = useGameStore();
+  const {goldThemeUnlocked} = usePremiumStore();
+  const [route, go] = useState<Route>('desk');
+  if (!state) return null;
+  const back = () => go('cabinet');
+  if (route === 'settings') return <><Top title="Ayarlar" back={back}/><SettingsScreen /></>;
+  if (route === 'slots') return <Slots onClose={back} />;
+  if (route in departments) {
+    const [title, Detail] = departments[route as Office];
+    return <><Top title={title} back={back} label="Kabine" /><Detail /></>;
+  }
+  const {campaign} = state;
+  return <>
+    <View style={[s.nav, goldThemeUnlocked && {backgroundColor: '#3A2A14',borderBottomColor:c.gold}]}>
+      <Text style={{fontFamily:serif, color:c.paper, fontSize: 21,fontWeight:'700'}}>Cumhur</Text>
+      <Text numberOfLines={1} style={[s.label, {flexShrink:1}]}>
+        {campaign && campaign.outcome === 'active' ? CAMPAIGNS[campaign.id].title : state.meta.termNumber + '. dönem'}
+      </Text>
+      <Link label="Menü" testID="menu" onPress={() => { if (!saveError) resetGame(); else useGameStore.getState().retrySave(); }}/>
+    </View>
+    {route === 'desk' && <Briefing openCabinet={() => go('cabinet')} openHall={()=>go('hall')} />}
+    {route === 'hall' && <Hall state={state} back={()=>go('desk')} />}
+    {route === 'journal' && <Journal state={state} />}
+    {route === 'cabinet' && <CabinetDesk state={state} go={go} />}
+    <View style={styles.nav}>
+      {(Object.keys(tabs) as Tab[]).filter(id=>id!=='hall'||hasHall(state)).map(id => <Pressable key={id} testID={'tab-' + id}
+        accessibilityRole="tab" accessibilityState={{selected: route === id}}
+        style={({pressed}) => [styles.tab, route === id && styles.on, pressed && s.pressed]} onPress={() => go(id)}>
+        <TabGlyph name={id} color={route === id ? c.gold : c.muted} />
+        <Text style={[s.link, {fontSize: 13, color: route === id ? c.gold : c.muted}]}>{tabs[id]}</Text>
+      </Pressable>)}
+    </View>
+  </>;
+}
+
+function Flow() {
+  const [choose, setChoose] = useState(false);
+  const {phase, gameState, turnResult} = useGameStore();
+  const previous = useRef(phase);
+  useEffect(() => { if (phase !== 'menu') setChoose(false); }, [phase]);
+  useEffect(() => {
+    const justVoted = previous.current === 'election' && phase === 'result';
+    previous.current = phase;
+    if (!justVoted || !turnResult?.electionThisYear || !gameState || gameState.meta.yearsInPower < 5) return;
+    const timer = setTimeout(() => void requestAfterTerm(() => {
+      const live = useGameStore.getState();
+      return live.phase === 'result' && live.turnResult === turnResult && !live.saveError;
+    }), 3000);
+    return () => clearTimeout(timer);
+  },[phase, gameState, turnResult]);
+
+  switch (phase) {
+    case 'menu': return <MainMenuScreen choose={choose} />;
+    case 'gameOver': return <GameOverScreen onScenarios={() => {
+      setChoose(true);
+      useGameStore.getState().resetGame();
+    }} />;
+    case 'election': return <ElectionScreen />;
+    case 'crisis': return <CrisisScreen />;
+    case 'result': return <Edition />;
+    default: return <Desk key={gameState?.meta.saveId} />;
+  }
+}
 
 export default function App() {
-  const {
-    phase,
-    gameState,
-    currentEvent,
-    turnResult,
-    startNewGame,
-    continueTurn,
-    loadSavedGame,
-  } = useGameStore();
-
-  // showOnboarding controls whether we show main menu or onboarding
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>('dashboard');
-  const lastEventRef = useRef<string | null>(null);
-  const [hasSave, setHasSave] = useState(false);
-
-  // Initialize IAP + premium state on mount
+  const error = useGameStore(st => st.saveError);
   useEffect(() => {
-    initIAP().catch(() => { });
-    usePremiumStore.getState().hydrate();
+    void readPreferences();
+    void initIAP().catch(() => undefined);
+    return () => { void disconnectIAP(); };
   }, []);
-
-  // Check for saved games on mount
-  useEffect(() => {
-    hasSaveGame().then(setHasSave);
-  }, [phase]); // Re-check when phase changes (e.g. after reset)
-
-  const handleOnboardingComplete = (config: {
-    difficulty: Difficulty;
-    playerName: string;
-    partyId: string;
-    advisorIds: string[];
-  }) => {
-    setShowOnboarding(false);
-    startNewGame(config.difficulty, config.playerName, config.partyId, config.advisorIds);
-  };
-
-  const handleContinue = async () => {
-    const saved = await loadGame();
-    if (saved) {
-      loadSavedGame(saved);
-    }
-  };
-
-  // ── Main Menu ──────────────────
-  if (phase === 'menu') {
-    // Show onboarding if user clicked "New Game"
-    if (showOnboarding) {
-      return (
-        <>
-          <StatusBar style="light" />
-          <OnboardingScreen onComplete={handleOnboardingComplete} />
-        </>
-      );
-    }
-
-    // Show the premium main menu
-    return (
-      <>
-        <StatusBar style="light" />
-        <MainMenuScreen
-          onNewGame={() => setShowOnboarding(true)}
-          onContinue={hasSave ? handleContinue : undefined}
-          hasSavedGame={hasSave}
-        />
-      </>
-    );
-  }
-
-  // ── Game Over ───────────────
-  if (phase === 'gameOver') {
-    return (
-      <>
-        <StatusBar style="light" />
-        <GameOverScreen />
-      </>
-    );
-  }
-
-  // ── Election ────────────────
-  if (phase === 'election') {
-    return (
-      <>
-        <StatusBar style="light" />
-        <ElectionScreen />
-      </>
-    );
-  }
-
-  // ── Crisis ──────────────────
-  if (phase === 'crisis') {
-    return (
-      <>
-        <StatusBar style="light" />
-        <CrisisScreen />
-      </>
-    );
-  }
-
-  // ── Event geldiğinde otomatik Olaylar tab'ına geç (sadece 1 kere) ─
-  if (phase === 'event' && currentEvent && lastEventRef.current !== currentEvent.id) {
-    lastEventRef.current = currentEvent.id;
-    // Schedule tab change after render
-    setTimeout(() => setActiveTab('events'), 0);
-  }
-
-  const state = gameState;
-  const unreadLetters = state?.letters.unreadCount ?? 0;
-  const hasEvent = phase === 'event' && !!currentEvent;
-  const warningCount = state ? (
-    (state.military.coupRisk > 50 ? 1 : 0) +
-    (state.public.revoltRisk > 50 ? 1 : 0) +
-    (state.economy.inflation > 100 ? 1 : 0)
-  ) : 0;
-
-  // ── Tab Router ──────────────
-  const renderScreen = () => {
-    switch (activeTab) {
-      case 'dashboard': return <DashboardScreen />;
-      case 'economy': return <EconomyScreen />;
-      case 'military': return <MilitaryScreen />;
-      case 'diplomacy': return <DiplomacyScreen />;
-      case 'mafia': return <MafiaScreen />;
-      case 'public': return <PublicScreen />;
-      case 'letters': return <LettersScreen />;
-      case 'events': return <EventsScreen />;
-      case 'profile': return <ProfileScreen />;
-      case 'store': return <StoreScreen />;
-      case 'settings': return <SettingsScreen />;
-      default: return <DashboardScreen />;
-    }
-  };
-
-  // ── Result deltas ───────────
-  const resultDeltas = turnResult && state ? [
-    { label: 'Ekonomi', metric: 'economy', before: turnResult.previousState?.economy?.score ?? state.economy.score, after: state.economy.score },
-    { label: 'Destek', metric: 'publicSupport', before: turnResult.previousState?.political?.publicSupport ?? state.political.publicSupport, after: state.political.publicSupport },
-    { label: 'İstikrar', metric: 'stability', before: turnResult.previousState?.political?.stability ?? state.political.stability, after: state.political.stability },
-    { label: 'Yolsuzluk', metric: 'corruption', before: turnResult.previousState?.political?.corruption ?? state.political.corruption, after: state.political.corruption, inverted: true },
-    { label: 'Ordu', metric: 'militaryLoyalty', before: turnResult.previousState?.political?.militaryLoyalty ?? state.political.militaryLoyalty, after: state.political.militaryLoyalty },
-    { label: 'Dış İlişkiler', metric: 'foreignRelations', before: turnResult.previousState?.political?.foreignRelations ?? state.political.foreignRelations, after: state.political.foreignRelations },
-  ] : [];
-
-  // Generate news headlines for ticker
-  const headlines = turnResult && turnResult.previousState && state
-    ? generateHeadlines(state, turnResult.previousState, turnResult)
-    : [];
-
-  return (
-    <View style={styles.container}>
+  return <SafeAreaProvider>
+    <SafeAreaView style={s.page}>
       <StatusBar style="light" />
-      <View style={styles.screenArea}>
-        {renderScreen()}
-      </View>
-
-      <TabBar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        unreadLetters={unreadLetters}
-        hasEvent={hasEvent}
-        warnings={warningCount}
-      />
-
-      {/* Result overlay */}
-      {phase === 'result' && turnResult && (
-        <ResultOverlay
-          deltas={resultDeltas}
-          warnings={turnResult.warnings || []}
-          onContinue={continueTurn}
-          headlines={headlines}
-        />
-      )}
-
-      {/* Atmospheric tension */}
-      <TensionOverlay />
-
-      {/* Tutorial overlay */}
-      <TutorialOverlay />
-    </View>
-  );
+      {error && <Pressable accessibilityRole="button" onPress={() => useGameStore.getState().retrySave()} style={styles.retry}>
+        <Text accessibilityRole="alert" style={s.link}>{error}   ↻</Text>
+      </Pressable>}
+      <Flow/>
+    </SafeAreaView>
+  </SafeAreaProvider>;
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg.primary,
-  },
-  screenArea: {
-    flex: 1,
-  },
+  retry: {minHeight:48, justifyContent:'center', padding:10, backgroundColor:c.stamp},
+  nav: {flexDirection:'row', borderTopColor:c.edge, borderTopWidth:1, backgroundColor:c.ink},
+  tab: {flex:1,gap:4,minHeight:57,alignItems:'center',justifyContent:'center', borderTopWidth:3, borderColor:'transparent'},
+  on: {borderColor:c.gold,backgroundColor:c.panel},
 });

@@ -52,7 +52,7 @@ const LETTER_TEMPLATES: LetterTemplate[] = [
         contentPattern: 'Ortak çıkarlarımız doğrultusunda stratejik bir ittifak kurmayı öneriyoruz. Bu ittifak askeri iş birliği, istihbarat paylaşımı ve karşılıklı savunma taahhüdünü kapsayacaktır.',
         triggerCondition: (state: GameState) => {
             const friend = state.diplomacy.countries.find(
-                c => c.relation > 50 && !c.hasAlliance && c.hasTradeAgreement
+                c => c.relation > 50 && !c.hasAlliance && c.hasTradeAgreement && !c.isAtWar && !c.hasSanctions
             );
             return friend?.countryId || null;
         },
@@ -133,9 +133,10 @@ export function generateLettersForTurn(state: GameState): DiplomaticLetter[] {
         const country = state.diplomacy.countries.find(c => c.countryId === countryId);
         if (!country) continue;
 
-        // Don't send duplicate type from same country in same year
+        // Never stack identical unanswered offers. Give declined proposals a cooldown.
         const alreadyExists = state.letters.inbox.some(
-            l => l.fromCountryId === countryId && l.type === template.type && l.year === year
+            l => l.fromCountryId === countryId && l.type === template.type &&
+                (!l.isReplied || l.year >= year - 2)
         );
         if (alreadyExists) continue;
 
@@ -168,6 +169,14 @@ export function generateLettersForTurn(state: GameState): DiplomaticLetter[] {
 
 // ── Apply Letter Reply Effects ──────────
 
+export function isStaleOffer(state: GameState, letter: DiplomaticLetter): boolean {
+    if (!letter.options.some(o => o.id.startsWith('opt_'))) return false;
+    if (letter.type !== LetterType.TradeOffer && letter.type !== LetterType.Alliance) return false;
+    const country = state.diplomacy.countries.find(c => c.countryId === letter.fromCountryId);
+    return !country || country.hasSanctions || country.isAtWar ||
+        (letter.type === LetterType.TradeOffer ? country.hasTradeAgreement : country.hasAlliance);
+}
+
 export function applyLetterReplyEffects(
     state: GameState,
     letterId: string,
@@ -181,6 +190,23 @@ export function applyLetterReplyEffects(
     const option = letter.options.find(o => o.id === optionId);
     if (!option) return s;
 
+    letter.isReplied = true;
+    letter.isRead = true;
+    s.letters.unreadCount = s.letters.inbox.filter(l => !l.isRead).length;
+    if (isStaleOffer(s, letter)) return s;
+    const country = s.diplomacy.countries.find(c => c.countryId === letter.fromCountryId);
+    // Old offers can become stale if a treaty was signed in the cabinet.
+    // The initial energy offer has named options and is not a new treaty.
+    if (country && optionId.startsWith('opt_') && (
+        letter.type === LetterType.TradeOffer || letter.type === LetterType.Alliance
+    )) {
+        if (letter.type === LetterType.TradeOffer) {
+            if (optionId === 'opt_0' || optionId === 'opt_1') country.hasTradeAgreement = true;
+        } else {
+            if (optionId === 'opt_0') country.hasAlliance = true;
+        }
+    }
+
     // Apply effects
     const effects = option.effects;
     if (effects.economy) s.economy.score = clamp(s.economy.score + effects.economy, 0, 100);
@@ -190,17 +216,10 @@ export function applyLetterReplyEffects(
     if (effects.corruption) s.political.corruption = clamp(s.political.corruption + effects.corruption, 0, 100);
     if (effects.stability) s.political.stability = clamp(s.political.stability + effects.stability, 0, 100);
 
-    // Update letter state
-    letter.isReplied = true;
-
     // Update relation with sending country
-    const country = s.diplomacy.countries.find(c => c.countryId === letter.fromCountryId);
     if (country && effects.foreignRelations) {
         country.relation = clamp(country.relation + effects.foreignRelations, -100, 100);
     }
-
-    // Update unread count
-    s.letters.unreadCount = s.letters.inbox.filter(l => !l.isRead).length;
 
     return s;
 }
@@ -213,10 +232,9 @@ export function updateLetters(state: GameState): GameState {
     // Generate new letters
     const newLetters = generateLettersForTurn(s);
     s.letters.inbox = [...s.letters.inbox, ...newLetters];
-    s.letters.unreadCount = s.letters.inbox.filter(l => !l.isRead).length;
-
     // Remove very old letters (older than 5 years)
     s.letters.inbox = s.letters.inbox.filter(l => l.year >= s.meta.currentYear - 5);
+    s.letters.unreadCount = s.letters.inbox.filter(l => !l.isRead).length;
 
     return s;
 }

@@ -1,119 +1,54 @@
-// ─── Cumhur v2 — Aksiyon Sonuç Toast'u ──────
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
-import { COLORS, SPACING, RADIUS } from './theme';
+import React, { useEffect } from 'react';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useGameStore } from '../store/gameStore';
+import { COLORS } from './theme';
 
 export default function ActionToast() {
-    const lastActionResult = useGameStore(s => s.lastActionResult);
-    const clearActionResult = useGameStore(s => s.clearActionResult);
-    const fadeAnim = useRef(new Animated.Value(0)).current;
-    const slideAnim = useRef(new Animated.Value(50)).current;
+    const result = useGameStore(s => s.lastActionResult);
+    const clear = useGameStore(s => s.clearActionResult);
+    const message = result ? [
+        result.title,
+        result.effects.map(effect => effect.label + ' ' + effect.value).join(' · '),
+        result.warning,
+    ].filter(Boolean).join('\n') : '';
 
     useEffect(() => {
-        if (lastActionResult) {
-            // Animate in
-            Animated.parallel([
-                Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }),
-                Animated.timing(slideAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
-            ]).start();
+        if (!result) return;
+        if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+        let active = true;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        // Keep the result until dismissed when a screen reader is active.
+        AccessibilityInfo.isScreenReaderEnabled().then(enabled => {
+            if (active && !enabled) timer = setTimeout(clear, 5200);
+        }).catch(() => {});
+        return () => {
+            active = false;
+            if (timer) clearTimeout(timer);
+        };
+    }, [result, message, clear]);
+    useEffect(() => () => clear(), [clear]);
 
-            // Auto-dismiss after 3s
-            const timer = setTimeout(() => {
-                Animated.parallel([
-                    Animated.timing(fadeAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
-                    Animated.timing(slideAnim, { toValue: 50, duration: 300, useNativeDriver: true }),
-                ]).start(() => clearActionResult());
-            }, 3000);
-
-            return () => clearTimeout(timer);
-        }
-    }, [lastActionResult]);
-
-    if (!lastActionResult) return null;
-
-    const { success, title, effects, warning } = lastActionResult;
-    const borderColor = success ? COLORS.metric.green : COLORS.metric.red;
-
+    if (!result) return null;
     return (
-        <Animated.View style={[
-            styles.container,
-            { opacity: fadeAnim, transform: [{ translateY: slideAnim }], borderLeftColor: borderColor },
-        ]}>
-            <Text style={styles.title}>{title}</Text>
-
-            {effects.length > 0 && (
-                <View style={styles.effectsRow}>
-                    {effects.map((e, i) => (
-                        <View key={i} style={styles.effectChip}>
-                            <Text style={[
-                                styles.effectValue,
-                                { color: e.positive ? COLORS.metric.green : COLORS.metric.red },
-                            ]}>
-                                {e.value}
-                            </Text>
-                            <Text style={styles.effectLabel}>{e.label}</Text>
-                        </View>
-                    ))}
-                </View>
-            )}
-
-            {warning && (
-                <Text style={styles.warning}>⚠️ {warning}</Text>
-            )}
-        </Animated.View>
+        <ScrollView style={styles.panel} accessibilityLiveRegion="polite">
+            <Pressable accessibilityRole="button" accessibilityHint="Bildirimi kapatır" style={styles.content} onPress={clear}>
+                <Text style={[styles.title, !result.success && styles.error]}>{result.title}</Text>
+                {result.effects.length > 0 && <Text style={styles.effects}>
+                    {result.effects.map(effect => effect.label + ' ' + effect.value).join(' · ')}
+                </Text>}
+                {!!result.warning && <Text style={styles.warning}>{result.warning}</Text>}
+                <Text style={styles.close}>Kapat</Text>
+            </Pressable>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        position: 'absolute',
-        bottom: 100,
-        left: SPACING.md,
-        right: SPACING.md,
-        backgroundColor: 'rgba(20, 20, 30, 0.95)',
-        borderRadius: RADIUS.lg,
-        borderLeftWidth: 4,
-        padding: SPACING.md,
-        zIndex: 999,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.4,
-        shadowRadius: 8,
-        elevation: 10,
-    },
-    title: {
-        color: COLORS.text.primary,
-        fontSize: 14,
-        fontWeight: '800',
-        marginBottom: SPACING.xs,
-    },
-    effectsRow: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: SPACING.sm,
-    },
-    effectChip: {
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        borderRadius: RADIUS.sm,
-        paddingHorizontal: SPACING.sm,
-        paddingVertical: 4,
-        alignItems: 'center',
-    },
-    effectValue: {
-        fontSize: 12,
-        fontWeight: '800',
-    },
-    effectLabel: {
-        color: COLORS.text.muted,
-        fontSize: 9,
-        fontWeight: '600',
-        marginTop: 1,
-    },
-    warning: {
-        color: COLORS.metric.yellow,
-        fontSize: 10,
-        fontWeight: '600',
-        marginTop: SPACING.xs,
-    },
+    panel: { flexGrow: 0, maxHeight: '38%', backgroundColor: '#233649' },
+    content: { paddingHorizontal: 18, paddingVertical: 10, gap: 5, minHeight: 48 },
+    title: { fontSize: 16, fontWeight: '700', color: COLORS.metric.green },
+    error: { color: '#FFB1A5' },
+    effects: { color: COLORS.text.primary, fontSize: 14, lineHeight: 20 },
+    warning: { color: COLORS.accent.gold, fontSize: 14 },
+    close: { color: COLORS.text.primary, fontSize: 14, fontWeight: '600', alignSelf: 'flex-end' },
 });

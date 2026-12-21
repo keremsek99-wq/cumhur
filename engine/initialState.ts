@@ -18,6 +18,7 @@ import {
     LetterState,
     EscapePlan,
 } from './types';
+import { BALANCE } from './balanceConfig';
 
 // ── Merkez Bankası Başlangıç ────────────────
 
@@ -54,7 +55,7 @@ function createMafia(): MafiaState {
         bosses: [
             {
                 id: 'sedat',
-                name: 'Sedat Bey',
+                name: 'Kuzgun',
                 title: 'İstanbul Baronu',
                 domain: 'İnşaat & Uyuşturucu',
                 power: 60,
@@ -67,7 +68,7 @@ function createMafia(): MafiaState {
             },
             {
                 id: 'alaattin',
-                name: 'Alaattin Abi',
+                name: 'Körfezli',
                 title: 'Güneydoğu Kralı',
                 domain: 'Silah Kaçakçılığı',
                 power: 45,
@@ -80,7 +81,7 @@ function createMafia(): MafiaState {
             },
             {
                 id: 'haluk',
-                name: 'Haluk Paşa',
+                name: 'Mühür',
                 title: 'Emekli General',
                 domain: 'Devlet İhaleleri',
                 power: 35,
@@ -215,13 +216,13 @@ function createEscapePlan(): EscapePlan {
 function getDifficultyModifiers(difficulty: Difficulty) {
     switch (difficulty) {
         case Difficulty.Easy:
-            return { econ: 10, support: 10, military: 10, corruption: -5, coup: -10 };
+            return { econ: 6, support: 6, military: 6, corruption: -4 };
         case Difficulty.Hard:
-            return { econ: -10, support: -10, military: -5, corruption: 10, coup: 10 };
+            return { econ: -2, support: -2, military: -4, corruption: 3 };
         case Difficulty.Realist:
-            return { econ: -15, support: -15, military: -10, corruption: 15, coup: 15 };
+            return { econ: -6, support: -7, military: -7, corruption: 6 };
         default:
-            return { econ: 0, support: 0, military: 0, corruption: 0, coup: 0 };
+            return { econ: 0, support: 0, military: 0, corruption: 0 };
     }
 }
 
@@ -241,10 +242,10 @@ export function createInitialState(
             saveId: `save_${Date.now()}`,
             countryName: 'Türkiye Cumhuriyeti',
             playerName,
-            currentYear: 2024,
+            currentYear: BALANCE.constants.startingYear,
             yearsInPower: 0,
             termNumber: 1,
-            nextElectionYear: 2028,
+            nextElectionYear: BALANCE.constants.startingYear + BALANCE.constants.electionInterval - 1,
             gameOver: false,
             difficulty,
             partyId,
@@ -277,7 +278,7 @@ export function createInitialState(
             mafiaPower: 20,                           // BALANCE: 40→20
             deepStatePressure: 15,                    // BALANCE: 35→15
             intelligencePower: 55,                    // BALANCE: 50→55
-            assassinationRisk: 5,                     // BALANCE: 10→5
+            assassinationRisk: 0, // Earned threat, added to structural risk
             electoralFraudCapacity: 15,               // BALANCE: 25→15
             consecutiveBadYears: 0,
             totalMafiaDeals: 0,
@@ -346,5 +347,10 @@ export function createInitialState(
             break;
     }
 
+    state.history.economyHistory[0] = state.economy.score;
+    state.history.supportHistory[0] = state.political.publicSupport;
+    state.history.stabilityHistory[0] = state.political.stability;
+    state.public.support = state.political.publicSupport;
+    state.military.armyLoyalty = state.political.militaryLoyalty;
     return state;
 }

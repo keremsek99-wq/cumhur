@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────
 
 import { GameState, MafiaBoss, clamp } from './types';
+import { BALANCE } from './balanceConfig';
 
 // ── Boss Power Drift ────────────────────
 
@@ -56,6 +57,7 @@ export function calcBossThreatChance(boss: MafiaBoss, state: GameState): number 
 export function calcExposureRisk(state: GameState): number {
     const mafia = state.mafia;
     const totalDeals = mafia.bosses.reduce((s, b) => s + b.dealsCount, 0);
+    if (totalDeals === 0) return 0;
 
     let risk = mafia.exposureRisk;
 
@@ -77,7 +79,7 @@ export function calcExposureRisk(state: GameState): number {
 // ── Mafia Takeover Check ────────────────
 
 export function isMafiaTakeover(state: GameState): boolean {
-    return state.mafia.globalMafiaPower > 80;
+    return state.hidden.mafiaPower >= BALANCE.mafia.mafiaStateThreshold;
 }
 
 // ── Master Mafia Update ─────────────────
@@ -102,11 +104,11 @@ export function updateMafia(state: GameState): GameState {
 
     // 4. Boss threats → assassination risk
     const totalThreatChance = s.mafia.bosses
-        .filter(b => b.alive && !b.imprisoned)
+        .filter(b => b.alive && !b.imprisoned && (b.relationship < -20 || b.threatsCount > 0))
         .reduce((sum, b) => sum + calcBossThreatChance(b, state), 0);
 
     s.hidden.assassinationRisk = clamp(
-        s.hidden.assassinationRisk + totalThreatChance * 0.05,
+        s.hidden.assassinationRisk + totalThreatChance * 0.15,
         0, 100
     );
 

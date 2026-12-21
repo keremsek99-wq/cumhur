@@ -12,6 +12,8 @@ import {
     CategoryWeights,
     clamp,
 } from './types';
+import { contactForAnswer, offerEffects } from './backstage';
+import { continuationEvent } from './secondTerm';
 import { BALANCE } from './balanceConfig';
 
 const W = BALANCE.eventWeights;
@@ -55,13 +57,12 @@ export function calcCategoryWeights(state: GameState): CategoryWeights {
         [EventCategory.NaturalDisaster]: W.naturalDisasterConstant,
 
         [EventCategory.ElectionSeason]:
-            meta.currentYear % BALANCE.constants.electionInterval ===
-                BALANCE.constants.electionInterval - 1
+            meta.currentYear === meta.nextElectionYear
                 ? W.electionSeasonWeight
                 : 0,
 
         // New categories — low constant weights until event pool has items
-        [EventCategory.War]: state.diplomacy?.countries?.some((c: any) => c.isAtWar) ? 15 : 2,
+        [EventCategory.War]: state.diplomacy.countries.some(c => c.isAtWar) ? 15 : 2,
         [EventCategory.DiplomaticCrisis]:
             Math.max(0, 50 - political.foreignRelations) * 0.3,
     };
@@ -76,22 +77,21 @@ export function calcCategoryWeights(state: GameState): CategoryWeights {
 
 // ── Weighted Random Selection ────────────
 
-function weightedRandomSelect(weights: CategoryWeights): EventCategory {
-    const entries = Object.entries(weights) as [EventCategory, number][];
-    const totalWeight = entries.reduce((sum, [, w]) => sum + w, 0);
-
-    if (totalWeight === 0) {
-        // Fallback to random category
-        return entries[Math.floor(Math.random() * entries.length)][0];
+// A small baseline keeps rare stories possible. Unavailable categories never
+// participate, and adding cards to a category doesn't inflate its probability.
+function pickCategory(state: GameState, categories: EventCategory[]): EventCategory {
+    const weights = calcCategoryWeights(state);
+    const last = state.eventHistory[state.eventHistory.length - 1]?.category;
+    const chances = categories.map(category =>
+        (4 + Math.min(60, weights[category])) * (category === last ? 0.25 : 1)
+    );
+    let roll = Math.random() * chances.reduce((sum, chance) => sum + chance, 0);
+    for (let index = 0; index < chances.length; index++) {
+        const chance = chances[index];
+        if (roll < chance) return categories[index];
+        roll -= chance;
     }
-
-    let roll = Math.random() * totalWeight;
-    for (const [category, weight] of entries) {
-        roll -= weight;
-        if (roll <= 0) return category;
-    }
-
-    return entries[entries.length - 1][0];
+    return categories[categories.length - 1];
 }
 
 // ── Event Severity Scaling ───────────────
@@ -109,47 +109,42 @@ export function selectEvent(
     state: GameState,
     eventPool: GameEvent[]
 ): GameEvent | null {
-    if (eventPool.length === 0) return null;
-
-    const weights = calcCategoryWeights(state);
-    const category = weightedRandomSelect(weights);
-
-    // Filter pool by selected category
-    let candidates = eventPool.filter((e) => e.category === category);
-
-    // Filter by occurrence limits
-    candidates = candidates.filter((e) => {
-        if (e.maxOccurrences === undefined) return true;
-        const occurrences = state.eventHistory.filter((h) => h.eventId === e.id).length;
-        return occurrences < e.maxOccurrences;
-    });
-
-    // Filter by min year
-    candidates = candidates.filter(
-        (e) => !e.minYear || state.meta.yearsInPower >= e.minYear
-    );
-
-    // If no candidates in category, try any category
-    if (candidates.length === 0) {
-        candidates = eventPool.filter((e) => {
-            if (e.maxOccurrences === undefined) return true;
-            const occurrences = state.eventHistory.filter((h) => h.eventId === e.id).length;
-            return occurrences < e.maxOccurrences;
-        });
+    if (state.meta.gameOver || !eventPool.length) return null;
+    const continuation = continuationEvent(state);
+    if (continuation && eventPool.some(e => e.followUp?.campaign === state.campaign?.id)) return continuation;
+    const counts = new Map<string, number>();
+    for (const { eventId } of state.eventHistory) {
+        counts.set(eventId, (counts.get(eventId) ?? 0) + 1);
     }
-
-    if (candidates.length === 0) return null;
-
-    // Pick random from candidates
+    const eligible = eventPool.filter(event => {
+        const story = event.followUp;
+        if (story && (story.campaign !== state.campaign?.id ||
+            story.outcome !== state.campaign?.outcome ||
+            story.yearInOffice !== state.meta.yearsInPower + 1)) return false;
+        if (state.meta.yearsInPower < (event.minYear ?? 0)) return false;
+        if ((counts.get(event.id) ?? 0) >= (event.maxOccurrences ?? Infinity)) return false;
+        if (event.category === EventCategory.ElectionSeason &&
+            state.meta.currentYear !== state.meta.nextElectionYear) return false;
+        if (event.id === 'econ_crisis_008' && state.economy.inflation < 40) return false;
+        if (event.id === 'econ_crisis_005' && state.economy.debtToGdpRatio < 55) return false;
+        if (event.id === 'mil_unrest_006' && state.political.militaryLoyalty > 45) return false;
+        return event.choices.length > 0;
+    });
+    if (!eligible.length) return null;
+    const callback = eligible.find(event => event.followUp);
+    if (callback) return callback;
+    const fresh = eligible.filter(event => !counts.has(event.id));
+    const previous = state.eventHistory[state.eventHistory.length - 1]?.eventId;
+    const deck = fresh.length ? fresh : eligible.filter(e => e.id !== previous);
+    if (!deck.length) return eligible[0];
+    const category = pickCategory(state, Array.from(new Set(deck.map(e => e.category))));
+    const candidates = deck.filter(e => e.category === category);
     return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 // ── Decision Impact Modifier ─────────────
 
-export function calculateFinalImpact(
-    baseEffect: number,
-    state: GameState
-): { finalEffect: number; hiddenRevealed: boolean } {
+function impactPoints(baseEffect: number, state: GameState): number {
     let modifier = 1.0;
 
     // Corruption amplifies negative outcomes
@@ -168,39 +163,46 @@ export function calculateFinalImpact(
         modifier *= diffMod.negativeMul;
     }
 
-    // Intelligence reveals hidden effects
-    const revealChance = state.hidden.intelligencePower / 100;
+    return Math.round(baseEffect * modifier);
+}
 
+export function calculateFinalImpact(
+    baseEffect: number,
+    state: GameState
+): { finalEffect: number; hiddenRevealed: boolean } {
     return {
-        finalEffect: Math.round(baseEffect * modifier),
-        hiddenRevealed: Math.random() < revealChance,
+        finalEffect: impactPoints(baseEffect, state),
+        hiddenRevealed: Math.random() * 100 < state.hidden.intelligencePower,
     };
 }
 
-// ── Apply Decision ───────────────────────
-
-export function applyDecision(
+/** Visible deltas only. No clock, RNG, history or hidden effects during render. */
+export function previewDecision(
     state: GameState,
     event: GameEvent,
     choiceId: string
-): GameState {
+): Record<string, number> {
     const choice = event.choices.find((c) => c.id === choiceId);
-    if (!choice) return state;
+    if (!choice || state.meta.gameOver || state.eventHistory.some(
+        entry => entry.year === state.meta.currentYear && entry.eventId === event.id
+    )) return {};
 
-    const newState = structuredClone(state);
+    const newState = { ...state, economy: { ...state.economy }, political: { ...state.political } };
 
     // Severity multiplier — higher severity events hit harder
     const sevMul = BALANCE.severityMultiplier[event.severity] ?? 1.0;
 
-    // Track deltas for cascading effects
     const appliedDeltas: Record<string, number> = {};
-
-    // Apply immediate effects with severity scaling
-    for (const [metric, delta] of Object.entries(choice.immediateEffects)) {
-        const scaledDelta = Math.round(delta * sevMul);
-        const { finalEffect } = calculateFinalImpact(scaledDelta, state);
-        applyMetricDelta(newState, metric, finalEffect);
-        appliedDeltas[metric] = finalEffect;
+    const contact = event.id.startsWith('voice_') ? contactForAnswer(choiceId) : undefined;
+    const effects = contact ? offerEffects(state, contact) : choice.immediateEffects;
+    for (const [metric, delta] of Object.entries(effects)) {
+        // Lower corruption is a benefit, including on the harder difficulties.
+        const direction = metric === 'corruption' ? -1 : 1;
+        const scaledDelta = Math.round(delta * sevMul) * direction;
+        const finalEffect = impactPoints(scaledDelta, state);
+        // Only the actual change can cascade. A full meter cannot grant
+        // extra rewards for raising that meter yet again.
+        appliedDeltas[metric] = applyMetricDelta(newState, metric, finalEffect * direction);
     }
 
     // ── Cascading Effects ──────────────────
@@ -234,10 +236,28 @@ export function applyDecision(
     // Apply cascade deltas (don't cascade again to avoid infinite loops)
     for (const [metric, delta] of Object.entries(cascadeDeltas)) {
         if (delta !== 0) {
-            applyMetricDelta(newState, metric, delta);
+            const change = applyMetricDelta(newState, metric, delta);
+            appliedDeltas[metric] = (appliedDeltas[metric] ?? 0) + change;
         }
     }
 
+    return appliedDeltas;
+}
+
+export function applyDecision(
+    state: GameState,
+    event: GameEvent,
+    choiceId: string
+): GameState {
+    const choice = event.choices.find(c => c.id === choiceId);
+    if (!choice || state.meta.gameOver || state.eventHistory.some(
+        entry => entry.year === state.meta.currentYear && entry.eventId === event.id
+    )) return state;
+    const newState = structuredClone(state);
+    for (const [metric, delta] of Object.entries(previewDecision(state, event, choiceId))) {
+        applyMetricDelta(newState, metric, delta);
+    }
+    const sevMul = BALANCE.severityMultiplier[event.severity] ?? 1;
     // Queue hidden effects (also severity-scaled, with per-metric caps)
     // BALANCE: Cap critical hidden variables to prevent single-event spirals
     const HIDDEN_CAPS: Record<string, number> = {
@@ -249,14 +269,15 @@ export function applyDecision(
     };
     const DEFAULT_HIDDEN_CAP = 8;
 
-    for (const effect of choice.hiddenEffects) {
+    for (let index = 0; index < choice.hiddenEffects.length; index++) {
+        const effect = choice.hiddenEffects[index];
         const rawScaled = Math.round(effect.delta * sevMul);
         const cap = HIDDEN_CAPS[effect.metric] ?? DEFAULT_HIDDEN_CAP;
         const scaledHiddenDelta = clamp(rawScaled, -cap, cap);
         const queuedEffect: QueuedHiddenEffect = {
             ...effect,
             delta: scaledHiddenDelta,
-            id: `hfx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            id: `hfx_${state.meta.currentYear}_${event.id}_${choiceId}_${index}`,
             activateAtYear: newState.meta.currentYear + effect.delay,
             sourceEventId: event.id,
         };
@@ -279,7 +300,7 @@ export function applyDecision(
 
 // ── Metric delta application ─────────────
 
-function applyMetricDelta(state: GameState, metric: string, delta: number): void {
+function applyMetricDelta(state: GameState, metric: string, delta: number): number {
     const map: Record<string, { obj: any; key: string; min: number; max: number }> = {
         economy: { obj: state.economy, key: 'score', min: 0, max: 100 },
         publicSupport: { obj: state.political, key: 'publicSupport', min: 0, max: 100 },
@@ -291,9 +312,10 @@ function applyMetricDelta(state: GameState, metric: string, delta: number): void
     };
 
     const mapping = map[metric];
-    if (mapping) {
-        mapping.obj[mapping.key] = clamp(mapping.obj[mapping.key] + delta, mapping.min, mapping.max);
-    }
+    if (!mapping) return 0;
+    const before = mapping.obj[mapping.key];
+    mapping.obj[mapping.key] = clamp(before + delta, mapping.min, mapping.max);
+    return mapping.obj[mapping.key] - before;
 }
 
 // ── Get hidden effect warnings ───────────
@@ -306,8 +328,7 @@ export function getHiddenEffectWarnings(
     const warnings: string[] = [];
     for (const effect of choice.hiddenEffects) {
         if (Math.random() * 100 < intelligencePower) {
-            const direction = effect.delta > 0 ? 'increase' : 'decrease';
-            warnings.push(`Intelligence reports suggest this may ${direction} ${effect.metric} in ${effect.delay} year(s).`);
+            warnings.push(`${effect.delay > 0 ? effect.delay + ' yıl sonra' : 'Bu yıl'} · ${effect.reason}`);
         }
     }
     return warnings;
