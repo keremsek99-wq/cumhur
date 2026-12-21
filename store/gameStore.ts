@@ -1,5 +1,8 @@
 import { create } from 'zustand';
-import { archiveGame, isPlayable, saveGame, validResume, type ResumeContext, type SavedGame } from '../services/saveManager';
+import {
+    archiveGame, isPlayable, readTermStart, replaySlotAvailable, saveGame, validResume,
+    type ResumeContext, type SavedGame, type TermStart,
+} from '../services/saveManager';
 import { playSfx } from '../services/soundManager';
 import { hapticDecision, hapticDanger, hapticWarning } from '../services/hapticManager';
 import {
@@ -29,6 +32,8 @@ type GamePhase = 'menu' | 'playing' | 'event' | 'result' | 'gameOver' | 'electio
 interface GameStore {
     // ── Core State ───────────────────────
     gameState: GameState | null;
+    termStart: TermStart | null;
+    replayTerm: () => Promise<void>;
     preDecision: GameState | null;
     saveError: string | null;
     retrySave: () => void;
@@ -198,13 +203,24 @@ const emptyTurn = {
     preDecision: null, turnResult: null, finalScore: null,
 };
 
+let replayNumber = 0;
+
 function beginYear(input: GameState): Partial<GameStore> {
     const { state, event, warnings } = executeTurnStart(input, EVENT_POOL);
     syncMetrics(state);
     const currentEvent = campaignEvent(state) ?? event;
+    const phase = currentEvent ? 'event' : 'playing';
+    // Capture *after* this year's economy and card were drawn but before any
+    // cabinet action. Replace the preceding term instead of chaining snapshots.
+    if (state.meta.yearsInPower > 0 && state.meta.yearsInPower % BALANCE.constants.electionInterval === 0) {
+        const resume: ResumeContext = {
+            phase, currentEvent, warnings, previousState: null, result: null, crisis: null, message: null,
+        };
+        const termStart = readTermStart({ state, resume }, state);
+        return { ...emptyTurn, gameState: state, currentEvent, warnings, phase, termStart: structuredClone(termStart) };
+    }
     return {
-        ...emptyTurn, gameState: state, currentEvent, warnings,
-        phase: currentEvent ? 'event' : 'playing',
+        ...emptyTurn, gameState: state, currentEvent, warnings, phase,
     };
 }
 
@@ -254,7 +270,7 @@ function afterDecision(next: GameState, previous: GameState): Partial<GameStore>
 
 export const useGameStore = create<GameStore>((set, get) => ({
     ...emptyTurn,
-    gameState: null, phase: 'menu', currentEvent: null, warnings: [],
+    gameState: null, termStart: null, phase: 'menu', currentEvent: null, warnings: [],
     saveError: null,
     retrySave: () => { void persist(get()); },
 
@@ -271,7 +287,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
     ) => {
         if (campaignId !== 'mandate' && !usePremiumStore.getState().hasArchive) return;
         const state = createInitialState(difficulty, playerName, partyId, advisorIds);
-        set({ ...beginYear(initializeCampaign(state, campaignId)), saveError: null });
+        set({ ...beginYear(initializeCampaign(state, campaignId)), termStart: null, saveError: null });
+    },
+
+    replayTerm: async () => {
+        const { gameState, phase, termStart, saveError } = get();
+        if (phase !== 'gameOver' || !gameState?.meta.gameOver || !termStart || saveError ||
+            !readTermStart(termStart, gameState) || !(await replaySlotAvailable())) return;
+        const live = get();
+        if (live.gameState !== gameState || live.phase !== 'gameOver' ||
+            live.termStart !== termStart || live.saveError) return;
+        // A second tap or menu navigation cannot replace a newer game. Fork
+        // the id even if the replay reaches exactly the same ending and score.
+        const fork = structuredClone(termStart);
+        fork.state.meta.saveId = `save_${Date.now()}_replay_${++replayNumber}`;
+        live.loadSavedGame({ ...fork.state, resume: fork.resume, termStart: structuredClone(fork) });
     },
 
     // A quiet year can end without a choice. A pending event cannot be rerolled.
@@ -409,14 +439,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     resetGame: () => {
         // Going to the menu must never erase the live checkpoint.
         set({
-            ...emptyTurn, gameState: null, phase: 'menu', currentEvent: null,
+            ...emptyTurn, gameState: null, termStart: null, phase: 'menu', currentEvent: null,
             warnings: [], saveError: null,
         });
     },
 
     loadSavedGame: (saved: SavedGame) => {
         if (!isPlayable(saved) || (saved.resume && !validResume(saved.resume, saved))) return;
-        const { resume, ...state } = saved;
+        const { resume, termStart, ...state } = saved;
         // A bare v2 checkpoint already ran this year's economy. Select one
         // pending decision without applying growth, inflation or AP a second time.
         const currentEvent = resume ? resume.currentEvent : campaignEvent(state) ?? selectEvent(state, EVENT_POOL);
@@ -430,6 +460,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
             ? { ...resume.result, state, previousState: resume.previousState ?? undefined } : null;
         set({
             ...emptyTurn, gameState: state, phase, currentEvent, pendingElection, pendingCrisis,
+            termStart: readTermStart(termStart, state),
             preDecision: resume?.previousState ?? null, warnings: resume?.warnings ?? [],
             crisisMessage: resume?.message ?? null, turnResult, saveError: null,
         });
@@ -1156,7 +1187,7 @@ async function persist(store: GameStore) {
             previousState: turnResult?.previousState ?? store.preDecision,
             crisis: store.pendingCrisis?.type ?? null, message: store.crisisMessage,
         };
-        saved = await saveGame(gameState, context);
+        saved = await saveGame(gameState, context, store.termStart);
     }
     if (useGameStore.getState().gameState === gameState) {
         const saveError = saved ? null : 'Kayıt başarısız oldu. Yeniden deneyin.';

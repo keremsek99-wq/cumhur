@@ -11,12 +11,6 @@ export interface RivalReply {
 const steps = [8, 9, 10, 11, 12, 15] as const;
 type Arc = NonNullable<ReturnType<typeof secondTerm>>;
 
-const backstage = {
-    backstage_Ece: 'Ece makbuzları saklasın. Son kişi de parasını alana kadar ben takipteyim.',
-    backstage_Orhan: 'Orhan’ın tanıklarını dinleyelim. Karar masasında partiye neden yer açtın?',
-    backstage_Nehir: 'İkimiz de kayıtlarımızı açtık. İlk soruyu ben alayım, sonra sıra sende.',
-};
-
 // A line may remember an earlier choice, never a later vote or a live poll.
 function lines(id: CampaignId, arc: Arc, kept: boolean) {
     const first = arc.first === 'voice';
@@ -45,7 +39,9 @@ function lines(id: CampaignId, arc: Arc, kept: boolean) {
                     : 'Boş sıraları gördük. O çocukların adlarını da tek tek okuyalım mı?',
                 spot: 'Törenin sesini kısalım. Sevim ilk otobüsün saatini söylesin.',
                 mic: 'Sevim haklı. Ben de belediyedeyken evleri saydım, biletleri unuttum.',
-                ...backstage,
+                backstage_Ece: 'İlk velinin bilet parasını verdin. Gelecek ay o otobüse kim para ayıracak?',
+                backstage_Orhan: 'Şoförleri dinlerim. İlçe başkanının ortağı nasıl kurul üyesi oldu?',
+                backstage_Nehir: 'Veliler Duru’nun hattını seçti. Önce benim belediye bütçemi açalım.',
             },
             11: {
                 council: 'Duru’nun çizdiği durağa ben de imza atarım. Yolu her sabah o yürüyor.',
@@ -66,7 +62,9 @@ function lines(id: CampaignId, arc: Arc, kept: boolean) {
                 central: joint
                     ? 'Velilere durak seçtirdin. Bütçeyi konuşurken neden kapıda kaldılar?'
                     : 'Duru artık seçmen. Bize oy verebiliyor, kendi hattına bütçe ayıramıyor.',
-                ...backstage,
+                backstage_Ece: 'Çocuklar derse yetişti. Peki taksi parasını peşin veremeyen veli ne yapacak?',
+                backstage_Orhan: 'Üç veli imza attı. Şoförü tek başına parti temsilcisi mi seçti?',
+                backstage_Nehir: 'Duru, boş dönen otobüs benim partiminse de o ödemeyi durdur.',
             },
         };
         case 'blackout': return {
@@ -92,7 +90,9 @@ function lines(id: CampaignId, arc: Arc, kept: boolean) {
                     ? 'Ödeme takvimi ekranda. Bir de hesabına para yatan birini görelim.'
                     : 'Ödeme tarihlerini okudum. Bu akşam ışıklar kaçta sönecek?',
                 mic: 'Cem altı kez sigorta değiştirmiş. Biz iki aday bir vardiya tutalım mı?',
-                ...backstage,
+                backstage_Ece: 'Fırıncıya motorun parasını söz verdin. Tamir fişini ödeme gelene dek saklasın.',
+                backstage_Orhan: 'Usta kardeşinin zararını hesaplayacak. O dosyaya başka kim bakabilir?',
+                backstage_Nehir: 'İki kayıt arasında kırk dakika var. Fırıncı önce benim kaydımı sorgulasın.',
             },
             11: {
                 council: 'Sayacı mahalleye açtın. Ben de bu akşam nöbeti bakkalın camından okuyacağım.',
@@ -113,7 +113,9 @@ function lines(id: CampaignId, arc: Arc, kept: boolean) {
                 central: joint
                     ? 'Sayacı mahalleye açmıştın. Bütçe konuşulunca o kapı neden kapandı?'
                     : 'Bütçeyi bir gecede geçirdin. Gece nöbetindekileri ne zaman dinleyeceksin?',
-                ...backstage,
+                backstage_Ece: 'Kasabın eti kurtuldu. Soğuk deponun kira fişini mahalleye açman iyi oldu.',
+                backstage_Orhan: 'Partinin temsilcisi kendi sokağını sona yazmış. İlk kesintiyi kim üstlendi?',
+                backstage_Nehir: 'Cem iki faturayı da astı. Mahalle o ek ücreti durdurmakta haklı.',
             },
         };
         case 'press': return {
@@ -135,7 +137,9 @@ function lines(id: CampaignId, arc: Arc, kept: boolean) {
                 live: 'O isim benim listemde de var. Selin, sicil numarasını önce benden iste.',
                 spot: 'Bedeli üç kez okudun. Parayı alan şirketin adını bir kez söyler misin?',
                 mic: 'Selin, ilk soruyu bana sor. Benim saymanım da bu yayını izlesin.',
-                ...backstage,
+                backstage_Ece: 'Bir anne parasını geri aldı. Kaç ailenin makbuzu hâlâ Ece’nin elinde?',
+                backstage_Orhan: 'Sayman kendi topladığı bağışları denetleyecek. Benimkine de bu yetkiyi verir misin?',
+                backstage_Nehir: 'Selin ihale tarihini sordu. İki liste de önünde, önce benim bağışçılarıma bakalım.',
             },
             11: {
                 council: 'Kendi partim de itiraz etti. Heyet iki şirketi de incelesin.',
@@ -156,7 +160,9 @@ function lines(id: CampaignId, arc: Arc, kept: boolean) {
                 central: joint
                     ? 'Heyete iki partiyi de incelettin. Bütçeyi emanet ederken ne değişti?'
                     : 'Tek imzayla bütçe geçti. Selin bir belge için kaç imza toplasın?',
-                ...backstage,
+                backstage_Ece: 'Stajyerin kopya parasını ilçe ödedi. O dosyada benim adım varsa da basın.',
+                backstage_Orhan: 'Tanıklar imza attı. Selin arşive girmek için il başkanını neden bekliyor?',
+                backstage_Nehir: 'Selin eksik eki buldu. Ödeme dursun, önce benim partim hesabını versin.',
             },
         };
     }

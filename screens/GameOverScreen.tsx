@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { c, serif } from '../components/Print';
 import { Portrait } from '../components/StoryArt';
+import { backstage } from '../engine/backstage';
 import { BALANCE } from '../engine/balanceConfig';
 import { secondTerm } from '../engine/secondTerm';
 import { privateSummary } from '../engine/privateLife';
@@ -35,6 +36,13 @@ const frontPage: Record<EndingType, Article> = {
 const decimal = (n: number) => n.toFixed(1).replace('.', ',');
 const integer = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 0 });
 const lastValue = (values: number[], fallback: number) => values[values.length - 1] ?? fallback;
+
+function retryLabel(year: number) {
+    // Five-year terms in this calendar start in 2029, 2034, 2039, etc.
+    if (year % 10 === 9) return year + '’dan tekrar dene';
+    if (year % 10 === 4) return year + '’ten tekrar dene';
+    return year + ' yılına dön';
+}
 
 function voteLine(vote: ElectionResult) {
     // result.margin measures the gap to the threshold, not the other candidate.
@@ -146,10 +154,16 @@ function Report({ state }: { state: GameState }) {
             {eventHistory.length > 0 && <Text style={s.label}>KARAR DEFTERİ</Text>}
             {eventHistory.slice().reverse().map((event, index) => {
                 const entry = campaign?.journal.find(item => item.year === event.year && item.eventId === event.eventId);
+                const source = entry && state.backstage?.find(visit =>
+                    entry.eventId === 'voice_' + campaign?.id + '_' + visit.term * 5 &&
+                    entry.choiceId === 'backstage_' + visit.person);
                 return (
                     <View key={event.year + '-' + index} style={s.event}>
                         <Text style={s.date}>{event.year}  /  {event.title}</Text>
                         <Text style={s.choice}>{event.chosenLabel}</Text>
+                        {source && <Text style={[s.date, {color: green}]}>
+                            {source.year}  ·  {source.person} ile görüştün, önerisini yayında kullandın.
+                        </Text>}
                         {entry?.consequence && <Text style={s.body}>{entry.consequence}</Text>}
                     </View>
                 );
@@ -159,7 +173,7 @@ function Report({ state }: { state: GameState }) {
 }
 
 export default function GameOverScreen({onScenarios}: {onScenarios: () => void}) {
-    const { gameState, turnResult, finalScore, startNewGame, resetGame } = useGameStore();
+    const { gameState, turnResult, finalScore, startNewGame, resetGame, termStart, replayTerm, saveError } = useGameStore();
     const archive = usePremiumStore(store => store.hasArchive);
     const compact = useWindowDimensions().width < 360;
     const [expanded, setExpanded] = useState(false);
@@ -178,6 +192,9 @@ export default function GameOverScreen({onScenarios}: {onScenarios: () => void})
     const pledge = campaign?.outcome === 'kept' ? 'Sözünü tuttun'
         : campaign?.outcome === 'broken' ? 'Sözünü tutamadın' : 'Sözün yarım kaldı';
     const replayId = campaign && (campaign.id === 'mandate' || archive) ? campaign.id : 'mandate';
+    const checkpoint = saveError ? null : termStart?.state;
+    const meeting = checkpoint && backstage(checkpoint);
+    const chooseAgain = meeting && gameState.backstage?.some(visit => visit.term === meeting.term);
     const first = campaign?.journal[0];
     const alternative = first?.eventId === 'campaign_' + replayId + '_0' && campaign?.id === replayId
         ? openingChoices(replayId).find(option => option.id !== first.choiceId) : null;
@@ -214,6 +231,12 @@ export default function GameOverScreen({onScenarios}: {onScenarios: () => void})
         if (next.phase !== 'event' || !event || event.id !== first?.eventId) return;
         const index = event.choices.findIndex(choice => choice.id === alternativeId);
         if (index >= 0) next.makeDecision(index);
+    };
+    const retry = () => {
+        const live = useGameStore.getState();
+        if (live.phase !== 'gameOver' || live.gameState !== gameState || live.saveError || live.termStart !== termStart) return;
+        hapticTap();
+        void replayTerm();
     };
 
     return (
@@ -255,17 +278,26 @@ export default function GameOverScreen({onScenarios}: {onScenarios: () => void})
                 </View>
             )}
             {personal && <Text style={s.personal}>{personal}</Text>}
+            {checkpoint && (
+                <Pressable accessibilityRole="button" testID="retry-term" onPress={retry}
+                    style={({ pressed }) => [s.play, pressed && s.pressed]}>
+                    <Text style={s.playText}>{retryLabel(checkpoint.meta.currentYear)}</Text>
+                    <Text style={s.hook}>Bu sonuç arşivde kalır.{meeting?.canMeet
+                        ? chooseAgain ? ' Kuliste başka biriyle görüşebilirsin.' : ' Kuliste bir görüşme yapabilirsin.'
+                        : ''}</Text>
+                </Pressable>
+            )}
             {alternative && (
                 <Pressable accessibilityRole="button" testID="alternate-opening" onPress={() => replay(alternative.id)}
                     accessibilityHint="Yeni oyunda bu ilk kararı uygular ve sonucunu gösterir."
-                    style={({ pressed }) => [s.play, pressed && s.pressed]}>
-                    <Text style={s.hook}>Bu kararla yeniden başla</Text>
-                    <Text style={s.playText}>{alternative.label}   →</Text>
+                    style={({ pressed }) => [s.play, checkpoint && s.secondary, pressed && s.pressed]}>
+                    <Text style={[s.hook, checkpoint && s.secondaryCopy]}>Bu kararla yeniden başla</Text>
+                    <Text style={[s.playText, checkpoint && s.secondaryTitle]}>{alternative.label}   →</Text>
                 </Pressable>
             )}
             <Pressable accessibilityRole="button" onPress={() => replay()}
-                style={({ pressed }) => [alternative ? s.control : s.play, pressed && s.pressed]}>
-                <Text style={alternative ? s.choice : s.playText}>{campaign?.id === replayId ? 'Aynı dosyayı yeniden oyna' : 'İlk İmza’yı oyna'}</Text>
+                style={({ pressed }) => [alternative || checkpoint ? s.control : s.play, pressed && s.pressed]}>
+                <Text style={alternative || checkpoint ? s.choice : s.playText}>{campaign?.id === replayId ? 'Aynı dosyayı yeniden oyna' : 'İlk İmza’yı oyna'}</Text>
             </Pressable>
             <Pressable testID="other-files" accessibilityRole="button" onPress={onScenarios}
                 style={({pressed}) => [s.control, pressed && s.pressed]}>
@@ -323,6 +355,9 @@ const s = StyleSheet.create({
     play: { minHeight: 54, backgroundColor: gold, borderRadius: 12, padding: 12, gap: 2, alignItems: 'center', justifyContent: 'center' },
     playText: { color: ink, fontSize: 17, fontWeight: '800', textAlign: 'center' },
     hook: { color: ink, fontSize: 14, textAlign: 'center' },
+    secondary: { backgroundColor: c.panel },
+    secondaryTitle: { color: ivory },
+    secondaryCopy: { color: c.muted },
     controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     control: { minHeight: 48, flexGrow: 1, flexShrink: 1, justifyContent: 'center', alignItems: 'center', padding: 10,
         borderWidth: 1, borderColor: '#526677', borderRadius: 12 },

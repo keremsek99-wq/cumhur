@@ -70,11 +70,16 @@ describe.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s replies', id
         const b = play(setup(id), 'scale', 'voice');
         expect(latestRivalReply(a)!.quote === latestRivalReply(b)!.quote).toBe(false);
     });
-});
 
-    test('earned debate options reflect receipts, party witnesses and mutual disclosure in both elections', () => {
-        const details = [['Ece', 'makbuz'], ['Orhan', 'tanık'], ['Nehir', 'İkimiz']] as const;
-        for (const [person, detail] of details) {
+    test('earned debate responses match the specific outcome in each election', () => {
+        const details = {
+            mandate: [['bilet', 'taksi'], ['ortağı', 'Şoförü'], ['bütçemi', 'otobüs']],
+            blackout: [['motorun', 'deponun'], ['kardeşinin', 'sokağını'], ['kırk dakika', 'ek ücreti']],
+            press: [['makbuzu', 'kopya'], ['Sayman', 'arşive'], ['ihale', 'eksik eki']],
+        }[id];
+        const people = ['Ece', 'Orhan', 'Nehir'] as const;
+        const quotes = new Set<string>();
+        for (const person of people) {
             const choice = 'backstage_' + person;
             const ten = play(applyMeeting(setup(id), person), 'voice', 'scale', choice);
             const fifteen = play(applyMeeting(ten, person), 'council', 'stay', choice);
@@ -82,11 +87,15 @@ describe.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s replies', id
                 const rows = state.campaign!.journal;
                 const last = rows[rows.length - 1];
                 const reply = rivalReply(state, last.year)!;
+                const detail = details[people.indexOf(person)][state === ten ? 0 : 1];
                 expect(reply.quote.includes(detail)).toBe(true);
                 expect(reply.choice).toBe(last.choice);
+                quotes.add(reply.quote);
             }
         }
+        expect(quotes.size).toBe(6);
     });
+});
 
 test('the original pledge and the twelfth-year outcome still matter after two ordinary years', () => {
     const kept = play(setup(), 'voice');

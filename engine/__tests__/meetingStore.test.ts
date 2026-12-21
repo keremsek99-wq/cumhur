@@ -1,8 +1,10 @@
 const mockDisk = new Map<string, string>();
+let mockArchiveFailed = false;
 jest.mock('@react-native-async-storage/async-storage', () => ({
     getItem: async (key: string) => mockDisk.get(key) ?? null,
     setItem: async (key: string, value: string) => { mockDisk.set(key, value); },
     multiSet: async (entries: [string, string][]) => {
+        if (mockArchiveFailed) throw new Error('archive unavailable');
         for (const [key, value] of entries) mockDisk.set(key, value);
     },
     multiRemove: async (keys: string[]) => { for (const key of keys) mockDisk.delete(key); },
@@ -27,6 +29,7 @@ beforeEach(async () => {
     get().resetGame();
     await loadGame();
     mockDisk.clear();
+    mockArchiveFailed = false;
     Math.random = () => 0.999;
 });
 afterEach(() => { Math.random = random; });
@@ -89,7 +92,16 @@ it('keeps the open decision, spends one point per term and restores the same mee
     get().meetBackstage('Orhan');
     expect(get().gameState).toBe(nextYear);
     for (let year = 7; year <= 10; year++) {
-        get().makeDecision(year === 8 ? 1 : year === 10 ? 2 : 0);
+        let index = year === 8 ? 1 : 0;
+        if (year === 10) {
+            const debate = (await loadGame())!;
+            index = debate.resume!.currentEvent!.choices.findIndex(c => c.id === 'backstage_Ece');
+            expect(index).toBeGreaterThanOrEqual(2);
+            expect(await saveToSlot(1, { ...debate, backstage: [] })).toBe(false);
+            get().resetGame();
+            get().loadSavedGame(debate);
+        }
+        get().makeDecision(index);
         if (year === 10) get().runPlayerElection(false);
         expect(get().phase).toBe('result');
         get().continueTurn();
@@ -100,10 +112,19 @@ it('keeps the open decision, spends one point per term and restores the same mee
     const thirdTerm = (await loadGame())!;
     expect(thirdTerm.actionPoints.current).toBe(2);
     expect(thirdTerm.backstage?.map(m => m.person)).toEqual(['Ece', 'Nehir']);
+    expect(thirdTerm.campaign?.journal.slice(-1)[0]?.choiceId).toBe('backstage_Ece');
+    expect(thirdTerm.termStart?.state.meta.termNumber).toBe(3);
+    expect(thirdTerm.termStart?.state.backstage?.map(m => m.person)).toEqual(['Ece']);
+    expect(JSON.stringify(thirdTerm).split('"termStart"')).toHaveLength(2);
     get().executeEscape();
     expect(await loadGame()).toBe(null);
     expect((await getGameHistory()).length).toBe(1);
     expect((await loadFromSlot(2))?.backstage).toEqual(after.backstage);
+    await get().replayTerm();
+    expect(get().gameState?.meta.termNumber).toBe(3);
+    expect(get().gameState?.actionPoints.current).toBe(3);
+    get().meetBackstage('Orhan');
+    expect(get().gameState?.backstage?.map(m => m.person)).toEqual(['Ece', 'Orhan']);
 });
 
 it('allows a quiet live year but never charges for a blocked phase or a depleted budget', async () => {
@@ -155,4 +176,111 @@ it('rejects malformed meetings in active, previous and archived states and recov
     mockDisk.set('@cumhur_autosave', JSON.stringify({ ...state, backstage: [null] }));
     expect((await getSaveMeta())?.recovered).toBe(true);
     expect((await loadGame())?.meta.saveId).toBe(state.meta.saveId);
+});
+
+function reachNewTerm() {
+    get().startNewGame(Difficulty.Easy, 'Ada', 'populist');
+    for (let year = 1; year <= 5; year++) {
+        get().makeDecision(0);
+        if (year === 5) get().runPlayerElection(false);
+        expect(get().termStart).toBe(null);
+        get().continueTurn();
+    }
+    expect(get().termStart?.state.meta.yearsInPower).toBe(5);
+}
+
+it('replays the original live card after restart without rerolling the year or replacing the prior ending', async () => {
+    reachNewTerm();
+    const original = (await loadGame())!;
+    const initial = original.termStart!;
+    expect(initial.state.elections[0].won).toBe(true);
+    expect(initial.resume.currentEvent).toEqual(original.resume?.currentEvent);
+    get().meetBackstage('Ece');
+    get().makeDecision(0);
+    const result = (await loadGame())!;
+    expect(result.termStart).toEqual(initial);
+    get().resetGame();
+    get().loadSavedGame(result);
+    get().continueTurn();
+    await get().replayTerm();
+    expect(get().gameState?.meta.yearsInPower).toBe(6);
+    get().executeEscape();
+    const replay = get().replayTerm;
+    await Promise.all([replay(), replay()]);
+    const fork = (await loadGame())!;
+    expect(fork.meta.saveId === original.meta.saveId).toBe(false);
+    expect(fork.termStart?.state.meta.saveId).toBe(fork.meta.saveId);
+    expect(fork.resume).toEqual(initial.resume);
+    expect(fork.economy).toEqual(initial.state.economy);
+    expect(fork.actionPoints).toEqual(initial.state.actionPoints);
+    expect(fork.campaign).toEqual(initial.state.campaign);
+    expect(fork.elections).toEqual(initial.state.elections);
+    expect(fork.backstage).toBe(undefined);
+    get().meetBackstage('Orhan');
+    expect(get().gameState?.backstage?.[0].person).toBe('Orhan');
+    get().executeEscape();
+    await replay();
+    get().executeEscape();
+    const history = await getGameHistory();
+    expect(history).toHaveLength(3);
+    expect(new Set(history.map(row => row.id)).size).toBe(3);
+    expect(await loadGame()).toBe(null);
+});
+
+it('drops a mismatched or malformed optional starting card while preserving the core save', async () => {
+    reachNewTerm();
+    const key = '@cumhur_autosave';
+    const valid = (await loadGame())!;
+    const raw = mockDisk.get(key)!;
+    for (const damage of ['missing', 'invalid', 'foreign', 'nested', 'spent', 'result']) {
+        const entry = JSON.parse(raw);
+        const start = entry.termStart;
+        if (damage === 'missing') delete entry.termStart;
+        if (damage === 'invalid') entry.termStart = { state: null };
+        if (damage === 'foreign') start.state.meta.saveId = 'another';
+        if (damage === 'nested') start.state.termStart = valid.termStart;
+        if (damage === 'spent') start.state.actionPoints.current--;
+        if (damage === 'result') start.resume.phase = 'result';
+        mockDisk.set(key, JSON.stringify(entry));
+        const game = (await loadGame())!;
+        expect(game.meta.saveId).toBe(valid.meta.saveId);
+        expect(game.termStart).toBe(undefined);
+        expect(game.resume).toEqual(valid.resume);
+    }
+    get().loadSavedGame(valid);
+    expect(await saveToSlot(3, get().gameState!)).toBe(true);
+    get().startNewGame(Difficulty.Easy, 'Aslı');
+    expect(get().termStart).toBe(null);
+    expect(await saveToSlot(4, get().gameState!)).toBe(true);
+    get().loadSavedGame((await loadFromSlot(3))!);
+    expect(get().termStart).toEqual(valid.termStart);
+    get().loadSavedGame((await loadFromSlot(4))!);
+    expect(get().termStart).toBe(null);
+    get().executeEscape();
+    await get().replayTerm();
+    expect(get().phase).toBe('gameOver');
+});
+
+it('does not replay across an archive failure, another active career or intervening navigation', async () => {
+    reachNewTerm();
+    await loadGame();
+    mockArchiveFailed = true;
+    get().executeEscape();
+    await get().replayTerm();
+    expect(get().phase).toBe('gameOver');
+    expect(!!get().saveError).toBe(true);
+    mockArchiveFailed = false;
+    get().retrySave();
+    expect(await loadGame()).toBe(null);
+    const other = createInitialState(Difficulty.Easy, 'Aslı');
+    expect(await saveGame(other)).toBe(true);
+    await get().replayTerm();
+    expect(get().phase).toBe('gameOver');
+    expect((await loadGame())?.meta.playerName).toBe('Aslı');
+    mockDisk.clear();
+    const pending = get().replayTerm();
+    get().resetGame();
+    await pending;
+    expect(get().phase).toBe('menu');
+    expect(await loadGame()).toBe(null);
 });

@@ -5,8 +5,9 @@ import { Difficulty, type CrisisType, type GameEvent, type GameState, type TurnR
 import { calcElectionScore } from '../engine/electionEngine';
 import { privateHistory, privateMoment, privateSummary } from '../engine/privateLife';
 import { validBackstage } from '../engine/backstage';
-import { secondTerm } from '../engine/secondTerm';
+import { continuationEvent, secondTerm } from '../engine/secondTerm';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
+import { BALANCE } from '../engine/balanceConfig';
 
 const AUTO = '@cumhur_autosave';
 const HISTORY = '@cumhur_saved_games';
@@ -40,7 +41,9 @@ export interface ResumeContext {
     message: string | null;
 }
 
-export type SavedGame = GameState & { resume?: ResumeContext };
+// Stored beside the active state, never inside it or in a prior-year result.
+export interface TermStart { state: GameState; resume: ResumeContext }
+export type SavedGame = GameState & { resume?: ResumeContext; termStart?: TermStart };
 
 interface Checkpoint {
     version: 3;
@@ -48,11 +51,12 @@ interface Checkpoint {
     timestamp: number;
     label?: string;
     resume?: ResumeContext;
+    termStart?: TermStart;
 }
 
 // Manual saves of a live state need the same unresolved event as its autosave.
 // Keep UI progress out of the engine's GameState and avoid nested snapshots.
-const contexts = new WeakMap<GameState, ResumeContext>();
+const contexts = new WeakMap<GameState, Pick<Checkpoint, 'resume' | 'termStart'>>();
 
 // All storage work is ordered. "Continue" can immediately follow a tap, and an
 // older in-flight write must never resurrect a completed or replaced game.
@@ -111,7 +115,7 @@ export function isPlayable(value: unknown): value is GameState {
         && s.eventHistory.every(entry => typeof entry.eventId === 'string' && typeof entry.title === 'string')
         && s.elections.every(e => Number.isFinite(e.score) && Number.isFinite(e.margin))
         && s.hiddenEffectQueue.every(e => Number.isFinite(e.activateAtYear) && Number.isFinite(e.delta))
-        && (!s.campaign || (Object.prototype.hasOwnProperty.call(CAMPAIGNS, s.campaign.id)
+        && (!s.campaign || (typeof s.campaign.id === 'string' && Object.prototype.hasOwnProperty.call(CAMPAIGNS, s.campaign.id)
             && Number.isFinite(s.campaign.progress) && ['active', 'kept', 'broken'].includes(s.campaign.outcome)
             && Array.isArray(s.campaign.journal) && s.campaign.journal.every(entry =>
                 !!entry && Number.isInteger(entry.year) && typeof entry.choiceId === 'string'
@@ -126,13 +130,22 @@ export function validResume(r: ResumeContext, s: GameState): boolean {
     switch (r.phase) {
         case 'event': {
             const event = r.currentEvent;
-            return !!event && typeof event.id === 'string' && typeof event.title === 'string'
+            if (!event) return false;
+            const valid = typeof event.id === 'string' && typeof event.title === 'string'
                 && typeof event.description === 'string' && Array.isArray(event.choices)
                 && event.choices.length > 0 && event.choices.every(c =>
                     !!c && typeof c.id === 'string' && typeof c.label === 'string'
                     && !!c.immediateEffects && Object.values(c.immediateEffects).every(Number.isFinite)
                     && Array.isArray(c.hiddenEffects) && c.hiddenEffects.every(h =>
                         !!h && Number.isFinite(h.delta) && Number.isFinite(h.delay)));
+            if (!valid) return false;
+            // A saved debate may offer a meeting reply before it reaches the
+            // journal. Reject a forged option here, before it can be selected.
+            const offers = event.choices.filter(c => c.id.startsWith('backstage_'));
+            if (offers.length === 0) return true;
+            const debate = continuationEvent(s);
+            return offers.length === 1 && debate?.id === event.id &&
+                debate.choices.some(c => c.id === offers[0].id);
         }
         case 'playing': return !r.currentEvent;
         case 'election': return s.meta.currentYear === s.meta.nextElectionYear
@@ -142,6 +155,35 @@ export function validResume(r: ResumeContext, s: GameState): boolean {
             && Array.isArray(r.result.warnings) && r.result.warnings.every(w => typeof w === 'string');
         default: return false;
     }
+}
+
+// Only a term the player actually entered can be retried. A missing or damaged
+// optional snapshot must never prevent the rest of a career from loading.
+export function readTermStart(value: TermStart | undefined | null, live: GameState): TermStart | null {
+    if (!value || !isPlayable(value.state)) return null;
+    const { state, resume } = value;
+    if (!resume || (resume.phase !== 'event' && resume.phase !== 'playing') ||
+        resume.previousState !== null || resume.result !== null || resume.crisis !== null ||
+        resume.message !== null || 'termStart' in state || 'resume' in state || 'termStart' in resume ||
+        !validResume(resume, state)) return null;
+    const m = state.meta;
+    const active = live.meta;
+    const length = BALANCE.constants.electionInterval;
+    const vote = state.elections[state.elections.length - 1];
+    if (!Number.isInteger(m.termNumber) || m.termNumber < 2 || m.yearsInPower !== (m.termNumber - 1) * length ||
+        m.nextElectionYear !== m.currentYear + length - 1 || vote?.year !== m.currentYear - 1 ||
+        state.actionPoints.current !== state.actionPoints.max ||
+        state.backstage?.some(r => r.term === m.termNumber) ||
+        state.eventHistory.some(r => r.year >= m.currentYear) ||
+        state.campaign?.journal.some(r => r.year >= m.currentYear)) return null;
+    const elapsed = active.currentYear - m.currentYear;
+    if (m.saveId !== active.saveId || m.playerName !== active.playerName ||
+        m.partyId !== active.partyId || m.difficulty !== active.difficulty ||
+        state.campaign?.id !== live.campaign?.id || elapsed < 0 ||
+        elapsed + Number(active.gameOver) > length ||
+        active.yearsInPower !== m.yearsInPower + elapsed + Number(active.gameOver) ||
+        !live.elections.some(e => e.year === vote.year && e.won === vote.won && e.score === vote.score)) return null;
+    return { state, resume };
 }
 
 function decode(raw: string | null): Checkpoint | null {
@@ -258,7 +300,8 @@ async function readSlot(id: number) {
         }
     }
     if (!entry) return null;
-    return { game: { ...entry.state, resume: entry.resume }, meta: metadata(entry, id, current !== entry) };
+    const termStart = readTermStart(entry.termStart, entry.state) ?? undefined;
+    return { game: { ...entry.state, resume: entry.resume, termStart }, meta: metadata(entry, id, current !== entry) };
 }
 
 async function legacyTime(key: string) {
@@ -268,10 +311,12 @@ async function legacyTime(key: string) {
 
 export function saveToSlot(slotId: number, state: SavedGame, label?: string): Promise<boolean> {
     if (!validSlot(slotId)) return Promise.resolve(false);
-    const { resume = contexts.get(state), ...game } = state;
+    const context = contexts.get(state);
+    const { resume = context?.resume, termStart = context?.termStart, ...game } = state;
     const entry: Checkpoint = { version: 3, state: game, resume, timestamp: Date.now(), label };
     return ordered(async () => {
         if (!isPlayable(game) || (resume && !validResume(resume, game))) return false;
+        entry.termStart = readTermStart(termStart, game) ?? undefined;
         const key = slotKey(slotId);
         const previous = await AsyncStorage.getItem(key);
         if (previous !== null) {
@@ -285,11 +330,11 @@ export function saveToSlot(slotId: number, state: SavedGame, label?: string): Pr
     }, false);
 }
 
-export function saveGame(state: GameState, resume?: ResumeContext) {
+export function saveGame(state: GameState, resume?: ResumeContext, termStart?: TermStart | null) {
     if (resume) {
         // A rejected autosave must not poison a later manual save of this state.
-        if (!validResume(resume, state)) return Promise.resolve(false);
-        contexts.set(state, resume);
+        if (!isPlayable(state) || !validResume(resume, state)) return Promise.resolve(false);
+        contexts.set(state, { resume, termStart: termStart ?? undefined });
     }
     return saveToSlot(0, state);
 }
@@ -298,6 +343,11 @@ export function loadFromSlot(id: number): Promise<SavedGame | null> {
     return ordered(async () => (await readSlot(id))?.game ?? null, null);
 }
 export const loadGame = () => loadFromSlot(0);
+
+// Wait behind the ending's archive write. Never replace an unrelated career
+// or a checkpoint left behind by a failed archive.
+export const replaySlotAvailable = () => ordered(async () =>
+    await AsyncStorage.getItem(AUTO) === null && !(await readSlot(0)), false);
 export function getSaveMeta(): Promise<SaveMeta | null> {
     return ordered(async () => (await readSlot(0))?.meta ?? null, null);
 }

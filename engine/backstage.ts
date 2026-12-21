@@ -65,13 +65,13 @@ const scenes: Record<Term, Record<CampaignId, Record<BackstagePerson, Scene>>> =
         mandate: {
             Ece: ['Bir aylık bilet', 'Veliler biletleri saklıyor. Yayında yol parasını üstlenir misin?',
                 'Biletleri geri öde', 'Duru yoklama defterini açtı. Bir aylık bilet parası ilk veliye yattı.'],
-            Orhan: ['İlçe tanıkları', 'Bizim ilçeden iki şoför konuşur. Servis kurulunda yer istiyorlar.',
+            Orhan: ['İlçe tanıkları', 'İki şoför yayına çıkar. Servis kurulunda yer istiyorlar.',
                 'Şoförlere koltuk ver', 'Şoförler yoklama defterine baktı. İlk kurul üyesi ilçe başkanının ortağı çıktı.'],
-            Nehir: ['İki belediye', 'Ben de eski ulaşım bütçemi açarım. Hangi hattı inceleyeceklerini veliler seçsin.',
+            Nehir: ['Yolun maliyeti', 'Eski ulaşım bütçemi açarım. Hangi hattı inceleyeceklerini veliler seçsin.',
                 'İki bütçeyi velilere aç', 'Yoklama defteri iki bütçenin arasındaydı. Veliler önce Duru’nun hattını sordu.'],
         },
         blackout: {
-            Ece: ['Yanık motor', 'Esnafın tamir fişleri bende. Kesintide yanan motorların parasını verir misin?',
+            Ece: ['Yanık motor', 'Esnafın tamir fişleri bende. Sigortanın ödemediği motorları karşılar mısın?',
                 'Tamir bedelini karşıla', 'Cem yük testini başlattı. Fırıncı yeni motorun parasını alacağını yayında öğrendi.'],
             Orhan: ['Gece tanıkları', 'İlçeden iki usta o geceyi anlatır. Hasar tespitinde de söz istiyorlar.',
                 'Ustaları heyete al', 'Yük testi sürerken hasar heyetine giren usta, ilk dosyanın kardeşine ait olduğunu söyledi.'],
@@ -132,7 +132,7 @@ function opening(state: GameState, record: BackstageRecord) {
         case 'Orhan':
             if (past(11) === 'invite') return 'O sofrada buzlar eridi.';
             if (past(11) === 'family') return 'Aile yemeğine çağırmadınız.';
-            if (past(9) === 'stepBack') return 'İmzayı bıraktım. Çevrem duruyor.';
+            if (past(9) === 'stepBack') return 'İmzayı bıraktım. Hâlâ sözüm geçer.';
             if (past(9) === 'shield') return 'Arkamda durdun. Sıra bende.';
             if (past(7) === 'publish') return 'Ece benden önce konuştu.';
             if (past(7) === 'wait') return 'Ece sözümü dinledi.';
@@ -143,14 +143,14 @@ function opening(state: GameState, record: BackstageRecord) {
             if (past(9) === 'shield') return 'Orhan’a güvendin. Bana da güvenir misin?';
             if (past(9) === 'stepBack') return 'Orhan’ın imzasından vazgeçtin.';
             if (past(7) === 'publish') return 'Kardeşin belgeleri gazeteye verdi.';
-            if (past(4) === 'shop') return 'Afiş avansını da soracağım.';
+            if (past(4) === 'shop') return 'Afişleri kimin bastığını biliyorum.';
             if (past(4) === 'bids') return 'Kurul kararını gördüm.';
             return record.term === 2 ? 'Kameralar önünde bir teklifim var.' : 'Bu kez şartlarım farklı.';
     }
 }
 
 const trades = {
-    Ece: 'Mağdurlar destek verir. Faturayı kamu öder.',
+    Ece: 'Halkın desteği artar. Faturayı kamu öder.',
     Orhan: 'Parti kenetlenir. Kayırmacılık artar.',
     Nehir: 'Usulsüzlük azalır. Yayın kontrolü elinden çıkar.',
 };
@@ -181,7 +181,7 @@ export function applyMeeting(state: GameState, person: BackstagePerson): GameSta
     const record = { person, year: state.meta.currentYear, term: panel.term };
     return {
         ...state,
-        backstage: [...state.backstage ?? [], record],
+        backstage: [...(state.backstage ?? []), record],
         actionPoints: { ...state.actionPoints, current: state.actionPoints.current - 1 },
     };
 }
@@ -191,11 +191,14 @@ export function applyMeeting(state: GameState, person: BackstagePerson): GameSta
 function reaction({ privateAnswers: a = {} }: GameState, { person, term }: BackstageRecord) {
     if (term === 3) {
         switch (a[14]) {
-            case 'together': return 'Orhan yine yanındaydı.';
-            case 'solo': return 'İkinci mikrofon yine boştu.';
-            case 'sister': return 'Ece yine kendi metnini okudu.';
-            case 'audit': return 'Denetçiler yayının kaydını istedi.';
+            case 'together': return person === 'Orhan' ? 'Orhan yine yanındaydı.' : 'Orhan bu kez ön sıradaydı.';
+            case 'solo': return person === 'Orhan' ? 'Orhan kuliste kaldı.' : 'İkinci mikrofon yine boştu.';
+            case 'sister': return person === 'Ece' ? 'Ece yine kendi metnini okudu.' : 'Ece yayını annenle izledi.';
+            case 'audit': return person === 'Nehir' ? 'Nehir kaydı denetçilere verdi.' : 'Denetçiler yayının kaydını istedi.';
         }
+        if (a[11] === 'invite') return 'Ece ve Orhan bu kez stüdyoda buluştu.';
+        if (a[11] === 'family') return 'Annen seni aradı. “Yemeğe yetişir misin?”';
+        if (person === 'Ece') return 'Ece ilk makbuzu annene gösterdi.';
     }
     switch (person) {
         case 'Ece':
@@ -209,7 +212,7 @@ function reaction({ privateAnswers: a = {} }: GameState, { person, term }: Backs
             if (a[9] === 'stepBack') return 'Orhan tanık buldu ama imza atmadı.';
             return 'Orhan tanıkları kapıda karşıladı.';
         case 'Nehir':
-            if (a[4] === 'shop') return 'Nehir afiş avansını da sordu.';
+            if (a[4] === 'shop') return 'Nehir afişlerin bedelini de sordu.';
             if (a[7] === 'publish') return 'Nehir ilk kopyayı Ece’ye verdi.';
             return 'Nehir ilk soruyu üstlendi.';
     }

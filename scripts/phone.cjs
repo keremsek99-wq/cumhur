@@ -312,6 +312,13 @@ const assert = require('node:assert/strict');
     for(const label of ['Rahat','Halkın Sesi']) await reform.getByText(label,{exact:true}).click();
     await action('start-custom');
     for(let year=1;year<=12;year++) {
+      if(year===11){
+        await action('tab-hall');
+        await action('meet-Orhan');
+        await action('confirm-meeting');
+        await reform.getByTestId('booked-Orhan').waitFor();
+        await action('hall-desk');
+      }
       await action('choice-'+(year===10 ? 2 : year===8 ? 1 : 0));
       if(year===5 || year===10) await reform.getByText('Adil seçime git',{exact:true}).click();
       if(year!==12) await action('next-year');
@@ -328,6 +335,21 @@ const assert = require('node:assert/strict');
     await action('confirm-retire');
     await reform.getByText('Reformlar kalıcı oldu',{exact:true}).waitFor();
     console.log('PASS: optional reform ending, cancel, reload, confirm at 320px');
+    await reform.getByTestId('retry-term').scrollIntoViewIfNeeded();
+    await reform.screenshot({path:'.qa/retry.jpg',type:'jpeg',quality:88});
+    await action('retry-term');
+    await reform.getByText('Haritada görünmeyen yokuş',{exact:true}).waitFor();
+    await action('tab-hall');
+    await reform.getByTestId('hall-points').filter({hasText:/3.3 hamle/}).waitFor();
+    await action('meet-Ece');
+    await action('confirm-meeting');
+    await reform.getByTestId('booked-Ece').waitFor();
+    await reform.reload();
+    await action('resume');
+    await action('tab-hall');
+    await reform.getByTestId('booked-Ece').getByText(/2.3 hamle/).waitFor();
+    assert.equal(await reform.getByTestId('booked-Orhan').count(),0);
+    console.log('PASS: restart third term, switch contact and resume with correct points at 320px');
     // Open the downloadable copy without a server, including its packaged cover.
     const preview = await browser.newPage({viewport:{width:1280,height:800}});
     preview.setDefaultTimeout(8000);
