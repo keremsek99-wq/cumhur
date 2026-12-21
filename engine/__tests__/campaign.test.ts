@@ -1,5 +1,5 @@
 import {
-    CAMPAIGNS, campaignDelta, campaignEvent, initializeCampaign, openingChoices, recordDecision,
+    CAMPAIGNS, campaignDelta, campaignEvent, initializeCampaign, openingChoices, recordDecision, sampleFollowUp,
 } from '../campaign';
 import type { CampaignId } from '../campaign';
 import { applyDecision } from '../eventEngine';
@@ -151,5 +151,24 @@ test('every choice in the regular pool has its own consequence after the electio
             expect(seen.has(consequence)).toBe(false);
             seen.add(consequence);
         }
+    }
+});
+
+test('all four preview paths match the real second year without modifying existing progress', () => {
+    for (const id of ['blackout','press'] as const) {
+        const active = start(id);
+        const before = JSON.stringify(active);
+        expect(sampleFollowUp(id,'invalid')).toBeNull();
+        const branches = new Set<string>();
+        for (const [index, choice] of openingChoices(id).entries()) {
+            const sample = sampleFollowUp(id,choice.id)!;
+            const next = campaignEvent(nextYear(decide(active,index)))!;
+            expect(sample.title).toBe(next.title);
+            expect(sample.description).toBe(next.description);
+            expect(sample.choices).toEqual(next.choices);
+            branches.add(sample.title);
+        }
+        expect(branches.size).toBe(2);
+        expect(JSON.stringify(active)).toBe(before);
     }
 });

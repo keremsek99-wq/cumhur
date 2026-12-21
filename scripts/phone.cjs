@@ -38,10 +38,23 @@ const assert = require('node:assert/strict');
       await ready(file==='press' ? 'news-photo-redact' : 'news-photo-clinic');
       if(file==='press') await shot('store');
       const first = await page.getByTestId('preview-result').innerText();
-      await click('preview-reset');
-      await click('preview-choice-1');
-      await ready('preview-result');
-      assert.notEqual(await page.getByTestId('preview-result').innerText(),first);
+      for(const initial of [0,1]) {
+        if(initial){
+          await click('preview-reset');
+          await click('preview-choice-1');
+          await ready('preview-result');
+          assert.notEqual(await page.getByTestId('preview-result').innerText(),first);
+        }
+        await click('preview-next');
+        const expected=file==='press'?['Mavi defter','Boş masa']:['Vardiya kapıda','Mazot makbuzu'];
+        await page.getByTestId('preview-title').filter({hasText:expected[initial]}).waitFor();
+        await click('sample-0');
+        const result = await page.getByTestId('sample-ending').innerText();
+        if(file==='press' && !initial) await shot('sample');
+        await click('sample-other');
+        await click('sample-1');
+        assert.notEqual(await page.getByTestId('sample-ending').innerText(),result);
+      }
     }
     await click('back');
     await click('file-blackout');
@@ -394,6 +407,10 @@ const assert = require('node:assert/strict');
     await preview.getByTestId('next-year').waitFor();
     await preview.reload();
     await preview.getByTestId('scenarios').click();
+    for(const id of ['file-press','preview-choice-1','preview-next','sample-0']) await preview.getByTestId(id).click();
+    await preview.getByTestId('sample-ending').waitFor();
+    await preview.getByTestId('back').click();
+    console.log('PASS: both two-year store demos, four branches and eight second-year outcomes');
     preview.once('dialog',d=>d.dismiss());
     await preview.getByTestId('start-custom').click();
     await preview.getByTestId('back').click();

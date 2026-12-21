@@ -1,3 +1,4 @@
+import { BALANCE } from './balanceConfig';
 import { EventCategory } from './types';
 import type { EventChoice, GameEvent, GameState } from './types';
 
@@ -255,6 +256,21 @@ function newCampaign(id: CampaignId): CampaignProgress {
 
 export function openingChoices(id: CampaignId): EventChoice[] {
     return terms[id][0](newCampaign(id)).choices;
+}
+
+// Preview only. Read the same chapter definitions without creating a game, rolling
+// the economy or touching the player's current save.
+export function sampleFollowUp(id: 'blackout' | 'press', openingId: string) {
+    const progress = newCampaign(id);
+    const opening = terms[id][0](progress);
+    const choice = opening.choices.find(item => item.id === openingId);
+    if (!choice) return null;
+    progress.progress = choice.pledgeDelta;
+    progress.journal.push({
+        year: BALANCE.constants.startingYear, eventId: 'campaign_' + id + '_0', title: opening.title,
+        choiceId: choice.id, choice: choice.label, consequence: choice.consequence, delta: choice.pledgeDelta,
+    });
+    return terms[id][1](progress);
 }
 
 export function initializeCampaign(state: GameState, id: CampaignId): GameState {

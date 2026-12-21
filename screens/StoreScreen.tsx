@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CAMPAIGNS, openingChoices } from '../engine/campaign';
+import { CAMPAIGNS, openingChoices, sampleFollowUp, campaignDelta } from '../engine/campaign';
 import { NewsPhoto, Portrait } from '../components/StoryArt';
 import { c, serif } from '../components/Print';
 import { purchaseArchive, refreshCatalog, restorePurchases } from '../services/iapService';
@@ -14,11 +14,42 @@ const files = [
 ] as const;
 type FileId = typeof files[number]['id'];
 
-// The sample uses the campaign's real opening options. No game is started or saved.
+// The sample owns only its local choice indices and never opens a purchase sheet.
 function Sample({ id }: { id: FileId }) {
   const [picked, pick] = useState<number | null>(null);
+  const [next, advance] = useState(false);
+  const [second, resolve] = useState<number | null>(null);
   const choices = openingChoices(id);
   const selected = picked === null ? null : choices[picked];
+  const follow = selected && sampleFollowUp(id, selected.id);
+  const result = second === null ? null : follow?.choices[second];
+  const reset = () => { pick(null); advance(false); resolve(null); };
+  if (selected && next && follow) return <View style={s.result}>
+    <Text style={s.chosen}>2. yıl  ·  {selected.label}</Text>
+    <Text accessibilityRole="header" testID="preview-title" style={s.title}>{follow.title}</Text>
+    {result ? <>
+      <Text style={s.chosen}>{result.label}</Text>
+      <Text accessibilityLiveRegion="polite" testID="sample-ending" style={s.copy}>{result.consequence}</Text>
+      <View style={s.rule}/>
+      <Text style={s.chosen}>İki yılda {campaignDelta(selected)+result.pledgeDelta} / {CAMPAIGNS[id].target} {CAMPAIGNS[id].unit}</Text>
+      <Text style={s.copy}>Sandığa üç karar kaldı. Tam oyunda ilk yıldan başlarsın.</Text>
+      <Pressable testID="sample-other" accessibilityRole="button" onPress={()=>resolve(null)}
+        style={({pressed})=>[s.reset,pressed&&s.pressed]}>
+        <Text style={s.toggleText}>İkinci kararı değiştir</Text>
+      </Pressable>
+    </> : <>
+      <Text style={s.copy}>{follow.description}</Text>
+      {follow.choices.map((choice,i)=><Pressable key={choice.id} testID={'sample-'+i}
+        accessibilityRole="button" onPress={()=>resolve(i)} style={({pressed})=>[s.option,pressed&&s.pressed]}>
+        <Text style={s.optionText}>{choice.label}</Text>
+        <Text style={s.optionDetail}>{choice.description}</Text>
+      </Pressable>)}
+    </>}
+    <Pressable testID="preview-reset" accessibilityRole="button" onPress={reset}
+      style={({pressed})=>[s.reset,pressed&&s.pressed]}>
+      <Text style={s.toggleText}>İlk karara dön</Text>
+    </Pressable>
+  </View>;
   if (selected) return (
     <View style={s.result}>
       <Text style={s.chosen}>{selected.label}</Text>
@@ -26,7 +57,11 @@ function Sample({ id }: { id: FileId }) {
       <Text testID="preview-result" accessibilityLiveRegion="polite" style={s.copy}>
         {selected.consequence ?? selected.description}
       </Text>
-      <Pressable testID="preview-reset" accessibilityRole="button" onPress={() => pick(null)}
+      {follow && <Pressable testID="preview-next" accessibilityRole="button" onPress={()=>advance(true)}
+        style={({pressed})=>[s.option,pressed&&s.pressed]}>
+        <Text style={s.optionText}>İkinci yılı oyna  →</Text>
+      </Pressable>}
+      <Pressable testID="preview-reset" accessibilityRole="button" onPress={reset}
         style={({ pressed }) => [s.reset, pressed && s.pressed]}>
         <Text style={s.toggleText}>Diğer seçeneği dene</Text>
       </Pressable>
@@ -48,12 +83,13 @@ function Sample({ id }: { id: FileId }) {
 export default function StoreScreen({ initialFile, onClose, onPlay }: Props) {
   const { hasArchive, price, busy, note, awaitingApproval } = usePremiumStore();
   const [preview, setPreview] = useState<FileId | null>(initialFile);
+  const [lastSample, remember] = useState<FileId>(initialFile);
   const ios = Platform.OS === 'ios';
   useEffect(() => { void refreshCatalog(); }, []);
 
-  const action = hasArchive ? () => onPlay(preview || initialFile) : price ? purchaseArchive : refreshCatalog;
+  const action = hasArchive ? () => onPlay(preview || lastSample) : price ? purchaseArchive : refreshCatalog;
   const disabled = !action || (!hasArchive && (!!busy || awaitingApproval || !ios));
-  const label = hasArchive ? CAMPAIGNS[preview || initialFile].title + '  ·  Oyunu ayarla' :
+  const label = hasArchive ? CAMPAIGNS[preview || lastSample].title + '  ·  Oyunu ayarla' :
     busy === 'buying' ? 'App Store onayı bekleniyor…' :
     busy === 'loading' || busy === 'restoring' ? 'Kontrol ediliyor…' :
     awaitingApproval ? 'Onay bekleniyor' :
@@ -70,7 +106,7 @@ export default function StoreScreen({ initialFile, onClose, onPlay }: Props) {
       </View>
       <ScrollView contentContainerStyle={s.body}>
         <Text accessibilityRole="header" style={s.heading}>Dosya Arşivi</Text>
-        <Text style={s.intro}>İki senaryonun da ilk kararını ücretsiz dene. Kayıtlı oyunun değişmez.</Text>
+        <Text style={s.intro}>Her iki hikâyenin ilk iki yılını ücretsiz oyna. Kayıtlı oyunun değişmez.</Text>
 
         <View style={s.files}>
           {(initialFile === 'press' ? [...files].reverse() : files).map(({ id, who, prompt }) => {
@@ -90,7 +126,7 @@ export default function StoreScreen({ initialFile, onClose, onPlay }: Props) {
                 {open && <Sample id={id} />}
                 <Pressable testID={'preview-' + id} accessibilityRole="button"
                   accessibilityState={{ expanded: open }} accessibilityLabel={file.title + ', ' + toggle}
-                  onPress={() => setPreview(open ? null : id)}
+                  onPress={() => {remember(id); setPreview(open ? null : id);}}
                   style={({ pressed }) => [s.toggle, pressed && s.pressed]}>
                   <Text style={s.toggleText}>{toggle}</Text>
                   <Text style={s.symbol}>{open ? '−' : '+'}</Text>
@@ -152,6 +188,7 @@ const s = StyleSheet.create({
   options: { gap: 8 },
   option: { minHeight: 46, padding: 11, justifyContent: 'center', borderRadius: 8, backgroundColor: c.panel },
   optionText: { color: paper, fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  rule: { height:1,backgroundColor:c.line,marginVertical:6 },
   result: { borderLeftWidth: 3, borderColor: '#196050', paddingLeft: 12, gap: 5 },
   chosen: { color: '#196050', fontSize: 15, fontWeight: '700' },
   reset: { minHeight: 44, justifyContent: 'center' },
