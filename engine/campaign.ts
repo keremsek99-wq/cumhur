@@ -679,15 +679,16 @@ export function recordDecision(state: GameState, event: GameEvent, option: Event
     if (!p || p.journal.some(entry => entry.year === year)) return state;
     const selected = event.choices.find(choice => choice.id === option.id);
     if (!selected) return state;
-    const branch = campaignEvent(state)?.id === event.id;
+    const turn = state.meta.yearsInPower;
+    const branch = p.outcome === 'active' && p.journal.length === turn
+        && event.id === `campaign_${p.id}_${turn}`;
     const delta = branch ? campaignDelta(selected) : 0;
     const progress = p.progress + delta;
-    const final = branch && state.meta.yearsInPower === terms[p.id].length - 1;
+    const final = branch && turn === terms[p.id].length - 1;
     const outcome = final ? (progress >= CAMPAIGNS[p.id].target ? 'kept' : 'broken') : p.outcome;
     const entry: JournalEntry = {
         year, eventId: event.id, choiceId: selected.id, title: event.title, choice: selected.label,
-        consequence: (selected as Partial<StoryChoice>).consequence
-            ?? headlines[event.id]?.[selected.id] ?? selected.description,
+        consequence: selected.consequence ?? headlines[event.id]?.[selected.id] ?? selected.description,
         delta,
     };
     return { ...state, campaign: { ...p, progress, outcome, journal: [...p.journal, entry] } };

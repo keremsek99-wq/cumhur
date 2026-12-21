@@ -3,8 +3,12 @@ import {
 } from '../campaign';
 import type { CampaignId } from '../campaign';
 import { applyDecision } from '../eventEngine';
+import { executeTurnStart, finalizeTurnEnd } from '../gameLoop';
+import { calcElectionScore } from '../electionEngine';
+import { BALANCE } from '../balanceConfig';
 import { createInitialState } from '../initialState';
 import type { GameEvent, GameState } from '../types';
+import { EVENT_POOL } from '../../events';
 
 function start(id: CampaignId) {
     return initializeCampaign(createInitialState(), id);
@@ -23,6 +27,30 @@ function nextYear(state: GameState): GameState {
 }
 
 describe.each(Object.keys(CAMPAIGNS) as CampaignId[])('%s • first term', id => {
+    test('a default player can win or lose the election without extra cabinet actions', () => {
+        const results = new Set<boolean>();
+        const successfulStarts = new Set<string>();
+        function simulate(input: GameState) {
+            const { state } = executeTurnStart(input, []);
+            const event = campaignEvent(state)!;
+            event.choices.forEach((_, index) => {
+                const s = decide(state, index);
+                if (s.meta.currentYear === s.meta.nextElectionYear) {
+                    const won = calcElectionScore(s) >= BALANCE.election.winThreshold;
+                    results.add(won);
+                    if (won && s.campaign?.outcome === 'kept') {
+                        successfulStarts.add(s.campaign.journal[0].choiceId);
+                    }
+                } else {
+                    simulate(finalizeTurnEnd(s).state);
+                }
+            });
+        }
+        simulate(start(id));
+        expect(results.size).toBe(2);
+        expect(successfulStarts.size).toBe(openingChoices(id).length);
+    });
+
     test('each opening changes the next case, choices and stakes', () => {
         const state = start(id);
         expect(campaignEvent(state)?.choices).toEqual(openingChoices(id));
@@ -107,4 +135,21 @@ test('pre-campaign saves continue in the ordinary event pool', () => {
     const event = campaignEvent(start('mandate'))!;
     expect(campaignEvent(previous)).toBeNull();
     expect(recordDecision(previous, event, event.choices[0])).toBe(previous);
+});
+
+test('every choice in the regular pool has its own consequence after the election', () => {
+    let state = start('mandate');
+    for (let year = 0; year < 5; year++) state = nextYear(decide(state, 0));
+    const seen = new Set<string>();
+    for (const event of EVENT_POOL) {
+        for (const choice of event.choices) {
+            const journal = recordDecision(state, event, choice).campaign!.journal;
+            const { consequence, delta } = journal[5];
+            expect(delta).toBe(0);
+            expect(consequence.length).toBeGreaterThan(0);
+            expect(consequence).not.toBe(choice.description);
+            expect(seen.has(consequence)).toBe(false);
+            seen.add(consequence);
+        }
+    }
 });

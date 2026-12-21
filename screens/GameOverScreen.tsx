@@ -10,6 +10,7 @@ import { usePremiumStore } from '../store/premiumStore';
 type Article = [headline: string, copy: string];
 
 const frontPage: Record<EndingType, Article> = {
+    [EndingType.PeacefulTransfer]: ['İktidar el değiştirdi', 'Anahtarı yeni başkana bıraktın. Bu gece eve ilk kez korumasız dönüyorsun.'],
     [EndingType.TheReformer]: ['Reformlar kalıcı oldu', 'Ekonomi güçlendi, istikrar sağlandı, yolsuzluk geriledi. Artık bu düzen sensiz de işleyebilir.'],
     [EndingType.EternalPresident]: ['Bir kuşak, tek başkan', 'İlk gününde doğanlar artık sandığa gidiyor. Pusulada hâlâ senin adın var.'],
     [EndingType.MilitaryCoup]: ['Yönetim orduda', 'Televizyonda son konuşmanı bir bildiri kesti. Stüdyoya bu kez generaller girdi.'],

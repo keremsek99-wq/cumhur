@@ -1,0 +1,63 @@
+name: Unsigned iOS simulator smoke test
+on:
+  push:
+    branches: [codex/cumhur-ilk-imza]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios-sim]')
+    runs-on: macos-15
+    timeout-minutes: 38
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Resolve iOS native modules
+        run: |
+          XCODE=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          fi
+          xcodebuild -version
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Compile for a simulator without signing or provisioning
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Cumhur.xcworkspace -scheme Cumhur \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Release -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" \
+            COMPILER_INDEX_STORE_ENABLE=NO build | tee "$RUNNER_TEMP/build.log" | tail -100
+      - name: Launch the release bundle on an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)); console.log(Object.values(d.devices).flat().find(v=>v.name.startsWith("iPhone")).udid)')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/derived/Build/Products/Release-iphonesimulator/Cumhur.app"
+          PID=$(xcrun simctl launch "$UDID" com.cumhur.game | awk '{print $NF}')
+          sleep 8
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/first-launch.png"
+          ps -p "$PID" -o comm | grep 'Cumhur'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator
+          path: |
+            ${{ runner.temp }}/first-launch.png
+            ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 7

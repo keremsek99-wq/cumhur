@@ -12,6 +12,7 @@
         "id": "tender",
         "label": "Şirketin teklifini kabul et",
         "description": "İşçiler yetişir. Rakip şirketler itiraza hazırlanır.",
+        "consequence": "İşçiler sandığa yetişti. İhale itirazı belediyenin kapısına asıldı.",
         "immediateEffects": { "publicSupport": 9, "corruption": 8 },
         "hiddenEffects": [
           { "metric": "economy", "delta": -5, "delay": 1, "reason": "Yeni hatların bilet fiyatları ikiye katlandı." }
@@ -21,6 +22,7 @@
         "id": "public",
         "label": "Belediye otobüslerini gönder",
         "description": "Masrafı kamu öder. Şehir merkezinde seferler aksar.",
+        "consequence": "Otobüsler fabrika önünde doldu. Merkezde duraklar kalabalıktı.",
         "immediateEffects": { "publicSupport": 4, "economy": -5, "stability": -2 },
         "hiddenEffects": []
       },
@@ -28,6 +30,7 @@
         "id": "shifts",
         "label": "Vardiya saatlerini değiştir",
         "description": "Sendika onay verdi. Fabrikada bir saatlik üretim kaybı var.",
+        "consequence": "Ustabaşı vardiya defterine ilk kez seçim saatini yazdı.",
         "immediateEffects": { "economy": -3, "stability": 4, "corruption": -2 },
         "hiddenEffects": []
       }
@@ -46,6 +49,7 @@
         "id": "live",
         "label": "Stüdyoya git",
         "description": "İlk soruyu izleyiciler soracak.",
+        "consequence": "İlk soru emekli bir öğretmenden geldi. Rakibin de cevabı dinledi.",
         "immediateEffects": { "publicSupport": 7, "stability": -6, "mediaControl": -7 },
         "hiddenEffects": []
       },
@@ -53,6 +57,7 @@
         "id": "speak",
         "label": "Kendi kanalından seslen",
         "description": "Soruları ekibin hazırlayacak.",
+        "consequence": "Hazırlanan sorular soruldu. Canlı yayının yorumları kapatıldı.",
         "immediateEffects": { "mediaControl": 8, "publicSupport": -4, "corruption": 3 },
         "hiddenEffects": []
       },
@@ -60,6 +65,7 @@
         "id": "open",
         "label": "Anketi olduğu gibi yayımla",
         "description": "Saklayacak bir şeyin yok. Partide panik başlayabilir.",
+        "consequence": "Parti merkezinde ışıklar sabaha kadar sönmedi.",
         "immediateEffects": { "corruption": -6, "foreignRelations": 6, "stability": -4 },
         "hiddenEffects": []
       }
@@ -78,6 +84,7 @@
         "id": "ration",
         "label": "Gece su kesintisi başlat",
         "description": "Orman için zaman kazanırsın. Evler susuz kalır.",
+        "consequence": "Evlerde kovalar doldu. Yangın şehre varmadan durdu.",
         "immediateEffects": { "publicSupport": -7, "stability": 4 },
         "hiddenEffects": [
           { "metric": "economy", "delta": 4, "delay": 1, "reason": "Yangından kurtulan zeytinliklerde ilk hasat yapıldı." }
@@ -87,6 +94,7 @@
         "id": "airlift",
         "label": "Denizden su taşıyacak uçak kirala",
         "description": "Komşu ülkeden destek gelir. Fatura yüksek.",
+        "consequence": "İki uçak sahile indi. Pilotlar ertesi gün birlikte fotoğraf çektirdi.",
         "immediateEffects": { "economy": -9, "publicSupport": 5, "foreignRelations": 5 },
         "hiddenEffects": []
       }
@@ -105,6 +113,7 @@
         "id": "road",
         "label": "İş makinesini köylere yönlendir",
         "description": "Yol sabaha açılır. Tırlar teslimatı kaçırır.",
+        "consequence": "Köye ulaşan ilk araç ilacı taşıyordu. Sınırda kuyruk uzadı.",
         "immediateEffects": { "economy": -6, "publicSupport": 7, "foreignRelations": -2 },
         "hiddenEffects": []
       },
@@ -112,6 +121,7 @@
         "id": "helicopter",
         "label": "Ordu helikopterlerini kaldır",
         "description": "İlaç ve yiyecek ulaşır. Tatbikat ertelenir.",
+        "consequence": "Tatbikat sahası boşaldı. Sağlık ocağına üç sandık ilaç indi.",
         "immediateEffects": { "militaryLoyalty": -7, "stability": 5, "publicSupport": 3 },
         "hiddenEffects": []
       }

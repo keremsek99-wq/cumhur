@@ -14,6 +14,7 @@ import opportunityEvents from './opportunity.json';
 import socialEvents from './social.json';
 import expansionEvents from './expansion.json';
 import secondTerm from './secondTerm.json';
+import { followUps } from './followUps';
 
 /**
  * Full event pool - all events from all categories.
@@ -30,6 +31,7 @@ export const EVENT_POOL: GameEvent[] = [
     ...(socialEvents as unknown as GameEvent[]),
     ...(expansionEvents as unknown as GameEvent[]),
     ...(secondTerm as unknown as GameEvent[]),
+    ...followUps,
 ];
 
 /**

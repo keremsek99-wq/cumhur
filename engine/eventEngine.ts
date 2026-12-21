@@ -113,6 +113,10 @@ export function selectEvent(
         counts.set(eventId, (counts.get(eventId) ?? 0) + 1);
     }
     const eligible = eventPool.filter(event => {
+        const story = event.followUp;
+        if (story && (story.campaign !== state.campaign?.id ||
+            story.outcome !== state.campaign?.outcome ||
+            story.yearInOffice !== state.meta.yearsInPower + 1)) return false;
         if (state.meta.yearsInPower < (event.minYear ?? 0)) return false;
         if ((counts.get(event.id) ?? 0) >= (event.maxOccurrences ?? Infinity)) return false;
         if (event.category === EventCategory.ElectionSeason &&
@@ -123,6 +127,8 @@ export function selectEvent(
         return event.choices.length > 0;
     });
     if (!eligible.length) return null;
+    const callback = eligible.find(event => event.followUp);
+    if (callback) return callback;
     const fresh = eligible.filter(event => !counts.has(event.id));
     const previous = state.eventHistory[state.eventHistory.length - 1]?.eventId;
     const deck = fresh.length ? fresh : eligible.filter(e => e.id !== previous);

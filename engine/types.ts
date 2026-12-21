@@ -311,6 +311,7 @@ export interface EventChoice {
   description: string;
   immediateEffects: Record<string, number>;
   hiddenEffects: HiddenEffect[];
+  consequence?: string;
 }
 
 export interface GameEvent {
@@ -320,6 +321,7 @@ export interface GameEvent {
   title: string;
   description: string;
   choices: EventChoice[];
+  followUp?: { campaign: import('./campaign').CampaignId; outcome: 'kept' | 'broken'; yearInOffice: number };
   minYear?: number;
   maxOccurrences?: number;
 }
