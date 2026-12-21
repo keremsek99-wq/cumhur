@@ -11,6 +11,7 @@ import { BALANCE } from '../engine/balanceConfig';
 
 const AUTO = '@cumhur_autosave';
 const HISTORY = '@cumhur_saved_games';
+const LAST_TERM = '@cumhur_last_term';
 const BOARD = '@cumhur_leaderboard';
 const HONORS = '@cumhur_honors_1';
 const SLOT_COUNT = 6;
@@ -57,6 +58,10 @@ interface Checkpoint {
 // Manual saves of a live state need the same unresolved event as its autosave.
 // Keep UI progress out of the engine's GameState and avoid nested snapshots.
 const contexts = new WeakMap<GameState, Pick<Checkpoint, 'resume' | 'termStart'>>();
+// A replay commits its initial checkpoint before notifying the store. The
+// ordinary subscription must still remember its context for manual saves.
+const committedReplays = new WeakSet<GameState>();
+let replayNumber = 0;
 
 // All storage work is ordered. "Continue" can immediately follow a tap, and an
 // older in-flight write must never resurrect a completed or replaced game.
@@ -335,6 +340,7 @@ export function saveGame(state: GameState, resume?: ResumeContext, termStart?: T
         // A rejected autosave must not poison a later manual save of this state.
         if (!isPlayable(state) || !validResume(resume, state)) return Promise.resolve(false);
         contexts.set(state, { resume, termStart: termStart ?? undefined });
+        if (committedReplays.delete(state)) return Promise.resolve(true);
     }
     return saveToSlot(0, state);
 }
@@ -344,10 +350,61 @@ export function loadFromSlot(id: number): Promise<SavedGame | null> {
 }
 export const loadGame = () => loadFromSlot(0);
 
-// Wait behind the ending's archive write. Never replace an unrelated career
-// or a checkpoint left behind by a failed archive.
-export const replaySlotAvailable = () => ordered(async () =>
-    await AsyncStorage.getItem(AUTO) === null && !(await readSlot(0)), false);
+// Missing, unreadable and damaged saves have different meanings. Preserve
+// every existing slot-0 payload, including backups and v2 manual progress.
+async function emptyReplaySlot() {
+    const keys = [AUTO, AUTO + '_backup', AUTO + '_damaged', '@cumhur_save_slot_0'];
+    const values = await Promise.all(keys.map(key => AsyncStorage.getItem(key)));
+    return values.every(value => value === null);
+}
+
+type ArchivedStart = { historyId: string; timestamp: number; termStart: TermStart };
+
+async function archivedStart(historyId: string): Promise<TermStart | null> {
+    if (!historyId) return null;
+    const record = parse(await AsyncStorage.getItem(LAST_TERM)) as ArchivedStart | null;
+    if (record?.historyId !== historyId || !Number.isFinite(record.timestamp) || !record.termStart) return null;
+    const history = parse(await AsyncStorage.getItem(HISTORY));
+    const last: GameHistoryEntry | undefined = Array.isArray(history) ? history[0] : undefined;
+    if (last?.isGameOver !== true || last.id !== historyId || last.timestamp !== record.timestamp ||
+        !Number.isInteger(last.year) || !Number.isInteger(last.yearsInPower)) return null;
+    const start = readTermStart(record.termStart, record.termStart.state);
+    if (!start) return null;
+    const { meta, campaign } = start.state;
+    if (historyId !== [meta.saveId, last.year, last.endingType, last.finalScore].join('_') ||
+        last.playerName !== meta.playerName || last.partyId !== meta.partyId ||
+        last.campaignId !== campaign?.id || last.difficulty !== meta.difficulty ||
+        last.year < meta.currentYear || last.year > meta.nextElectionYear ||
+        last.yearsInPower !== meta.yearsInPower + last.year - meta.currentYear + 1) return null;
+    return start;
+}
+
+export function getReplayStart(historyId: string): Promise<number | null> {
+    return ordered(async () => (await emptyReplaySlot())
+        ? (await archivedStart(historyId))?.state.meta.currentYear ?? null : null, null);
+}
+
+// Check the slot and durably create a new branch in one queue operation.
+// No second autosave can slip between those operations.
+export function forkReplay(source: string | TermStart, current: () => boolean): Promise<TermStart | null> {
+    return ordered(async () => {
+        if (!current() || !(await emptyReplaySlot())) return null;
+        const start = typeof source === 'string' ? await archivedStart(source) : readTermStart(source, source.state);
+        if (!start || !current()) return null;
+        const fork = structuredClone(start);
+        const timestamp = Date.now();
+        fork.state.meta.saveId = `save_${timestamp}_replay_${++replayNumber}`;
+        const checkpoint: Checkpoint = { version: 3, timestamp, ...fork, termStart: fork };
+        const raw = JSON.stringify(checkpoint);
+        await AsyncStorage.setItem(AUTO, raw);
+        if (!current()) {
+            if (await AsyncStorage.getItem(AUTO) === raw) await AsyncStorage.multiRemove([AUTO]);
+            return null;
+        }
+        committedReplays.add(fork.state);
+        return fork;
+    }, null);
+}
 export function getSaveMeta(): Promise<SaveMeta | null> {
     return ordered(async () => (await readSlot(0))?.meta ?? null, null);
 }
@@ -440,7 +497,7 @@ export const getHonors = () => ordered(readHonors, []);
 
 // Archive every ending, including escapes, election losses and crisis failures.
 // A storage failure leaves the active checkpoint intact. Retrying is idempotent.
-export function archiveGame(s: GameState, score: number): Promise<boolean> {
+export function archiveGame(s: GameState, score: number, termStart?: TermStart | null): Promise<boolean> {
     return ordered(async () => {
         if (!s.meta.gameOver || !s.meta.endingType || !validBackstage(s)) return false;
         const { saveId, playerName, partyId, difficulty, currentYear: year,
@@ -464,7 +521,10 @@ export function archiveGame(s: GameState, score: number): Promise<boolean> {
         const board = (await readList<LeaderboardEntry>(BOARD, true)).filter(row => row.id !== id);
         board.push({ ...common, score, grade: gradeFor(score) });
         board.sort((a, b) => score100(b.id, b.score) - score100(a.id, a.score));
+        const start = readTermStart(termStart, s);
+        const replay: ArchivedStart | null = start ? { historyId: id, timestamp, termStart: start } : null;
         await AsyncStorage.multiSet([
+            [LAST_TERM, JSON.stringify(replay)],
             [HONORS, JSON.stringify(collection)],
             [HISTORY, JSON.stringify([game, ...games].slice(0, 50))],
             [BOARD, JSON.stringify(board.slice(0, 100))],

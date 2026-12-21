@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import {
-    archiveGame, isPlayable, readTermStart, replaySlotAvailable, saveGame, validResume,
+    archiveGame, forkReplay, isPlayable, readTermStart, saveGame, validResume,
     type ResumeContext, type SavedGame, type TermStart,
 } from '../services/saveManager';
 import { playSfx } from '../services/soundManager';
@@ -34,6 +34,7 @@ interface GameStore {
     gameState: GameState | null;
     termStart: TermStart | null;
     replayTerm: () => Promise<void>;
+    replayHistory: (historyId: string) => Promise<boolean>;
     preDecision: GameState | null;
     saveError: string | null;
     retrySave: () => void;
@@ -203,7 +204,18 @@ const emptyTurn = {
     preDecision: null, turnResult: null, finalScore: null,
 };
 
-let replayNumber = 0;
+async function replay(
+    source: string | TermStart, current: () => boolean, set: (next: Partial<GameStore>) => void,
+) {
+    const fork = await forkReplay(source, current);
+    if (!fork || !current()) return false;
+    const { phase, currentEvent, warnings } = fork.resume;
+    set({
+        ...emptyTurn, gameState: fork.state, phase, currentEvent, warnings,
+        termStart: structuredClone(fork), saveError: null,
+    });
+    return true;
+}
 
 function beginYear(input: GameState): Partial<GameStore> {
     const { state, event, warnings } = executeTurnStart(input, EVENT_POOL);
@@ -291,17 +303,17 @@ export const useGameStore = create<GameStore>((set, get) => ({
     },
 
     replayTerm: async () => {
-        const { gameState, phase, termStart, saveError } = get();
+        const origin = get();
+        const { gameState, phase, termStart, saveError } = origin;
         if (phase !== 'gameOver' || !gameState?.meta.gameOver || !termStart || saveError ||
-            !readTermStart(termStart, gameState) || !(await replaySlotAvailable())) return;
-        const live = get();
-        if (live.gameState !== gameState || live.phase !== 'gameOver' ||
-            live.termStart !== termStart || live.saveError) return;
-        // A second tap or menu navigation cannot replace a newer game. Fork
-        // the id even if the replay reaches exactly the same ending and score.
-        const fork = structuredClone(termStart);
-        fork.state.meta.saveId = `save_${Date.now()}_replay_${++replayNumber}`;
-        live.loadSavedGame({ ...fork.state, resume: fork.resume, termStart: structuredClone(fork) });
+            !readTermStart(termStart, gameState)) return;
+        await replay(termStart, () => get() === origin, set);
+    },
+
+    replayHistory: async historyId => {
+        const origin = get();
+        if (origin.phase !== 'menu' || origin.gameState || typeof historyId !== 'string' || !historyId) return false;
+        return replay(historyId, () => get() === origin, set);
     },
 
     // A quiet year can end without a choice. A pending event cannot be rerolled.
@@ -1174,7 +1186,7 @@ async function persist(store: GameStore) {
     if (!gameState || phase === 'menu') return;
     let saved: boolean;
     if (phase === 'gameOver') {
-        saved = await archiveGame(gameState, store.finalScore ?? 0);
+        saved = await archiveGame(gameState, store.finalScore ?? 0, store.termStart);
     } else {
         let result: ResumeContext['result'] = null;
         if (turnResult) {

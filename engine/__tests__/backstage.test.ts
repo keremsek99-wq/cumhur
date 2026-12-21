@@ -1,3 +1,4 @@
+import { awards, contacts } from '../legacy';
 import { followUps } from '../../events/followUps';
 import {
     applyMeeting, backstage, backstageChoice, meetingDetail, validBackstage,
@@ -193,4 +194,18 @@ test('invalid or unearned records and mismatched debate ids are rejected in eith
     won.campaign!.journal.slice(-1)[0].choiceId = 'backstage_Orhan';
     won.eventHistory.slice(-1)[0].eventId = 'voice_blackout_10';
     expect(validBackstage(won)).toBe(false);
+});
+
+test('a portrait requires the matching on-air choice, not a meeting or a normal reply', () => {
+    const portraits = (s: GameState) => awards(s).filter(a => a.id.startsWith('air_')).map(a => a.id);
+    for (const person of contacts) {
+        const met = applyMeeting(setup(), person.person);
+        expect(portraits(met)).toEqual([]);
+        expect(portraits(advance(met, 11))).toEqual([]);
+        const onAir = advance(met, 11, 'backstage_' + person.person);
+        expect(portraits(onAir)).toEqual([person.id]);
+        expect(portraits({ ...onAir, backstage: [] })).toEqual([]);
+        const again = applyMeeting(onAir, 'Nehir');
+        expect(portraits(advance(again,16,'backstage_Nehir'))).toEqual([...new Set([person.id, 'air_nehir'])]);
+    }
 });

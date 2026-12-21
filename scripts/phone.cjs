@@ -312,14 +312,16 @@ const assert = require('node:assert/strict');
     for(const label of ['Rahat','Halkın Sesi']) await reform.getByText(label,{exact:true}).click();
     await action('start-custom');
     for(let year=1;year<=12;year++) {
-      if(year===11){
+      if(year===6||year===11){
+        if(year===11) await reform.getByText(/Veliler Nehir’le açtığın iki bütçeyi/).waitFor();
+        const name=year===6?'Nehir':'Orhan';
         await action('tab-hall');
-        await action('meet-Orhan');
+        await action('meet-'+name);
         await action('confirm-meeting');
-        await reform.getByTestId('booked-Orhan').waitFor();
+        await reform.getByTestId('booked-'+name).waitFor();
         await action('hall-desk');
       }
-      await action('choice-'+(year===10 ? 2 : year===8 ? 1 : 0));
+      await action(year===10?'debate-extra':'choice-'+(year===8?1:0));
       if(year===5 || year===10) await reform.getByText('Adil seçime git',{exact:true}).click();
       if(year!==12) await action('next-year');
     }
@@ -350,6 +352,33 @@ const assert = require('node:assert/strict');
     await reform.getByTestId('booked-Ece').getByText(/2.3 hamle/).waitFor();
     assert.equal(await reform.getByTestId('booked-Orhan').count(),0);
     console.log('PASS: restart third term, switch contact and resume with correct points at 320px');
+    // Complete the new attempt and quit on the ending instead of tapping retry.
+    await action('hall-desk');
+    await action('choice-0');
+    await action('next-year');
+    await action('choice-0');
+    await action('offer-retire');
+    await action('confirm-retire');
+    await reform.getByText('Reformlar kalıcı oldu',{exact:true}).waitFor();
+    await reform.reload();
+    await reform.getByText('Geçmiş',{exact:true}).click();
+    await reform.getByTestId('replay-history').filter({hasText:'2034'}).waitFor();
+    await reform.getByTestId('memory-Nehir').filter({hasText:'✓'}).waitFor();
+    assert.equal(await reform.getByTestId('memory-Ece').filter({hasText:'✓'}).count(),0);
+    await reform.getByText(/ÖNCEKİ OYUNLAR.*1/).waitFor();
+    await reform.setViewportSize({width:390,height:844});
+    await loadArt(reform);
+    await reform.screenshot({path:'.qa/history.jpg',type:'jpeg',quality:88});
+    await action('unearned');
+    await reform.getByText('Seçim yayınında Ece’nin teklifini uygula.').waitFor();
+    await action('replay-history');
+    await reform.getByText('Haritada görünmeyen yokuş',{exact:true}).waitFor();
+    await reform.reload();
+    await reform.getByTestId('resume').waitFor();
+    await reform.getByText('Geçmiş',{exact:true}).click();
+    await reform.getByTestId('memory-Nehir').waitFor();
+    assert.equal(await reform.getByTestId('replay-history').count(),0);
+    console.log('PASS: only used contacts earn portraits, archive replay survives a cold start, active autosave blocks a second replay');
     // Open the downloadable copy without a server, including its packaged cover.
     const preview = await browser.newPage({viewport:{width:1280,height:800}});
     preview.setDefaultTimeout(8000);

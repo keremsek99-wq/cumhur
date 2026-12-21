@@ -1,8 +1,12 @@
 const mockDisk = new Map<string, string>();
 let mockArchiveFailed = false;
+let mockWriteFailed = false;
 jest.mock('@react-native-async-storage/async-storage', () => ({
     getItem: async (key: string) => mockDisk.get(key) ?? null,
-    setItem: async (key: string, value: string) => { mockDisk.set(key, value); },
+    setItem: async (key: string, value: string) => {
+        if (mockWriteFailed) throw new Error('storage full');
+        mockDisk.set(key, value);
+    },
     multiSet: async (entries: [string, string][]) => {
         if (mockArchiveFailed) throw new Error('archive unavailable');
         for (const [key, value] of entries) mockDisk.set(key, value);
@@ -14,7 +18,7 @@ jest.mock('../../services/hapticManager', () => ({ hapticDecision() {}, hapticWa
 jest.mock('../../store/premiumStore', () => ({ usePremiumStore: { getState: () => ({ hasArchive: false }) } }));
 
 import {
-    archiveGame, getGameHistory, getSaveMeta, isPlayable, loadFromSlot, loadGame,
+    archiveGame, getGameHistory, getReplayStart, getSaveMeta, isPlayable, loadFromSlot, loadGame,
     saveGame, saveToSlot, type ResumeContext,
 } from '../../services/saveManager';
 import { useGameStore } from '../../store/gameStore';
@@ -30,6 +34,7 @@ beforeEach(async () => {
     await loadGame();
     mockDisk.clear();
     mockArchiveFailed = false;
+    mockWriteFailed = false;
     Math.random = () => 0.999;
 });
 afterEach(() => { Math.random = random; });
@@ -207,6 +212,8 @@ it('replays the original live card after restart without rerolling the year or r
     get().executeEscape();
     const replay = get().replayTerm;
     await Promise.all([replay(), replay()]);
+    expect(mockDisk.has('@cumhur_autosave')).toBe(true);
+    expect(mockDisk.has('@cumhur_autosave_backup')).toBe(false);
     const fork = (await loadGame())!;
     expect(fork.meta.saveId === original.meta.saveId).toBe(false);
     expect(fork.termStart?.state.meta.saveId).toBe(fork.meta.saveId);
@@ -225,6 +232,126 @@ it('replays the original live card after restart without rerolling the year or r
     expect(history).toHaveLength(3);
     expect(new Set(history.map(row => row.id)).size).toBe(3);
     expect(await loadGame()).toBe(null);
+});
+
+it.each(['loss', 'retire'])('reopens the last playable term from history after a restart (%s)', async route => {
+    reachNewTerm();
+    for (let year = 6; year <= 12; year++) {
+        if (year === 6) get().meetBackstage('Ece');
+        if (year === 11) get().meetBackstage('Nehir');
+        get().makeDecision(year === 10 ? 2 : year === 8 ? 1 : 0);
+        if (year === 10) {
+            if (route === 'loss') {
+                const election = (await loadGame())!;
+                Object.assign(election.political, { publicSupport: 0, stability: 10, mediaControl: 0, corruption: 100 });
+                get().loadSavedGame(election);
+            }
+            get().runPlayerElection(false);
+            if (route === 'loss') {
+                if (get().phase === 'election') get().acceptElectionLoss();
+                break;
+            }
+        }
+        if (year === 12) get().retire();
+        else get().continueTurn();
+    }
+    expect(get().phase).toBe('gameOver');
+    const opening = get().termStart!;
+    const row = (await getGameHistory())[0];
+    const calendar = route === 'loss' ? 2029 : 2034;
+    expect(row.year).toBe(route === 'loss' ? 2033 : 2035);
+    expect(await get().replayHistory(row.id)).toBe(false);
+    get().resetGame();
+    expect(await getReplayStart(row.id)).toBe(calendar);
+    expect(await getReplayStart('stale')).toBe(null);
+    expect(await get().replayHistory('stale')).toBe(false);
+    const again = get().replayHistory;
+    expect(await Promise.all([again(row.id), again(row.id)])).toEqual([true, false]);
+    expect(mockDisk.has('@cumhur_autosave')).toBe(true);
+    expect(mockDisk.has('@cumhur_autosave_backup')).toBe(false);
+    const saved = (await loadGame())!;
+    expect(saved.meta.currentYear).toBe(calendar);
+    expect(saved.meta.yearsInPower).toBe(calendar - 2024);
+    expect(saved.meta.saveId === opening.state.meta.saveId).toBe(false);
+    expect(saved.eventHistory.slice(-1)[0].year).toBe(calendar - 1);
+    expect(saved.economy).toEqual(opening.state.economy);
+    expect(saved.elections).toEqual(opening.state.elections);
+    expect(saved.actionPoints.current).toBe(3);
+    expect(saved.resume?.currentEvent?.id).toBe(opening.resume.currentEvent?.id);
+    expect(saved.backstage?.map(m => m.person) ?? []).toEqual(route === 'loss' ? [] : ['Ece']);
+    expect(await getReplayStart(row.id)).toBe(null);
+    expect(await saveToSlot(2, get().gameState!)).toBe(true);
+    expect((await loadFromSlot(2))?.resume).toEqual(saved.resume);
+    get().executeEscape();
+    const history = await getGameHistory();
+    expect(history).toHaveLength(2);
+    expect(await getReplayStart(row.id)).toBe(null);
+    expect(await getReplayStart(history[0].id)).toBe(calendar);
+});
+
+it('never displaces existing, damaged, legacy or backup progress and can retry after a write failure', async () => {
+    reachNewTerm();
+    get().executeEscape();
+    const { id } = (await getGameHistory())[0];
+    mockWriteFailed = true;
+    await get().replayTerm();
+    expect(get().phase).toBe('gameOver');
+    get().resetGame();
+    expect(await get().replayHistory(id)).toBe(false);
+    expect(mockDisk.has('@cumhur_autosave')).toBe(false);
+    expect(get().phase).toBe('menu');
+    mockWriteFailed = false;
+    expect(await getReplayStart(id)).toBe(2029);
+    for (const key of ['@cumhur_autosave_backup', '@cumhur_autosave_damaged', '@cumhur_save_slot_0', '@cumhur_autosave']) {
+        mockDisk.set(key, '{broken');
+        expect(await getReplayStart(id)).toBe(null);
+        expect(await get().replayHistory(id)).toBe(false);
+        expect(mockDisk.get(key)).toBe('{broken');
+        mockDisk.delete(key);
+    }
+    const attempt = get().replayHistory(id);
+    get().resetGame();
+    expect(await attempt).toBe(false);
+    expect(await get().replayHistory(id)).toBe(true);
+    expect(mockDisk.has('@cumhur_autosave')).toBe(true);
+});
+
+it('isolates malformed or superseded history snapshots from the archive and ordinary saves', async () => {
+    reachNewTerm();
+    get().executeEscape();
+    const history = await getGameHistory();
+    const { id } = history[0];
+    get().resetGame();
+    const key = '@cumhur_last_term';
+    const raw = mockDisk.get(key)!;
+    const foreign = JSON.parse(raw);
+    foreign.termStart.state.meta.saveId = 'another';
+    for (const value of ['{}', '{broken', JSON.stringify(foreign), 'null']) {
+        mockDisk.set(key, value);
+        expect(await getReplayStart(id)).toBe(null);
+        expect(await get().replayHistory(id)).toBe(false);
+        expect(await getGameHistory()).toEqual(history);
+    }
+    mockDisk.set(key, raw);
+    get().startNewGame(Difficulty.Easy, 'Lale');
+    get().executeEscape();
+    const newest = (await getGameHistory())[0];
+    expect(await getReplayStart(newest.id)).toBe(null);
+    expect(await getReplayStart(id)).toBe(null);
+    mockDisk.set(key, raw);
+    expect(await getReplayStart(id)).toBe(null);
+    expect(await loadGame()).toBe(null);
+});
+
+it('commits the replay in queue order without a second automatic write over a later save', async () => {
+    reachNewTerm();
+    get().executeEscape();
+    expect(await loadGame()).toBe(null);
+    const replaying = get().replayTerm();
+    const saving = saveGame(createInitialState(Difficulty.Easy, 'Deniz'));
+    await replaying;
+    expect(await saving).toBe(true);
+    expect((await loadGame())?.meta.playerName).toBe('Deniz');
 });
 
 it('drops a mismatched or malformed optional starting card while preserving the core save', async () => {

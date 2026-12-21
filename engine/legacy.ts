@@ -1,5 +1,19 @@
+import type { BackstagePerson } from './backstage';
 import { secondTerm } from './secondTerm';
 import { EndingType, type GameState } from './types';
+
+// Only the decision on air earns a portrait. A conversation alone is never a commitment.
+export function airedOffer(s: GameState, person: BackstagePerson) {
+  return !!s.backstage?.some(meeting => meeting.person === person && s.campaign?.journal.some(row =>
+    row.eventId === 'voice_' + s.campaign?.id + '_' + meeting.term * 5 &&
+    row.choiceId === 'backstage_' + person && row.year > meeting.year));
+}
+
+export const contacts = [
+  {id:'air_ece', person:'Ece', title:'Aile sözü', goal:'Seçim yayınında Ece’nin teklifini uygula.'},
+  {id:'air_orhan', person:'Orhan', title:'Parti sözü', goal:'Seçim yayınında Orhan’ın teklifini uygula.'},
+  {id:'air_nehir', person:'Nehir', title:'Rakiple el sıkış', goal:'Seçim yayınında Nehir Sarp’ın teklifini uygula.'},
+] as const;
 
 // Every distinction can be earned in the free story. No entitlement checks or timers.
 export const distinctions = [
@@ -28,6 +42,7 @@ export const distinctions = [
     earned: (s: GameState) => s.elections.some((_,i) => i>=2 && s.elections.slice(i-2,i+1).every(e=>e.won && !e.fraudUsed)) },
   { id: 'reform', title: 'Kalıcı reform', goal: 'İki dönemin ardından reformcu finaline ulaş.',
     earned: (s: GameState) => s.meta.endingType === EndingType.TheReformer },
+  ...contacts.map(item => ({...item, earned: (s:GameState) => airedOffer(s,item.person)})),
 ] as const;
 
 export function awards(s: GameState) {

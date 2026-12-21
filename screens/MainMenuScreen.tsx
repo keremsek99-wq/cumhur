@@ -5,7 +5,7 @@ import {
 import { Portrait, witnesses } from '../components/StoryArt';
 import { CAMPAIGNS, type CampaignId } from '../engine/campaign';
 import { Difficulty } from '../engine/types';
-import { distinctions } from '../engine/legacy';
+import History from './History';
 import { Button, Link, Page, Top, c, s, serif } from '../components/Print';
 import { usePremiumStore } from '../store/premiumStore';
 import { useGameStore } from '../store/gameStore';
@@ -82,33 +82,7 @@ export default function MainMenuScreen({choose = false}: {choose?: boolean}) {
     onClose={() => open('files')} onPlay={id=>{select(id);open('files');}} />;
   if (section === 'settings') return <><Top title="Ayarlar" back={home}/><SettingsScreen /></>;
   if (section === 'slots') return <Slots onClose={home} onLoad={resume}/>;
-  if (section === 'previous') return <>
-    <Top title="Geçmiş dönemler" back={home} />
-    <Page>
-      <Text style={s.title}>Siyasi hayatın</Text>
-      <Text style={s.copy}>Son {past.length} oyun   /   En yüksek puan {Math.max(0, ...past.map(p => p.finalScore ?? 0))}</Text>
-      <View style={s.panel}>
-        <Text style={s.label}>BAŞARILAR  /  {honors.length} · {distinctions.length}</Text>
-        {distinctions.map(a => <View key={a.id} style={{gap:2}}>
-          <Text style={[s.link,{color:honors.includes(a.id) ? c.green : c.muted}]}>
-            {honors.includes(a.id) ? '✓  ' : '○  '}{a.title}
-          </Text>
-          {!honors.includes(a.id) && <Text style={s.small}>{a.goal}</Text>}
-        </View>)}
-      </View>
-      {past.map(item => <View key={item.id} style={s.sheet}>
-        <Text style={[s.label, {color: c.stamp}]}>{item.year}  ·  {item.campaignId ? CAMPAIGNS[item.campaignId]?.title : 'Serbest oyun'}</Text>
-        <Text style={s.headline}>{item.playerName} · {item.finalScore ?? 0} puan</Text>
-        <Text style={s.lead}>{item.endingReason || 'Dönem bitti.'}</Text>
-        {!!item.privateLegacy && <Text style={[s.small,{color:c.charcoal}]}>{item.privateLegacy}</Text>}
-        {!!item.storyLegacy && <Text style={[s.link,{color:c.stamp}]}>{item.storyLegacy}</Text>}
-        {item.promiseKept !== undefined && <Text style={[s.small, {color: c.stamp}]}>
-          {item.promiseKept ? 'Söz tutuldu' : 'Söz tutulamadı'}  ·  {item.electionWins} seçim zaferi
-        </Text>}
-        <Text style={[s.small,{color: c.charcoal}]}>{item.yearsInPower} yıl  ·  %{Math.round(item.publicSupport)} destek</Text>
-      </View>)}
-    </Page>
-  </>;
+  if (section === 'previous') return <History past={past} honors={honors} canRetry={saved === null} back={home}/>;
 
   if (section === 'files' && saved !== undefined) return <>
     <Top title="Yeni oyun" back={home}/>

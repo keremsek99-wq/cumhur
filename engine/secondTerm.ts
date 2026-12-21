@@ -193,29 +193,52 @@ function debate(id: CampaignId, a: Arc): Chapter {
         ...choices];
 }
 
+// Only a proposal actually used on air carries into the next year.
+function airedProposal(id: CampaignId, debate?: string) {
+    switch (debate) {
+        case 'backstage_Ece': return {
+            mandate: 'İlk veli bilet parasını aldı. Ece’ye bir harita getirdi. “Otobüs şu yokuşa kadar çıkamaz mı?”',
+            blackout: 'Fırıncı tamir fişini Ece’ye verdi. Şirket, motorun yandığı saatte kesinti olmadığını söylüyor.',
+            press: 'Parasını geri alan anne Ece’ye makbuzu uzattı. Selin aynı şirket adını iki bağış listesinde de buldu.',
+        }[id];
+        case 'backstage_Orhan': return {
+            mandate: 'Orhan’ın kurula aldığı şoför, ilçe başkanının ortağı. Çizdiği rotada Duru’nun durağı yok.',
+            blackout: 'Orhan’ın heyete aldığı usta kardeşinin dosyasını açtı. Kesinti şirkete göre bir saat, ustaya göre üç.',
+            press: 'Orhan’ın kurula aldığı sayman kendi topladığı bağışı onayladı. Selin aynı adı rakip listede de buldu.',
+        }[id];
+        case 'backstage_Nehir': return {
+            mandate: 'Veliler Nehir’le açtığın iki bütçeyi inceledi. Duru’nun hattında parası ödenmiş bir durak kayıp.',
+            blackout: 'Nehir’le açtığın iki kayıt arasında kırk dakika var. Fırıncı o arada duran sayacın fotoğrafını getirdi.',
+            press: 'Nehir’le açtığın iki listede aynı şirket adı var. Selin ihale tarihini işaretledi. “Bağışlar o gün mü geldi?”',
+        }[id];
+        default: return undefined;
+    }
+}
+
 function handoff(id: CampaignId, a: Arc, crossedBallot: boolean): Chapter {
     const mic = a.debate === 'mic';
     const open = a.debate !== 'spot';
     const lead = crossedBallot ? 'Sarp seçim tutanağını da dosyaya ekledi. ' : '';
+    const proposal = airedProposal(id, a.debate);
     switch (id) {
-        case 'mandate': return ['Haritada görünmeyen yokuş', lead + (mic
+        case 'mandate': return ['Haritada görünmeyen yokuş', lead + (proposal ?? (mic
             ? 'Sevim yayındaki bileti Duru’ya verdi. Velilerle birlikte servis rotası çizdiler.'
             : open ? 'Yoklama defteri açılınca veliler Duru’yla yeni durakları işaretledi.'
-            : 'Tören görüntülerinde olmayan yolu Duru yürüyerek ölçtü. Veliler haritayı sana getirdi.'),
+            : 'Tören görüntülerinde olmayan yolu Duru yürüyerek ölçtü. Veliler haritayı sana getirdi.')),
             choice('council', 'Rotayı veliler seçsin', 'Mahalle kendi duraklarını belirler. Hat uzar.',
                 { economy: -4, publicSupport: 5 }, 'Duru’nun çizdiği durak okulun yeni haritasına girdi.'),
             choice('office', 'En kısa hattı onayla', 'Merkezden tek güzergâh çıkar. Yakıt azalır.',
                 { economy: 6, publicSupport: -4 }, 'Yeni durak açıldı. Duru yokuşun haritada görünmediğini söyledi.')];
-        case 'blackout': return ['Saat kimin saati?', lead + (open
+        case 'blackout': return ['Saat kimin saati?', lead + (proposal ?? (open
             ? a.second === 'voice' ? 'Yeni trafo sınavı geçti. Eski kesintilerin süresi tartışılıyor.' : 'Yayın bitti, hat yine zorlandı. Kesinti saati konusunda iki ayrı kayıt var.'
-            : 'Ödeme takvimi açıklandı. İlk başvurudaki süre şirket kayıtlarıyla uyuşmuyor.'),
+            : 'Ödeme takvimi açıklandı. İlk başvurudaki süre şirket kayıtlarıyla uyuşmuyor.')),
             choice('council', 'Sayaçları mahalleye aç', 'Herkes kendi sokağını görür. Şirket itiraz eder.',
                 { stability: -4, corruption: -5, publicSupport: 4 }, 'Cem ilk nöbet çizelgesini bakkalın vitrinine astı.'),
             choice('office', 'Şirket kaydını esas al', 'Ödemeler hızlanır. İtirazlar şirkete gider.',
                 { economy: 5, corruption: 5, publicSupport: -3 }, 'Tek bir saat geçerli oldu. Fırıncı duvar saatini fotoğrafladı.')];
-        case 'press': return ['Aynı tabela', lead + (open
+        case 'press': return ['Aynı tabela', lead + (proposal ?? (open
             ? 'Selin iki bağış listesinde aynı ticari adı buldu. Şirketlerin sahiplerini gösteren kayıt sende.'
-            : 'Selin’in elinde iki benzer şirket adı var. Seçimde yayımlamadığın kayıtları tekrar istiyor.'),
+            : 'Selin’in elinde iki benzer şirket adı var. Seçimde yayımlamadığın kayıtları tekrar istiyor.')),
             choice('council', 'Bağımsız heyete teslim et', 'Gazeteciler incelemeyi izler. İki parti de itiraz eder.',
                 { corruption: -6, stability: -4, publicSupport: 3 }, 'Heyet iki farklı şirket numarası buldu. Selin ticaret siciline gitti.'),
             choice('office', 'Bakanlıktan yanıt iste', 'İnceleme içeride kalır. Kabine rahatlar.',

@@ -34,7 +34,7 @@ export function Invitation({state,open}:{state:GameState;open:()=>void}) {
     </View>
     <View style={{flex:1}}>
       <Text style={[s.link,{color:c.gold}]}>{last ? 'Yayından önce son fırsat' : 'Kulis  ·  Üç teklif'}</Text>
-      <Text style={s.small}>{round.canMeet ? '1 puanla yeni bir yanıt aç' : 'Görüşme için 1 puan gerek'}</Text>
+      <Text style={s.small}>{round.canMeet ? 'Seçim yayınına hazırlan  ·  1 hamle' : 'Görüşme için 1 hamle gerek'}</Text>
     </View>
     <Text style={{fontSize:20,color:c.gold}}>›</Text>
   </Pressable>;
@@ -69,7 +69,7 @@ function MeetingSummary({state,item}:{state:GameState;item:BackstageRecord}) {
       </View>
     </View>
     <Text style={s.link}>{detail.unlock}</Text>
-    <Text style={[s.small,{color:applied?c.green:c.muted}]}>{applied ? 'Yayında kullandın.' :
+    <Text style={[s.small,{color:applied?c.green:c.muted}]}>{applied ? 'Yayında kullandın. Oyun bitince portresi arşive eklenecek.' :
       decision ? 'Yayında başka bir yanıt verdin.' : 'Seçim yayınındaki ek yanıtın.'}</Text>
   </View>;
 }
@@ -110,7 +110,7 @@ export function Hall({state,back}:{state:GameState;back:()=>void}) {
       <Text style={s.copy}>{card.trade}</Text>
     </View>
     {round.canMeet ? <>
-      <Text style={s.small}>Bu dönem yalnızca bir görüşme yapabilirsin. Yayında başka bir yanıt seçmekte özgürsün.</Text>
+      <Text style={s.small}>Bu dönem tek görüşme hakkın var. Yayında başka bir yanıt da seçebilirsin.</Text>
       <Button testID="confirm-meeting" label={partner[card.person]+' görüş  ·  1 puan'} onPress={()=>{
         if (useGameStore.getState().gameState !== state) return;
         meet(card.person);
@@ -132,25 +132,26 @@ export function Hall({state,back}:{state:GameState;back:()=>void}) {
       <View style={{gap:7}}>
         <Text style={s.label}>{nextElectionYear}  /  SEÇİM YAYINI</Text>
         <Text style={s.heading}>Kiminle masaya oturacaksın?</Text>
-        <Text style={s.copy}>Birini seçersen yayında yeni bir yanıtın olur. Görüşmek için son yıl {round.until-1}.</Text>
+        <Text style={s.copy}>Üç teklifi de inceleyebilirsin. {round.until-1} sonuna kadar bir kişiyle görüş, yayında yeni bir yanıt aç.</Text>
       </View>
       {round.options.map(option=><Pressable key={option.person} testID={'meet-'+option.person} accessibilityRole="button"
         accessibilityHint="Teklifi incele. Bu adımda puan harcanmaz."
         onPress={()=>choose(option.person)} style={({pressed})=>[s.panel,h.offer,pressed&&s.pressed]}>
         <Portrait who={option.person} size={54}/>
         <View style={{flex:1,gap:5}}>
-          <Text style={s.link}>{names[option.person]}</Text>
-          <Text style={s.copy}>{option.title}</Text>
+          <Text style={[s.link,{fontSize:17}]}>{names[option.person]}</Text>
+          <Text style={s.small}>{roles[option.person]}</Text>
+          <Text style={[s.copy,{color:c.gold}]}>{option.title}</Text>
         </View>
         <Text style={{fontSize:21,color:c.gold}}>›</Text>
       </Pressable>)}
-      <Text style={[s.small,{color:round.canMeet?c.muted:c.red}]} testID="hall-points">Görüşme 1 puan  ·  Kalan {spent.current}/{spent.max} hamle puanı</Text>
+      <Text style={[s.small,{color:round.canMeet?c.muted:c.red}]} testID="hall-points">Görüşme 1 hamle  ·  Kalan {spent.current}/{spent.max} hamle puanı</Text>
     </> : record ? <View style={[s.sheet,{padding:14}]} testID={'booked-'+record.person}>
       <HallArt scene={record.person}/>
       <Text style={[s.label,{color:c.stamp}]}>{record.year}  /  GÖRÜŞME TAMAMLANDI</Text>
       <Text style={[s.headline,{fontSize:23}]}>{meetingDetail(state,record)?.unlock}</Text>
       <Text accessibilityLiveRegion="polite" style={[s.lead,{fontSize:16,lineHeight:22}]}>{partner[record.person]} görüştün. {onAir ? 'Yayında bu yanıtı şimdi kullanabilirsin.' :
-        'Bu yanıt '+nextElectionYear+' seçim yayınında açılacak. Uyup uymamak sana kalmış.'}</Text>
+        'Bu yanıtı '+nextElectionYear+' seçim yayınında kullanabilirsin.'}</Text>
       <Text style={[s.small,{color:c.charcoal}]}>Kalan {spent.current}/{spent.max} hamle puanı</Text>
     </View> : <Text style={s.copy}>{onAir ? 'Bugün seçim var. Görüşme süresi bitti.' : 'Önceki görüşmelerin ve son açıklamalar burada.'}</Text>}
     {(!!record || onAir) && <Button testID="hall-desk" label={onAir?'Yayına dön  →':'Gündeme dön  →'} onPress={back}/>}
