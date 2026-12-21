@@ -113,7 +113,8 @@ describe.each(['mandate','blackout','press'] as CampaignId[])('%s • the second
     test('retirement is voluntary until the rematch and never blocks a loss', () => {
         let state = step(step(step(setup(id, true))));
         for (let year = 10; year <= 15; year++) {
-            const candidate = decide(state, continuationEvent(state)!, 0);
+            // Years 13 and 14 draw from the national deck between the two debates.
+            const candidate = decide(state, selectEvent(state, EVENT_POOL)!, 0);
             candidate.economy.score = 85;
             candidate.political.stability = 85;
             candidate.political.corruption = 5;
