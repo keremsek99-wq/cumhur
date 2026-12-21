@@ -91,5 +91,6 @@ export function metrics(state: GameState) {
   return [
     ['Destek',p.publicSupport], ['Ekonomi',state.economy.score], ['İstikrar',p.stability],
     ['Yolsuzluk',p.corruption], ['Ordu',p.militaryLoyalty], ['Dış ilişkiler',p.foreignRelations],
+    ['Medya kontrolü',p.mediaControl], ['Basın özgürlüğü',state.public.pressFreedom],
   ] as const;
 }

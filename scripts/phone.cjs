@@ -202,6 +202,7 @@ const assert = require('node:assert/strict');
         await words('Adil seçime git').click();
         if(year===5){
           await story.getByTestId('term-review').getByText('Sevim Kaya',{exact:true}).waitFor();
+          await story.getByTestId('ballot-receipt').getByText('Seçimi kazandın',{exact:true}).waitFor();
           await photo('term');
           await tap('term-recap');
           const ledger=story.getByTestId('term-ledger');

@@ -198,7 +198,7 @@ function TermReview({state}:{state:GameState}) {
     </View>
     <Text style={[s.copy,{color:c.paper}]}>“{note.message}”</Text>
     <View style={s.rule}/>
-    <Text style={s.small}>{note.trust ? 'Sözünü tuttun. 1 güven kazandın.' : 'İlk sözün tutmadı. Güveni yeniden kazanabilirsin.'} İkinci seçimde canlı yayına davet için {2-note.trust} güven daha gerekiyor.</Text>
+    <Text style={s.small}>{note.trust ? 'Sözünü tuttun ve 1 güven kazandın.' : 'Sözünü tutamadın. Hâlâ şansın var.'} {p.id === 'mandate' ? 'Sevim’i' : p.id === 'blackout' ? 'Cem’i' : 'Selin’i'} canlı yayına davet etmek için {2-note.trust} puan daha kazan.</Text>
     <Pressable testID="term-recap" accessibilityRole="button" accessibilityState={{expanded:opened}}
       onPress={()=>toggle(!opened)} style={({pressed})=>[s.row,s.touch,pressed && s.pressed]}>
       <Text style={[s.link,{color:c.gold}]}>{opened ? 'Kararları gizle' : 'İlk dönemin kararları'}</Text>
@@ -230,8 +230,9 @@ export function Edition() {
   const entry = p?.journal.find(item => item.year === year);
   const decision = state.eventHistory.find(item => item.year === year);
   const delayed = before?.hiddenEffectQueue.filter(effect => effect.activateAtYear <= year) ?? [];
-  const changes = before ? metrics(state).map(([name, value], i) => ({
-    name, value, delta: Math.round(value) - Math.round(metrics(before)[i][1]),
+  const oldMetrics = before && metrics(before);
+  const changes = oldMetrics ? metrics(state).map(([name, value], i) => ({
+    name, value, delta: Math.round(value) - Math.round(oldMetrics[i][1]),
   })).filter(m => m.delta).sort((a,b) => Math.abs(b.delta) - Math.abs(a.delta)) : [];
   const win = state.elections.find(e => e.year === year);
   return <View style={s.page}>
@@ -244,8 +245,12 @@ export function Edition() {
         {entry && <NewsPhoto event={entry.eventId} choice={entry.choiceId}/>}
         <Text style={{fontSize:14,fontWeight:'700',color:c.stamp}}>{entry?.choice || decision?.chosenLabel || 'Yılın bilançosu'}</Text>
         <Text style={[s.headline,{fontSize:23}]} accessibilityRole="header">{entry?.consequence || decision?.title || 'Bir yıl daha geride kaldı.'}</Text>
-        {win && <Text style={s.lead}>Sandık sonucu  ·  {percent(win.score)}  ·  {win.won ? 'Yeni dönem' : 'İtiraz sonrası'}</Text>}
-        {!!crisisMessage && <Text style={s.lead}>{crisisMessage}</Text>}
+        {win && <View testID="ballot-receipt" style={[s.row,b.line,{flexWrap:'wrap'}]}>
+          <Text style={[s.link,{color:win.won ? '#126449' : c.stamp}]}>{win.won ? 'Seçimi kazandın' : 'İtirazla görevdesin'}</Text>
+          <Text style={[s.tabular,{color:c.ink,fontSize:17}]}>{percent(win.score)}  –  {percent(100-win.score)}</Text>
+        </View>}
+        {!!win?.fraudDiscovered && <Text style={[s.lead,{color:c.stamp}]}>Sayımdaki müdahale ortaya çıktı. Halk desteği ve dış ilişkiler geriledi.</Text>}
+        {!!crisisMessage && !win?.won && <Text style={s.lead}>{crisisMessage}</Text>}
         {changes.length > 0 && <Pressable testID="effects-toggle" accessibilityRole="button"
           accessibilityState={{expanded}} onPress={()=>setExpanded(!expanded)}
           style={({pressed})=>[b.line,s.touch,{gap:6}, pressed && s.pressed]}>
