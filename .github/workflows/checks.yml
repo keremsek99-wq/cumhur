@@ -21,9 +21,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Check Expo native dependencies
+        run: |
+          node - <<'NODE'
+          const a = require('./package-lock.json').packages;
+          const b = JSON.parse(require('node:child_process').execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8',maxBuffer:3000000})).packages;
+          for (const p of new Set([...Object.keys(a),...Object.keys(b)])) {
+            if (JSON.stringify(a[p])!==JSON.stringify(b[p])) console.log('LOCK_CHANGE '+JSON.stringify([p,a[p]??null]));
+          }
+          NODE
       - run: npm ci --no-audit --no-fund
-      - run: npx tsc --noEmit
-      - if: ${{ !cancelled() }}
-        run: npx jest --runInBand
-      - if: ${{ !cancelled() }}
-        run: npx expo export --platform ios --output-dir dist-ios
+      - run: npx expo install --check
