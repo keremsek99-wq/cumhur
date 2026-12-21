@@ -5,7 +5,7 @@ import { useGameStore } from '../store/gameStore';
 import { campaignEvent, CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
 import { calcElectionScore, consistencyCredit, pollChange, rivalPressure } from '../engine/electionEngine';
-import { rival, secondTerm } from '../engine/secondTerm';
+import { electionNightNote, rival, secondTerm } from '../engine/secondTerm';
 import { previewDecision } from '../engine/eventEngine';
 import { canRetireAsReformer, generateWarnings } from '../engine/gameLoop';
 import { choiceGuide, mandateGuide } from '../engine/mandateGuide';
@@ -181,6 +181,39 @@ function PollShift({before,state}: {before:GameState;state:GameState}) {
 const changeColor = (name:string, delta:number) =>
   (name === 'Yolsuzluk' ? delta < 0 : delta > 0) ? '#126449' : c.stamp;
 
+function TermReview({state}:{state:GameState}) {
+  const [opened,toggle] = React.useState(false);
+  const p = state.campaign;
+  if (!p) return null;
+  const note = electionNightNote(p);
+  if (!note) return null;
+  const entries = p.journal.filter(row=>row.eventId.startsWith('campaign_'+p.id+'_'));
+  return <View style={s.panel} testID="term-review">
+    <View style={[s.row,{justifyContent:'flex-start'}]}>
+      <Portrait who={witnesses[p.id]} size={50}/>
+      <View style={{flex:1,gap:3}}>
+        <Text style={s.heading}>{note.name}</Text>
+        <Text style={[s.small,{color:note.trust ? c.green : c.gold}]}>Güven  {note.trust}/3</Text>
+      </View>
+    </View>
+    <Text style={[s.copy,{color:c.paper}]}>“{note.message}”</Text>
+    <View style={s.rule}/>
+    <Text style={s.small}>{note.trust ? 'Sözünü tuttun. 1 güven kazandın.' : 'İlk sözün tutmadı. Güveni yeniden kazanabilirsin.'} İkinci seçimde canlı yayına davet için {2-note.trust} güven daha gerekiyor.</Text>
+    <Pressable testID="term-recap" accessibilityRole="button" accessibilityState={{expanded:opened}}
+      onPress={()=>toggle(!opened)} style={({pressed})=>[s.row,s.touch,pressed && s.pressed]}>
+      <Text style={[s.link,{color:c.gold}]}>{opened ? 'Kararları gizle' : 'İlk dönemin kararları'}</Text>
+      <Text style={s.heading}>{opened ? '−' : '+'}</Text>
+    </Pressable>
+    {opened && <View style={{gap:8}} testID="term-ledger">
+      {entries.map(row=><View key={row.year} style={s.row}>
+        <Text style={s.small}>{row.year}</Text>
+        <Text style={[s.copy,{flex:1,color:c.paper}]}>{row.choice}</Text>
+        <Text style={[s.small,s.tabular,{color:c.gold}]}>{signed(row.delta)} {CAMPAIGNS[p.id].unit}</Text>
+      </View>)}
+    </View>}
+  </View>;
+}
+
 export function Edition() {
   const { gameState: state, turnResult: result, continueTurn, retire, crisisMessage, answerPrivate } = useGameStore();
   const [confirmRetire, setConfirmRetire] = React.useState(false);
@@ -253,7 +286,8 @@ export function Edition() {
             <Text style={[s.small,{color:c.gold}]}>{option.hint}</Text>
           </Pressable>)}
       </View>}
-      {p && year <= 2028 && <PromiseBar state={state} />}
+      {p && state.meta.yearsInPower <= 5 && <PromiseBar state={state} />}
+      {win && state.meta.yearsInPower === 5 && <TermReview state={state}/>}
       {before && !win && <PollShift before={before} state={state}/>}
       {entry?.eventId.startsWith('return_') && <Relationship state={state} />}
       {arc && entry?.eventId.startsWith('voice_') && !arc.debate && <Relationship state={state} />}
@@ -270,9 +304,7 @@ export function Edition() {
           return <Text key={i} style={s.copy}>{source && source.year + ' · ' + source.chosenLabel + ' — '}{effect.reason}</Text>;
         })}
       </View>}
-      {win && <Text style={s.copy}>Bir sonraki seçim {state.meta.nextElectionYear} yılında. {p && state.meta.yearsInPower === 5
-        ? ({mandate: 'Duru’nun ailesinden bir mektup yolda.', blackout:'Cem’in telsizinden yine haber gelecek.', press:'Selin’in masasındaki dosya hâlâ açık.'})[p.id]
-        : arc && year === arc.start + 3 ? arc.name + ' yayından sonra seni görmek istiyor.' : ''}</Text>}
+      {win && <Text style={s.copy}>Bir sonraki seçim {state.meta.nextElectionYear} yılında. {arc && year === arc.start + 3 ? arc.name + ' yayından sonra seni görmek istiyor.' : ''}</Text>}
       {result.warnings.map((warning, i) => <Text key={i} style={[s.copy, {color: c.red}]}>{warning}</Text>)}
     </Page>
     <View style={{width:'100%',alignSelf:'center',maxWidth:550,padding:16,paddingTop:9,gap:8,borderTopWidth:1,borderColor:c.edge}}>

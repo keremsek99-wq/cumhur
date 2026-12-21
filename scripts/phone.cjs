@@ -200,6 +200,15 @@ const assert = require('node:assert/strict');
           await words('Nehir Sarp').waitFor();
         }
         await words('Adil seçime git').click();
+        if(year===5){
+          await story.getByTestId('term-review').getByText('Sevim Kaya',{exact:true}).waitFor();
+          await photo('term');
+          await tap('term-recap');
+          const ledger=story.getByTestId('term-ledger');
+          await ledger.getByText('Kiraya kefil ol',{exact:true}).waitFor();
+          await ledger.getByText('Beş yıllık fonu aç',{exact:true}).waitFor();
+          await tap('term-recap');
+        }
       }
       if(year===12) {
         await story.getByTestId('story-legacy').waitFor();

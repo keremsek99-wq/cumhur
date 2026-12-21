@@ -47,9 +47,18 @@ Kabine kullanımı zorunlu değildir. Her yıl üç puan verilir. Birimlerden ha
 
 **İlk dönem sonrası kalıcılık.** On bir başarının tamamı ücretsiz hikâyede kazanılabilir. Açık mikrofon canlı yayındaki üçüncü tercihle, Ortak imza yerel kararı tamamlamakla, Rövanş ise 15. yıldaki karşılaşmayla kazanılır. Çifte zafer için sözü tutmak ve ilk seçimi hilesiz kazanmak gerekir. Geçmiş ekranı son 50 biten oyunu gösterir. Başarı koleksiyonu bu sınırdan bağımsız saklanır.
 
+### Oyuncunun göreceği sonuçlar
+
+- İlk karardan önce iki ayrı hedef görünür. Halk desteği seçimi etkileyen değerlerden biri. Gündemdeki anket, o anki değerlerle sandıktan çıkacak oy tahminidir. Kabine, hamle puanlarına ve bekleme sürelerine göre bir öneri sunar. Öneriye dokunmak puan harcamaz.
+- Seçim sözü için kalan tüm karar dizileri taranır. Bir imza son olası yolu kapatıyorsa seçeneğin üzerinde **Hedef kaçacak** yazar. Örneğin **Boş lojmanları aç → Servis hattı kur → Arsayı sat** yolu en fazla 950 aileye ulaşır. Seçim yine kazanılabilir. Söz artık hiçbir yolda bozulamıyorsa **Söz güvende** yazar.
+- Gazetenin görseli ilk karara göre değişir. **Tüm etkiler** o karar öncesinden yıl sonuna kadar oluşan net farkı açar. **Neden?** aynı aralığı seçim hesabıyla açıklar. Puanların yuvarlanması ve oy oranının 0–100 arasında kalması, parçaların toplamında küçük fark yaratabilir. Seçim gecesi kesin sonuç ayrı gösterilir.
+- 2, 4, 7, 9, 11 ve 14. yıllarda aile matbaası ve parti harcamaları gündeme gelir. İsteğe bağlı mesajın iki cevabı ve sessiz kalma yolu var. Mesaja cevap vermemek puan değiştirmez. Yanıt oyunu bir yıl ilerletmez, aynı mesaj ikinci kez uygulanmaz. Karar defteri verilen cevapları, geçmiş dönemler son kişisel sonucu saklar.
+- İlk seçimden sonra görevi sürdürürsen Sevim, Cem ya da Selin’in notu ilk imzanı ve tuttuğun veya tutamadığın sözü hatırlatır. Beş kararın dökümü açılır. Aynı söz, ikinci dönem canlı yayınında kullanılacak ilk güven puanını belirler.
+- Kaybeden oyuncu oy farkını, sözünün sonucunu ve ilk kararının alternatifini görür. Alternatife dokunmak aynı kimlik ve zorlukta yeni oyun başlatır, karşıt imzayı atar ve ilk gazeteyi doğrudan gösterir.
+
 ## 4. Denge ve içerik
 
-Aşağıdaki sayılar gerçek kullanıcı oranları değildir. Normal zorluk, varsayılan İstikrar Bloku, kabine hamlesi olmadan, adil seçim ve rastgele erken krizler dışarıda tutularak beş kararın tüm kombinasyonları sayıldı. Her rota eşit ağırlıktadır. 72 rota, 72 ayrı bölüm anlamına gelmez.
+Bu testte Normal zorluk ve İstikrar Bloku ile beş kararın tüm kombinasyonları sayıldı. Sandık adil. Kabine hamleleri, özel mesajlara verilen yanıtlar ve rastgele erken krizler hesaba katılmıyor. Her rota eşit ağırlıktadır. 72 rota, 72 ayrı bölüm anlamına gelmez.
 
 | İlk dönem | Hedef | Rota | Seçimi kazandı | Sözü tuttu | İkisini birden başardı |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -61,6 +70,18 @@ Aşağıdaki sayılar gerçek kullanıcı oranları değildir. Normal zorluk, va
 İlk İmza’da 15 rota seçimi kazandırıp sözü bozduruyor. Dört rota ise sözü tutup seçimi kaybettiriyor. Bu ayrım korunmalı. Zor ve Gerçekçi düzeylerde bazı hikâyeleri kabine hamlesi kullanmadan kazanmak çok güç. Gerçekçi düzey ilk kez oynayanlara önerilmemeli.
 
 İlk dönemden sonraki havuzda 87 olay ve 253 seçenek var. Altı olay ilk söze bağlı alternatif geri dönüşler. Her oyuncu hepsini tek oyunda görmez. Olay havuzu aynı kartı art arda sunmamak için uygunluk, tekrar ve kategori koşullarını uygular.
+
+### Aile matbaasının ilk seçime etkisi
+
+[İlk seçim deneyi](engine/__tests__/firstElectionPaths.test.ts) her senaryonun 72 ulusal karar dizisini iki mesajın dokuz cevap birleşimiyle gezer. Üç senaryoda toplam 1.944 yol var. Rastgele erken krizler dışarıda, kabine hamlesi yok, zorluk Normal, parti İstikrar Bloku ve sandık adil. Her hücredeki ilk sayı kazanılan seçimleri, ikincisi hem kazanılan hem de sözün tutulduğu seçimleri gösterir. Hücre başına 216 yol karşılaştırılır.
+
+| Ece’nin açılışı | Orhan’a cevap yok | Afişler Ece’de | Teklifler kurulda |
+| --- | --- | --- | --- |
+| Cevap yok | 157 / 86 | 166 / 87 | 158 / 86 |
+| Kameralar önünde | 178 / 89 | 133 / 81 | 178 / 89 |
+| Kameralar gittikten sonra | 144 / 83 | 177 / 88 | 146 / 83 |
+
+Önceki tasarımda kameralara çıkmak hangi matbaa seçilirse seçilsin daha çok oy getiriyordu. Artık fotoğrafın ardından işi Ece’ye vermek desteği üç puan azaltıyor. Kameralar gittikten sonra buluşulduysa afişleri ucuza ve zamanında yetiştirmek desteği üç puan artırıyor. Her iki durumda da aileye iş vermek yolsuzluğu artırıyor. Kurula gitmek daha az yolsuzluk ve kısa vadeli istikrar kaybı getiriyor. Bu karşılaşmalar gerçek oyuncu kazanma oranlarını ölçmüyor.
 
 ### İkinci seçim ve Nehir Sarp
 
@@ -95,7 +116,7 @@ Bu sayılar oyuncu davranışını ölçmez. Özellikle Karanlık Şehir’de ye
 
 - **Tek ürün**  ·  `cumhur.scenarios`, tüketilmeyen Dosya Arşivi. Karanlık Şehir ve Son Baskı. Her biri beş kararlık bir açılış, kişiye bağlı devam ve üçüncü döneme uzanan ikinci bir seçim içerir. İlerleme, puan, seçim kazanma ve sınırsız devam satılmaz.
 - **Fiyat hipotezi**  ·  İlk test için ABD karşılığı 1,99 ABD doları. Ek hikâyelerin fiyatını doğrulayacak satış verisi yok. Fiyat kodda sabitlenmedi. Apple panelinde fiyat veya satış değişikliği yapılmadı.
-- **Teklif anı**  ·  Kilitli dosyaya isteyerek dokunulduğunda. Geri dönüş açık, geri yükleme mağazada ve ayarlarda. Yeni oyun için kayıt üstüne yazma kararı satın alma işleminden ayrıdır.
+- **Teklif anı**  ·  Kilitli dosyaya isteyerek dokunulduğunda o hikâyenin ilk kararı ücretsiz açılır. İki sonucu da denemek mümkün. Bu deneme otomatik kaydı ve sahipliği değiştirmez. Geri dönüş açık, geri yükleme mağazada ve ayarlarda. Yeni oyun için kayıt üstüne yazma kararı satın alma işleminden ayrıdır.
 - **Eski haklar**  ·  Dört eski kalıcı üründen birini doğrulayan hesap arşivi de açar. Eski yuvalar, altın başlık, danışman sayısal tahminleri ve varsa kullanılmamış ek puanlar korunur. Bu geçişin gerçek hesaplarla sınanması gerekir.
 - **Değerlendirme**  ·  Seçimden sonra yıl sonu ekranında en az üç saniye kalan aktif iOS oturumunda sistemden istek yapılır. Aynı sürüm ve 120 gün içinde tekrarlanmaz. Puan karşılığında ödül veya önce memnuniyet sorusu yoktur. Apple çağrıya rağmen istemi göstermeyebilir. [Apple yönergesi](https://developer.apple.com/documentation/storekit/requesting-app-store-reviews).
 
@@ -107,6 +128,7 @@ Bu sayılar oyuncu davranışını ölçmez. Özellikle Karanlık Şehir’de ye
 | --- | --- | --- |
 | İlk karara ne zaman dokunuyorlar? | Ortanca 20 saniye veya daha az | Açılış metnini azalt, ilk kararı doğrudan gösteren sürümle karşılaştır. |
 | İkinci olayın nedenini açıklayabiliyorlar mı? | 12 kişiden en az 10’u | Sonuç ekranında önceki imzayı ve sebep olduğu sorunu birlikte vurgula. |
+| İlk mesajı yanıtlayanlar iki yıl sonra Orhan’ın sözünü açıklayabiliyor mu? | 12 kişiden en az 9’u | Fotoğraf veya davete gönderme yapan ilk cümleyi yeniden yaz. |
 | İlk seçime ulaşanların payı ne? | İlk oyunu başlatanların en az %65’i | Önce üçüncü ve dördüncü karardaki okuma yükünü dene. |
 | Aynı oturumda tekrar başlayanların payı ne? | Final görenlerin en az %25’i | İlk kararın alternatifini daha belirgin anlat. |
 | Paket içeriği doğru anlaşılıyor mu? | 12 kişiden en az 10’u iki hikâyeyi ve tek ödemeyi açıklayabilsin | Satın alma metnini sadeleştir. Fiyatı hemen düşürme. |

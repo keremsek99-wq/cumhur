@@ -9,6 +9,37 @@ const cast = {
     press: { name: 'Selin', title: 'İki liste', subject: 'Gazeteciler' },
 };
 
+// A first-term response uses the same trust credit as the later live debate.
+// It is derived from the journal, never added to mutable save data on reload.
+const firstCredit = (p:CampaignProgress) => Number(p.outcome === 'kept');
+
+export function electionNightNote(p:CampaignProgress) {
+    if (p.outcome === 'active') return null;
+    const opening = p.journal.find(row=>row.eventId === 'campaign_' + p.id + '_0');
+    if (!opening) return null;
+    const trust = firstCredit(p);
+    const memory = {
+        mandate: opening.choiceId === 'guarantee'
+            ? 'Duru’nun boyunu hâlâ aynı duvarda ölçüyorum.'
+            : 'Duru’nun ilk otobüs biletini sakladım.',
+        blackout: opening.choiceId === 'clinic'
+            ? 'O gece kuvözlerin ışığı yanınca hepimiz alkışladık.'
+            : 'Hastaneye mazot taşıdığım geceyi hatırlıyor musun?',
+        press: opening.choiceId === 'redact'
+            ? 'O ilk haberde adını sakladığımız memur aradı.'
+            : 'İki faturayı da bastığımız günün gazetesini sakladım.',
+    }[p.id];
+    const reply = {
+        mandate: trust ? 'Şimdi velilerle okul yolunu konuşuyoruz. Sana bir harita göndereceğim.'
+            : 'Daha ev bekleyenler var. Yarın onlarla aynı masaya oturacağım.',
+        blackout: trust ? 'On iki mahalle de tamam. Bu kez gece nöbetini kimin tutacağını konuşalım.'
+            : 'Yedek hattı bekleyenlerin adresleri hâlâ cebimde.',
+        press: trust ? 'On belgeyi de gördük. Şimdi sırada bu dosyayı kimin kapattığı var.'
+            : 'Söz verdiğin belgelerin hepsini görene kadar bu dosya masamda kalacak.',
+    }[p.id];
+    return { name:cast[p.id].name, trust, message:memory + ' ' + reply };
+}
+
 const memories: Record<CampaignId, Record<string, string>> = {
     mandate: {
         municipal: 'Belediye çatıyı onardı.',
@@ -47,7 +78,7 @@ export function secondTerm(p?: CampaignProgress) {
     const debate = answer(10);
     const council = answer(11);
     const verdict = answer(12);
-    const trust = Number(p.outcome === 'kept') + Number(first === 'voice') + Number(second === 'voice');
+    const trust = firstCredit(p) + Number(first === 'voice') + Number(second === 'voice');
     const joint = council === 'council';
     const stayed = verdict === 'stay';
     const legacy = !verdict ? null : joint

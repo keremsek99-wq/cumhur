@@ -4,7 +4,7 @@ import { applyDecision, selectEvent } from '../eventEngine';
 import { canRetireAsReformer, retireAsReformer, executeTurnEnd, executeTurnStart, finalizeTurnEnd } from '../gameLoop';
 import { BALANCE } from '../balanceConfig';
 import { runElection, rivalPressure, consistencyCredit, calcElectionScore } from '../electionEngine';
-import { continuationEvent, secondTerm } from '../secondTerm';
+import { continuationEvent, electionNightNote, secondTerm } from '../secondTerm';
 import { EndingType, type GameEvent, type GameState } from '../types';
 import { EVENT_POOL } from '../../events';
 
@@ -277,3 +277,21 @@ test.each(['mandate', 'blackout', 'press'] as CampaignId[])('%s • seeded full 
     expect(counts.retirementAvailable).toBeGreaterThan(0);
     expect(endings.size).toBe(4);
 }, 30000);
+
+test.each<CampaignId>(['mandate','blackout','press'])('%s vote remembers the opening and credits only a fulfilled promise',id=>{
+    const s = initializeCampaign(createInitialState(),id);
+    const event = campaignEvent(s)!;
+    const messages = new Set<string>();
+    for (const i of [0,1]) {
+        const p = decide(s,event,i).campaign!;
+        expect(electionNightNote(p)).toBeNull();
+        for (const outcome of ['kept','broken'] as const) {
+            const report = {...p, outcome};
+            const note = electionNightNote(report)!;
+            expect(note.trust).toBe(outcome === 'kept' ? 1 : 0);
+            messages.add(note.message);
+            expect(electionNightNote(JSON.parse(JSON.stringify(report)))).toEqual(note);
+        }
+    }
+    expect(messages.size).toBe(4);
+});
