@@ -48,3 +48,19 @@ jobs:
           path: dist-preview/
           if-no-files-found: error
           retention-days: 30
+      - name: Check touch navigation and offline files in WebKit
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[webkit]')
+        env:
+          PHONE_BROWSER: webkit
+        run: |
+          mv .qa .chromium
+          node "$RUNNER_TEMP/qa/node_modules/playwright-core/cli.js" install --with-deps webkit
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/phone.cjs
+      - uses: actions/upload-artifact@v7
+        if: always() && github.event_name == 'push' && contains(github.event.head_commit.message, '[webkit]')
+        with:
+          name: webkit-smoke
+          path: .qa/*.jpg
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

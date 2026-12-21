@@ -1,5 +1,6 @@
 // Local-only smoke test of the exported React Native Web build. No live StoreKit or user data.
-const { chromium } = require('playwright-core');
+const { chromium, webkit } = require('playwright-core');
+const useWebKit = process.env.PHONE_BROWSER === 'webkit';
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
@@ -9,7 +10,8 @@ const assert = require('node:assert/strict');
   const server = spawn('python3',['-m','http.server','8765','--bind','127.0.0.1','--directory','dist-web']);
   let browser;
   try {
-    browser = await chromium.launch({channel:'chrome',headless:true});
+    browser = useWebKit ? await webkit.launch({headless:true}) : await chromium.launch({channel:'chrome',headless:true});
+    console.log('Testing phone flows on',browser.browserType().name(),browser.version());
     const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     const issues = [];
     page.on('pageerror',e=>{ console.error(e.message);issues.push(e.message); });

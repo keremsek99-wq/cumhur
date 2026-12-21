@@ -21,10 +21,11 @@ Cumhur, Türkiye’de geçen kurgu bir siyasi strateji oyunu. Her yıl bir karar
 - Kız kardeşin Ece’nin matbaa açılışına gidecek misin? O gün çekilen fotoğraf seçim afişleri basılırken yeniden gündeme gelebilir.
 - İlk beş kararın sonunda seçime gir. Verdiğin sözü tutup sandıkta kaybedebilirsin.
 - Kabinede faizleri, sosyal harcamaları ve dış ilişkileri yönet. Mektupları yanıtla ve krizlere müdahale et.
+- Seçimden önce kız kardeşinle, parti yardımcınla veya rakibinle görüş. Teklifini yayında kullanıp kullanmamak sana kalmış.
 - Nehir Sarp’la canlı yayında karşılaş. Güvenini kazandığın birine mikrofonu bırak veya soruları kendin yanıtla.
-- Defterinde eski kararlarına bak. Dönem sonunda karneni paylaş veya başka bir başlangıç dene.
+- Defterinde eski kararlarına bak. Dönem sonunda karneni paylaş. İlk seçimi kazandıysan son dönemini başka bir kararla tekrar oyna.
 
-İlk İmza ve sonraki dönemleri ücretsiz oynayabilirsin. İki ek senaryonun ilk kararını da ücretsiz dene. İsteğe bağlı Dosya Arşivi, Karanlık Şehir ve Son Baskı senaryolarına tek seferlik satın almayla erişim sağlar. Abonelik veya reklam yok.
+İlk İmza ve sonraki dönemleri ücretsiz oynayabilirsin. İki ek senaryonun ilk iki yılını da ücretsiz dene. İsteğe bağlı Dosya Arşivi, Karanlık Şehir ve Son Baskı senaryolarına tek seferlik satın almayla erişim sağlar. Abonelik veya reklam yok.
 
 Oyun Türkçedir. Kayıtlar cihazda saklanır. Olaylar, kurumların davranışları ve sayısal değerler oyun için kurgulandı.
 
@@ -38,7 +39,7 @@ Games / Strategy ve Games / Simulation
 
 Cumhur is a fictional single-player political simulation in Turkish. No login is needed. Tap “İlk kararını ver” for the free campaign. Select one of the two responses and advance through the year-end newspaper. There is no purchase required to reach or continue beyond the first election. All game progress is on the device.
 
-The optional non-consumable `cumhur.scenarios` unlocks two alternative campaigns. Each has five linked opening decisions, a returning character, a rival and consequences that can span three terms. All gameplay systems are available in the free campaign. From a new installation choose “Senaryolar”, then “Karanlık Şehir” or “Son Baskı”. With an existing save use “Yeni oyun”. The selected file opens on its first dilemma. Trying either response is free, leaves the save intact and does not open the purchase sheet. Scroll below the two samples to find the purchase and restore controls. Restore is available on the offer and under “Ayarlar”. The app displays the localized StoreKit price and does not offer payment when the product cannot be loaded.
+The optional non-consumable `cumhur.scenarios` unlocks two alternative campaigns. Each has five linked opening decisions, a returning character, a rival and consequences that can span three terms. All gameplay systems are available in the free campaign. From a new installation choose “Senaryolar”, then “Karanlık Şehir” or “Son Baskı”. With an existing save use “Yeni oyun”. The selected file opens on its first dilemma. Choose a response, then tap “İkinci yılı oyna” for the next decision. Both years are free to try. The preview leaves the save intact and never opens the purchase sheet. A full game starts in year one. Scroll below the two samples to find the purchase and restore controls. Restore is available on the offer and under “Ayarlar”. The app displays the localized StoreKit price and does not offer payment when the product cannot be loaded.
 
 ## Yayın öncesi kontrol
 
