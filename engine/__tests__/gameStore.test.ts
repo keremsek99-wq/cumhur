@@ -215,7 +215,7 @@ it('keeps playable data when saving or archiving fails, and lets the player retr
     expect((await getGameHistory())[0].finalScore).toBe(get().finalScore);
 });
 
-it('restores the unlocked debate, freezes its vote and archives the ending without duplicating actions', async () => {
+it.each([true, false])('restores the debate and archives the legacy (early reform ending %s)', async (reform) => {
     get().startNewGame(Difficulty.Easy, 'Ada', 'populist', [], 'mandate');
     for (let year = 1; year <= 12; year++) {
         expect(get().phase).toBe('event');
@@ -227,7 +227,8 @@ it('restores the unlocked debate, freezes its vote and archives the ending witho
             get().loadSavedGame(saved!);
             expect(get().currentEvent).toEqual(current);
         }
-        get().makeDecision(year === 10 ? 2 : year === 8 ? 1 : 0);
+        const patronage = !reform && (year === 2 || year === 4);
+        get().makeDecision(year === 10 ? 2 : year === 8 || patronage ? 1 : 0);
         if (year === 5 || year === 10) {
             expect(get().phase).toBe('election');
             const prediction = get().pendingElection!.electionScore;
@@ -240,12 +241,31 @@ it('restores the unlocked debate, freezes its vote and archives the ending witho
             get().runPlayerElection(false);
         }
         expect(get().gameState?.campaign?.journal).toHaveLength(year);
-        expect(get().phase).toBe('result');
+        if (year === 12 && reform) {
+            expect(get().phase).toBe('gameOver');
+            expect(get().gameState?.meta.endingType).toBe(EndingType.TheReformer);
+            break;
+        }
+        expect([year, get().phase]).toEqual([year, 'result']);
         get().continueTurn();
     }
     expect(get().gameState?.elections).toHaveLength(2);
-    expect(get().currentEvent?.id.startsWith('voice_')).toBe(false);
-    get().executeEscape();
+    if (!reform) {
+        expect(get().currentEvent?.id.startsWith('voice_')).toBe(false);
+        for (let year = 13; year <= 14; year++) {
+            get().makeDecision(0);
+            get().continueTurn();
+        }
+        expect(get().currentEvent?.id).toBe('voice_mandate_15');
+        get().makeDecision(0);
+        expect(get().phase).toBe('election');
+        get().runPlayerElection(false);
+        if (get().phase === 'result') get().continueTurn();
+        if (get().phase === 'event') get().executeEscape();
+        if (get().phase === 'election') get().acceptElectionLoss();
+        expect(get().phase).toBe('gameOver');
+        expect(await getHonors()).toContain('rematch');
+    }
     expect((await getGameHistory())[0].storyLegacy).toBe('Ortak imza');
     expect(await getHonors()).toEqual(expect.arrayContaining(['mic', 'joint']));
 });

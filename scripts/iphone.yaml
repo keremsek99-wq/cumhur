@@ -1,0 +1,32 @@
+appId: com.cumhur.game
+name: Decision, persistence and second year
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "quick-start"
+    timeout: 30000
+- tapOn:
+    id: "quick-start"
+- assertVisible:
+    id: "choice-0"
+- takeScreenshot: first-decision
+- tapOn:
+    id: "choice-0"
+- assertVisible:
+    id: "next-year"
+- takeScreenshot: newspaper
+- stopApp
+- launchApp
+- tapOn:
+    id: "resume"
+- assertVisible:
+    id: "next-year"
+- tapOn:
+    id: "next-year"
+- assertVisible: ".*Aynı kapı, üç kira.*"
+- takeScreenshot: resumed
+- tapOn:
+    id: "tab-journal"
+- assertVisible: ".*Kiraya kefil ol.*"
+- takeScreenshot: journal

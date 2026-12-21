@@ -115,7 +115,7 @@ const assert = require('node:assert/strict');
         await words('Sözü Sevim’e ver').waitFor();
         await photo('debate');
       }
-      await tap('choice-'+(year===10 ? 2 : year===8 ? 1 : 0));
+      await tap('choice-'+(year===10 ? 2 : [2,4,8].includes(year) ? 1 : 0));
       if(year===5 || year===10) {
         if(year===10) {
           await words('Nehir Sarp').waitFor();
@@ -135,7 +135,15 @@ const assert = require('node:assert/strict');
     await tap('next-year');
     await tap('tab-journal');
     await story.getByTestId('relationship').getByText(/Ortak imza/).waitFor();
-    console.log('PASS: twelve decisions, trust, live debate, rival ballot, two relaunches, legacy');
+    await tap('tab-desk');
+    for(let year=13;year<=14;year++) {
+      await tap('choice-0');
+      await tap('next-year');
+    }
+    await words('İkinci karşılaşma').waitFor();
+    await tap('choice-0');
+    await words('Nehir Sarp').waitFor();
+    console.log('PASS: fifteen decisions, trust, live debate, rival ballot, two relaunches, legacy');
     // Open the downloadable copy without a server, including its packaged cover.
     const preview = await browser.newPage({viewport:{width:1280,height:800}});
     preview.setDefaultTimeout(8000);

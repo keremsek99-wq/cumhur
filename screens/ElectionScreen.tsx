@@ -76,7 +76,7 @@ export default function ElectionScreen() {
                 {exchange && (
                     <View style={s.pledge}>
                         <Text style={s.who}>{exchange.choice}</Text>
-                        <Text style={s.deck}>Rakip etkisi  −{rivalPressure(state)} puan  ·  Sonuca dahil</Text>
+                        <Text style={s.deck}>Rakibin etkisi  −{rivalPressure(state)} puan  ·  Hesaba dahil</Text>
                         <Text style={s.deck}>{exchange.consequence}</Text>
                     </View>
                 )}

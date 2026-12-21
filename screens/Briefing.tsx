@@ -20,9 +20,9 @@ function Relationship({state, journal = false}: {state: GameState; journal?: boo
   const heading = arc.legacy || arc.title;
   const hint = finished
     ? (arc.legacy ? 'İkinci dönemde başlayan dosyanın sonucu'
-      : arc.debate === 'mic' ? 'Canlı yayında soruları o sordu.' : 'Canlı yayının ardından')
+      : arc.debate === 'mic' ? 'Canlı yayında iki adaya da soru sordu.' : 'Canlı yayının ardından')
     : arc.second ? (unlocked ? 'Canlı yayında sözü ona bırakabilirsin.' : 'Bu kez canlı yayına çıkmayı reddetti.')
-    : 'Canlı yayında söz alması için en az 2 güven gerekir.';
+    : 'Güven 2’ye ulaşırsa canlı yayına katılabilir.';
   return <View testID="relationship" style={{gap: 5}} accessible>
     <View style={[s.row, {flexWrap: 'wrap'}]}>
       <Text style={[s.link,{color:c.paper}]}>{arc.name}  ·  {heading}</Text>
@@ -32,9 +32,9 @@ function Relationship({state, journal = false}: {state: GameState; journal?: boo
       {[1,2,3].map(n=><View key={n} style={[b.track,{flex:1,backgroundColor:n <= arc.trust ? c.green : c.edge}]} />)}
     </View>}
     <Text style={s.small}>{hint}</Text>
-    {!!pressure && !finished && <Text style={[s.small,{color:c.gold}]}>Nehir Sarp’ın etkisi  −{pressure} puan{!arc.second ? '  ·  Her güven +2 puan' : ''}</Text>}
+    {!!pressure && !finished && <Text style={[s.small,{color:c.gold}]}>Nehir Sarp  −{pressure} puan{!arc.second ? '  ·  Her güven +2 oy puanı' : ''}</Text>}
     {journal && <Text style={s.copy}>{arc.memory} {arc.debate
-      ? (arc.debate === 'mic' ? 'İki adaya da doğrudan soru sordu.' : 'Yayında soruları ' + rival + ' yöneltti.')
+      ? (arc.debate === 'mic' ? '' : 'Yayında soruları ' + rival + ' yöneltti.')
       : 'Güven, ilk sözün ve sonraki iki kararınla şekillenir.'}</Text>}
   </View>;
 }
@@ -60,8 +60,8 @@ function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
 
 export function Briefing() {
   const {height} = useWindowDimensions();
-  const compact = height < 740;
   const { gameState: state, currentEvent: event, makeDecision, advanceTurn } = useGameStore();
+  const compact = height < 740 || (height < 880 && event?.choices.length === 3);
   if (!state) return null;
   const warnings = generateWarnings(state);
   const { currentYear: year, nextElectionYear: vote, yearsInPower } = state.meta;

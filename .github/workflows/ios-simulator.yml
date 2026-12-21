@@ -54,12 +54,33 @@ jobs:
           sleep 8
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/first-launch.png"
           ps -p "$PID" -o comm | grep 'Cumhur'
+      - name: Play, force quit and restore the first year's newspaper
+        timeout-minutes: 9
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 'true'
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
+        run: |
+          set -eo pipefail
+          export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip \
+            --output "$RUNNER_TEMP/maestro.zip"
+          cd "$RUNNER_TEMP"
+          echo '8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip' | shasum -a 256 -c -
+          unzip -q maestro.zip
+          chmod +x maestro/bin/maestro
+          mkdir -p ios-check
+          cd ios-check
+          "$RUNNER_TEMP/maestro/bin/maestro" --device "$UDID" test --debug-output . \
+            "$GITHUB_WORKSPACE/scripts/iphone.yaml"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ios-simulator
           path: |
             ${{ runner.temp }}/first-launch.png
+            ${{ runner.temp }}/ios-check/**/*.png
             ${{ runner.temp }}/build.log
           if-no-files-found: ignore
           retention-days: 7
