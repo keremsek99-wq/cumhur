@@ -31,6 +31,9 @@ jobs:
             echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           fi
           xcodebuild -version
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)); console.log(Object.values(d.devices).flat().find(v=>v.name.startsWith("iPhone")).udid)')
+          xcrun simctl boot "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
           npx expo prebuild --platform ios --no-install
           cd ios
           pod install
@@ -43,16 +46,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS="$(uname -m)" \
             COMPILER_INDEX_STORE_ENABLE=NO build | tee "$RUNNER_TEMP/build.log" | tail -100
       - name: Launch the release bundle on an iPhone simulator
+        timeout-minutes: 6
         run: |
-          UDID=$(xcrun simctl list devices available -j | node -e 'const d = JSON.parse(require("fs").readFileSync(0)); console.log(Object.values(d.devices).flat().find(v=>v.name.startsWith("iPhone")).udid)')
-          xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$RUNNER_TEMP/derived/Build/Products/Release-iphonesimulator/Cumhur.app"
           PID=$(xcrun simctl launch "$UDID" com.cumhur.game | awk '{print $NF}')
           sleep 8
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/first-launch.png"
           ps -p "$PID" -o comm | grep 'Cumhur'
-      - uses: actions/upload-artifact@v4
+          if [[ "${{ github.event_name }}" = 'push' ]]; then
+            sips -Z 780 -s format jpeg "$RUNNER_TEMP/first-launch.png" --out "$RUNNER_TEMP/check.jpg"
+            echo "IOS_SMOKE $(base64 -i "$RUNNER_TEMP/check.jpg" | tr -d '\n')"
+          fi
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ios-simulator

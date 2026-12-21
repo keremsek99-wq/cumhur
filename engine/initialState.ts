@@ -55,7 +55,7 @@ function createMafia(): MafiaState {
         bosses: [
             {
                 id: 'sedat',
-                name: 'Sedat Bey',
+                name: 'Kuzgun',
                 title: 'İstanbul Baronu',
                 domain: 'İnşaat & Uyuşturucu',
                 power: 60,
@@ -68,7 +68,7 @@ function createMafia(): MafiaState {
             },
             {
                 id: 'alaattin',
-                name: 'Alaattin Abi',
+                name: 'Körfezli',
                 title: 'Güneydoğu Kralı',
                 domain: 'Silah Kaçakçılığı',
                 power: 45,
@@ -81,7 +81,7 @@ function createMafia(): MafiaState {
             },
             {
                 id: 'haluk',
-                name: 'Haluk Paşa',
+                name: 'Mühür',
                 title: 'Emekli General',
                 domain: 'Devlet İhaleleri',
                 power: 35,

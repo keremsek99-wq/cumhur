@@ -8,6 +8,7 @@ import { usePremiumStore } from './store/premiumStore';
 import { initIAP, disconnectIAP } from './services/iapService';
 import { requestAfterTerm } from './services/review';
 import { calcElectionScore } from './engine/electionEngine';
+import { generateWarnings } from './engine/gameLoop';
 import { CAMPAIGNS } from './engine/campaign';
 import MainMenuScreen from './screens/MainMenuScreen';
 import { Briefing, Edition, Journal } from './screens/Briefing';
@@ -39,7 +40,7 @@ type Tab = keyof typeof tabs;
 type Route = Tab | Office | 'settings' | 'slots';
 
 function Desk() {
-  const {gameState: state, resetGame, saveError, warnings} = useGameStore();
+  const {gameState: state, resetGame, saveError} = useGameStore();
   const {extraSaveSlotsUnlocked, goldThemeUnlocked} = usePremiumStore();
   const [route, go] = useState<Route>('desk');
   if (!state) return null;
@@ -81,7 +82,7 @@ function Desk() {
         <Text style={s.heading}>Bugün sandık kurulsa  ·  %{calcElectionScore(state).toLocaleString('tr-TR')}</Text>
         <Text style={s.small}>Oy tahminini halk desteği, ekonomi, basın, istikrar ve skandallar belirler.</Text>
       </View>
-      {warnings.map((note,i) => <Text style={[s.copy,{color: c.red}]} key={i}>{note}</Text>)}
+      {generateWarnings(state).map((note,i) => <Text style={[s.copy,{color: c.red}]} key={i}>{note}</Text>)}
       <View>
         {(Object.keys(departments) as Office[]).map(id =>
           <Pressable key={id} testID={'office-' + id} accessibilityRole="button" onPress={() => go(id)}

@@ -32,9 +32,9 @@ jobs:
         run: |
           npx expo export --platform web --output-dir dist-web
           npm install --prefix "$RUNNER_TEMP/qa" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
-          CUMHUR_PREVIEW=1 NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/phone.cjs
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node scripts/phone.cjs
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phone-smoke
           path: .qa/*.jpg

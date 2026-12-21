@@ -18,8 +18,7 @@ const assert = require('node:assert/strict');
     const ready = test => page.getByTestId(test).waitFor();
     const shot = async name => {
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+' horizontal overflow');
-      const file = await page.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:74});
-      if (process.env.CUMHUR_PREVIEW) console.log('PREVIEW_'+name+' '+file.toString('base64'));
+      await page.screenshot({path:'.qa/'+name+'.jpg',type:'jpeg',quality:74});
     };
     await page.goto('http://127.0.0.1:8765');
     await ready('quick-start');

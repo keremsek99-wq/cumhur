@@ -17,7 +17,7 @@ import {
 } from './types';
 import { BALANCE } from './balanceConfig';
 import { updateEconomy } from './economyEngine';
-import { calcStability, calcCoupRisk, rollCoupAttempt, rollRevolutionAttempt, getCoupWarning } from './riskEngine';
+import { calcStability, calcCoupRisk, rollCoupAttempt, rollRevolutionAttempt, getCoupWarning, ignoredProtest } from './riskEngine';
 import {
     processHiddenEffectQueue,
     decayHiddenVariables,
@@ -360,10 +360,12 @@ function checkPositiveEndings(state: GameState): EndingType | null {
 
 // ── Generate Warnings ────────────────────
 
-function generateWarnings(state: GameState): string[] {
+export function generateWarnings(state: GameState): string[] {
     const warnings: string[] = [];
-    if (state.public.activeProtests.some(p => p.isActive)) {
-        warnings.push('Meydanda bir gösteri var. Halk bölümünden yanıt verebilirsin.');
+    if (ignoredProtest(state)) {
+        warnings.push('Gösteriler sürüyor. Ayaklanma riski arttı. Kabineden halkla görüş.');
+    } else if (state.public.activeProtests.some(p => p.isActive)) {
+        warnings.push('Meydanda bir gösteri var. Kabineden halka yanıt verebilirsin.');
     }
     if (state.crisisLog.economicCrises > 0 && !state.meta.gameOver) {
         const left = CONSTS.economicCollapseConsecutiveYears - state.crisisLog.economicCrises;

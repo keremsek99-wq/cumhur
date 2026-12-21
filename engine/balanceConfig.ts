@@ -109,6 +109,7 @@ export const BALANCE = {
         stabilityWeight: 0.10,
 
         triggerThreshold: 55,
+        ignoredProtestPressure: 12,
         consecutiveYearsRequired: 2,
         chanceScaleFactor: 2.5,
 

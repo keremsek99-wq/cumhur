@@ -167,6 +167,12 @@ export function rollCoupAttempt(state: GameState): CoupAttemptResult {
 
 // ── Revolution Risk ──────────────────────
 
+export function ignoredProtest(state: GameState): boolean {
+    return state.political.publicSupport < 35 && state.public.activeProtests.some(
+        p => p.isActive && p.startYear < state.meta.currentYear
+    );
+}
+
 export function calcRevolutionRisk(state: GameState): number {
     const { political, economy } = state;
     const raw =
@@ -174,7 +180,8 @@ export function calcRevolutionRisk(state: GameState): number {
         (100 - economy.score) * R.economyWeight +
         political.corruption * R.corruptionWeight +
         economy.unemployment * R.unemploymentWeight +
-        (100 - political.stability) * R.stabilityWeight;
+        (100 - political.stability) * R.stabilityWeight +
+        (ignoredProtest(state) ? R.ignoredProtestPressure : 0);
 
     return clamp(raw, 0, 100);
 }
@@ -202,7 +209,7 @@ export function rollRevolutionAttempt(state: GameState): RevolutionAttemptResult
 
     if (
         revolutionRisk <= R.triggerThreshold ||
-        state.hidden.consecutiveBadYears < R.consecutiveYearsRequired
+        (state.hidden.consecutiveBadYears < R.consecutiveYearsRequired && !ignoredProtest(state))
     ) {
         return noResult;
     }

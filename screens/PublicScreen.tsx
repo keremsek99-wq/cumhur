@@ -24,6 +24,7 @@ export default function PublicScreen() {
             {protests.map(p => (
                 <Section key={p.id} title={p.title}>
                     <Note>{p.participants.toLocaleString('tr-TR')} kişi · {p.reason}</Note>
+                    <Note>Gösteri sonraki yıla taşar ve destek %35’in altında kalırsa ayaklanma riski artar.</Note>
                     <Action move="negotiateProtest" title="Temsilcilerle görüş" detail="Destek +3 · İstikrar +2 · Bütçe −2"
                         run={() => negotiateProtest(p.id)} />
                     <Action move="suppressProtest" title="Gösteriyi dağıt" detail="İstikrar +5 · Destek −5 · Dış ilişkiler −3"

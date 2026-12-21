@@ -5,6 +5,7 @@ import { useGameStore } from '../store/gameStore';
 import { CAMPAIGNS, campaignDelta } from '../engine/campaign';
 import { type EventChoice, type GameState } from '../engine/types';
 import { previewDecision } from '../engine/eventEngine';
+import { generateWarnings } from '../engine/gameLoop';
 import { CATEGORY_TR, METRIC_TR } from '../components/theme';
 import { Button, Page, c, s, metrics, signed, PromiseBar } from '../components/Print';
 
@@ -29,8 +30,9 @@ function Outlook({choice, state}: {choice: EventChoice; state: GameState}) {
 export function Briefing() {
   const {height} = useWindowDimensions();
   const compact = height < 740;
-  const { gameState: state, currentEvent: event, makeDecision, advanceTurn, warnings } = useGameStore();
+  const { gameState: state, currentEvent: event, makeDecision, advanceTurn } = useGameStore();
   if (!state) return null;
+  const warnings = generateWarnings(state);
   const { currentYear: year, nextElectionYear: vote, yearsInPower } = state.meta;
   const step = year === vote ? 'BUGÜN SEÇİM VAR' : 'SANDIĞA ' + (vote - year) + ' YIL';
   const active = state.campaign?.outcome === 'active';

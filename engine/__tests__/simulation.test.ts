@@ -1,4 +1,5 @@
 import { EVENT_POOL } from '../../events';
+import { calcRevolutionRisk, rollRevolutionAttempt } from '../riskEngine';
 import { initializeCampaign } from '../campaign';
 import { calcElectionScore, calcElectoralFraudBonus, runElection } from '../electionEngine';
 import { attemptEscape, calcEscapeChance } from '../escapeEngine';
@@ -147,6 +148,21 @@ test('low support creates one actionable protest, and recovery clears it', () =>
     expect(next.public.totalProtests).toBe(1);
     next.political.publicSupport = 60;
     expect(executeTurnStart(next, []).state.public.activeProtests).toHaveLength(0);
+});
+
+test('players get a full year to answer a protest before neglect can escalate it', () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const s = createInitialState();
+    s.political.publicSupport = 18;
+    const state = executeTurnStart(s, []).state;
+    const startingRisk = calcRevolutionRisk(state);
+    expect(rollRevolutionAttempt(state).attempted).toBe(false);
+    state.meta.currentYear++;
+    expect(calcRevolutionRisk(state)).toBeGreaterThan(startingRisk);
+    expect(rollRevolutionAttempt(state).attempted).toBe(true);
+    state.public.activeProtests[0].isActive = false;
+    expect(calcRevolutionRisk(state)).toBe(startingRisk);
+    expect(rollRevolutionAttempt(state).attempted).toBe(false);
 });
 
 test('accepted diplomatic letters change the treaty state, marking stale offers without double rewards', () => {
