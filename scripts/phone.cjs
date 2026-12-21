@@ -427,7 +427,14 @@ const assert = require('node:assert/strict');
     single.on('pageerror', e=>issues.push(e.message));
     single.on('requestfailed', r=>issues.push(r.url().slice(0,120)));
     single.setDefaultTimeout(8000);
-    await single.context().setOffline(true);
+    // WebKit's emulated offline mode refuses file: navigations too. Permit the
+    // local document and embedded data only. Report and abort any network use.
+    await single.context().route(/^https?:\/\//i, route => {
+      issues.push('Unexpected external request from the standalone game');
+      return route.abort('internetdisconnected');
+    });
+    single.on('websocket',()=>issues.push('Unexpected WebSocket from the standalone game'));
+    if (!useWebKit) await single.context().setOffline(true);
     await single.goto(require('node:url').pathToFileURL('.qa/Cumhur-Oyna.html').href);
     const fire = id => single.getByTestId(id).click();
     await single.getByTestId('quick-start').waitFor();
